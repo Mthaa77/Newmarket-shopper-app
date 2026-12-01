@@ -1,0 +1,637 @@
+import { navigationDock, menuView, connectMenu, tabs, updateVisitBadge } from './navigation.js';
+import { preferences, applyPreferences, autoplayEnabled, reduceMotion, settingsView, writePreference } from './settings.js';
+import { connectGallery } from './gallery.js';
+import * as promos from './promotions.js';
+import { findPlace, groups, mall, offers, parking } from './data.js';
+import { initialMap, mapView, updateMap } from './map.js';
+import { connectMapCamera, focusMapPoint, operateMapCamera } from './map-camera.js';
+import { connectMapModel } from './map-model.js';
+import { entrancePins, shopPins } from './map-layout.js';
+import { button, empty, heading, icon, iconButton, iconLink, link, mapHref, pathFor, safe } from './ui.js';
+import * as views from './views.js';
+
+applyPreferences();
+
+const app = document.querySelector('#app');
+const notice = document.querySelector('#notice');
+const blankState = { bookmarks:[], favourites:[], wander:[], claimed:[], car:null, profile:null, readNotice:false };
+const key = 'newmarket-guide.v1';
+const state = readState();
+const entries = new Map();
+let current;
+let activeMap;
+let closeMapModel;
+let toastTimer;
+let scrollFrame;
+let serial = 0;
+let spotlightTimer;
+let stopGallery;
+let carouselPreferencesSignal;
+let revealObserver;
+let renderedPath;
+let pendingNavigation;
+
+function readState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (!saved || typeof saved !== 'object') return {...blankState};
+    return {
+      bookmarks: Array.isArray(saved.bookmarks)?saved.bookmarks.filter(id=>typeof id==="string"):[],
+      favourites: Array.isArray(saved.favourites) ? saved.favourites.filter(findPlace) : [],
+      wander: Array.isArray(saved.wander) ? saved.wander.filter(findPlace) : [],
+      claimed: Array.isArray(saved.claimed) ? saved.claimed.filter(id => offers.some(offer => offer.id === id)) : [],
+      profile: typeof saved.profile?.name === 'string' ? saved.profile : null,
+      car: typeof saved.car?.bay === 'string' && parking.some(garage => garage.id === saved.car.garage) ? saved.car : null,
+      readNotice: saved.readNotice === true,
+    };
+  } catch {
+    return {...blankState};
+  }
+}
+function save(message) {
+  updateVisitBadge(state.wander.length);
+  try {
+    localStorage.setItem(key,JSON.stringify(state));
+    toast(message);
+  } catch {
+    toast(`${message} Device storage is unavailable for this session.`);
+  }
+}
+function toast(message) {
+  clearTimeout(toastTimer);
+  notice.textContent = message;
+  notice.classList.add('visible');
+  toastTimer = setTimeout(() => notice.classList.remove('visible'),3000);
+}
+function parseRoute() {
+  try {
+    return location.hash.replace(/^#\/?/,'').split('/').filter(Boolean).map(decodeURIComponent);
+  } catch {
+    return ['missing'];
+  }
+}
+const details = {
+  settings:'Settings', studio:'Promotion Studio',promotions:'Promotions',promotion:'Promotion', 'submit-promotion':'Retailer submission','shared-visit':'Shared visit',directory:'Directory', place:'Place details', service:'Service details', transport:'Transport',
+  search:'Search', events:'Things to do', event:'Visit ideas', notifications:'Notifications',
+  hours:'Trading hours', favourites:'Favourites', wander:'Wander List', offers:'Offers',
+  offer:'Offer details', account:'Account', rewards:'Rewards', reference:'About this preview',
+};
+const moreRoutes = ['favourites','wander','offers','offer','account','rewards','notifications','hours','reference','settings','studio','commute','transport','events','event'];
+function render({scroll = window.scrollY, focus = ''} = {}) {
+  if (pendingNavigation) return;
+  clearInterval(spotlightTimer);
+  carouselPreferencesSignal?.abort();
+  carouselPreferencesSignal = new AbortController();
+  stopGallery?.();
+  closeMapModel?.();
+  closeMapModel = undefined;
+  revealObserver?.disconnect();
+  const [page = 'home', id, option] = parseRoute();
+  const destination = page === 'wander' ? 'wander' : ['promotions','promotion'].includes(page) ? 'explore' : page === 'home' ? 'home'
+    : ['explore','directory','place','service'].includes(page) ? 'explore'
+    : moreRoutes.includes(page) ? 'more' : page;
+  const main = tabs.some(([tab]) => tab === page);
+  const place = page === 'place' ? findPlace(id) : null;
+  const activeExplore = id || 'shop';
+  let content;
+  switch (page) {
+    case 'home': content = views.homeView(state,current.plan); break;
+    case 'explore': content = views.exploreView(activeExplore); break;
+    case 'directory': content = views.directoryView(id,option); break;
+    case 'place': content = place && views.placeView(place,state)+promos.shelf(place.id); break;
+    case 'navigate':
+      activeMap = current.map ?? initialMap(id,option,preferences.mapMode);
+      current.map = activeMap;
+      content = mapView(activeMap);
+      break;
+    case 'commute': content = views.commuteView(state); break;
+    case 'transport': content = views.transportView(id,state); break;
+    case 'search': content = views.searchView(current.query ?? id); break;
+    case 'settings': content = settingsView(); break;
+    case 'more': content = views.moreView(state); break;
+    case 'favourites':
+    content = views.savedView(page,state); break;
+    case 'wander': content = views.savedView(page,state)+promos.saved(state); break;
+    case 'promotions': case 'offers': content=promos.catalogue(id,option);break;
+    case 'promotion': content=promos.detail(id,state);if(!current.counted && content.includes('campaign-detail')){promos.track(id,'view');current.counted=true;}break;
+    case 'studio': content=promos.studio();break;
+    case 'submit-promotion': content=promos.studio(id);break;
+    case 'shared-visit': {
+      const stops=[...new Set((id||'').split(',').filter(findPlace))];
+      content=heading('Shared visit','Save these stops to your own visit.')+stops.map(s=>link(pathFor('place',s),safe(findPlace(s).name),'pill')).join(' ')+(stops.length?button('import-visit','Save these stops','pill primary'):'No recognised stops.');break;
+    }
+
+    case 'offer': content = views.offerView(id,state); break;
+    case 'account': content = views.accountView(state); break;
+    case 'rewards': content = views.rewardsView(state); break;
+    case 'notifications': content = views.notificationsView(state); break;
+    case 'events': content = views.eventsView(); break;
+    case 'event': content = views.eventView(id); break;
+    case 'service': content = views.serviceView(id); break;
+    case 'hours': content = views.hoursView(); break;
+    case 'reference': content = views.referenceView(); break;
+  }
+  const label = place?.name ?? (main ? tabs.find(([tab]) => tab === page)[2] : details[page]) ?? 'Page unavailable';
+  document.title = page === 'home' ? mall.name : `${label} · ${mall.name}`;
+  const brand = link(pathFor('home'),'<img src="public/emblem.svg" alt=""><span><small>MALL AT</small>NEWMARKET</span>','brand','aria-label="Mall at Newmarket home"');
+  const actions = place
+    ? iconButton('favourite','heart',state.favourites.includes(place.id) ? 'Remove from favourites' : 'Add to favourites',`data-id="${place.id}" aria-pressed="${state.favourites.includes(place.id)}"`) + iconButton('share','share','Share place',`data-id="${place.id}"`)
+    : iconLink(pathFor('search'),'search','Search') + iconLink(pathFor('notifications'),'bell','Notifications');
+  document.body.classList.remove('map-full-open');
+  app.innerHTML = `<header class="app-header"><div class="header-main">
+    <div class="header-left">${main ? brand : iconButton('back','back','Go back') + `<span class="header-label">${safe(label)}</span>`}</div>
+    <nav class="header-quick" aria-label="Mall shortcuts">${link(pathFor('promotions'),'Promotions')}${link(pathFor('hours'),'Hours')}${link(pathFor('settings'),'Settings')}</nav>
+    <div class="header-actions">${actions}${iconButton('open-menu','menu','Open menu','aria-haspopup="dialog" aria-controls="mall-menu" aria-expanded="false"')}</div></div>
+    </header>
+    <main id="main" class="container page-${safe(page)}" tabindex="-1">${content || empty('Page unavailable','This destination could not be found.',link(pathFor('home'),'Back to home','pill primary'))}
+      <footer class="provenance"><span>Mall at Newmarket · Alberton</span>${link(pathFor('reference'),'About this preview','text-link')}</footer>
+    </main>
+    ${navigationDock(destination,state.wander.length)}${menuView()}
+    ${place ? `<div class="detail-dock">${link(mapHref(place),`${icon('map')} View shop location`,'pill primary')}</div>` : ''}`;
+  document.body.classList.toggle('place-open',Boolean(place));
+  connectMenu(app.querySelector('#mall-menu'));
+  if (page === 'navigate') {
+    connectMapCamera(activeMap);
+    updateMap(activeMap,{results:false});
+    closeMapModel = connectMapModel(activeMap,(entrance,place) => {
+      activeMap.selected = place?.id ?? '';
+      activeMap.entrance = entrance?.id ?? '';
+      activeMap.layer = entrance ? 'access' : 'shops';
+      activeMap.amenity = '';
+      activeMap.query = '';
+      app.querySelector('#map-search').value = '';
+      const point = entrance?.point ?? shopPins[place?.id];
+      if (point) focusMapPoint(activeMap,point);
+      updateMap(activeMap);
+    },() => {
+      const focusedModel = document.activeElement?.closest('#map-model');
+      activeMap.mode = '2d';
+      updateMap(activeMap);
+      if (focusedModel) app.querySelector('[data-mode-choice="2d"]').focus({preventScroll:true});
+      toast('3D is unavailable. Showing the original 2D plan.');
+    });
+  }
+  if (page === 'search' || page === 'directory') {
+    const input = document.querySelector(page === 'search' ? '#global-search' : '#directory-search');
+    if (input && current.query) {
+      input.value = current.query;
+      renderSearch(input);
+    }
+  }
+  for (const detail of app.querySelectorAll('details')) {
+    if (current.details?.includes(detail.querySelector('summary').textContent)) detail.open = true;
+    detail.addEventListener('toggle', () => {
+      if (!detail.isConnected) return;
+      current.details = [...app.querySelectorAll('details[open] summary')].map(item => item.textContent);
+    });
+  }
+  for (const carousel of app.querySelectorAll('.carousel')) wireCarousel(carousel);
+  const gallery = app.querySelector('.photo-gallery');
+  stopGallery = gallery ? connectGallery(gallery,current) : undefined;
+  for (const rail of app.querySelectorAll('.slides,.tile-rail')) enableMouseDrag(rail);
+  const preferred = focus === 'main' && page === 'search' ? '#global-search' : focus === 'main' ? '#main' : focus;
+  if (preferred) document.querySelector(preferred)?.focus({preventScroll:true});
+  window.scrollTo(0,scroll);
+  const pageContent = document.getElementById('main');
+  if (renderedPath !== location.hash) {
+    renderedPath = location.hash;
+    pageContent.classList.add('route-enter');
+  }
+  observeReveals(pageContent);
+}
+
+function observeReveals(main) {
+  if (!('IntersectionObserver' in window) || reduceMotion()) return;
+  current.revealed ??= new Set();
+  const revealed = current.revealed;
+  const targets = main.querySelectorAll(':scope > .section, :scope > .campaign-section, :scope > .visit-strip, :scope > .planner-panel, :scope > .heritage-panel, :scope > .location-panel, :scope > .offer-gallery > .campaign-card');
+  const keys = new Map(Array.from(targets, (element, index) => [element, index]));
+  revealObserver = new IntersectionObserver((entries, observer) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting || !entry.target.isConnected) continue;
+      revealed.add(keys.get(entry.target));
+      entry.target.classList.add('section-enter');
+      observer.unobserve(entry.target);
+    }
+  }, {rootMargin: '0px 0px -44px'});
+  for (const [element, index] of keys) {
+    // Leave content already on screen to the page entrance animation.
+    if (element.getBoundingClientRect().top >= window.innerHeight && !revealed.has(index)) {
+      revealObserver.observe(element);
+    }
+  }
+}
+
+function snapshot() {
+  if (!current) return;
+  current.scroll = window.scrollY;
+  current.carousels = Object.fromEntries([...app.querySelectorAll('.carousel')].map(el => [el.dataset.carousel,indexOfSlide(el.querySelector('.slides'))]));
+}
+function setEntry(id, fromApp = false) {
+  const entry = {id,fromApp,scroll:0};
+  entries.set(id,entry);
+  current = entry;
+}
+function fadeTo(commit) {
+  const content = document.getElementById('main');
+  if (pendingNavigation) {
+    pendingNavigation = commit;
+    return;
+  }
+  if (!content?.animate || reduceMotion()) {
+    commit();
+    return;
+  }
+
+  pendingNavigation = commit;
+  const fade = content.animate(
+    [{ opacity: getComputedStyle(content).opacity }, { opacity: 0 }],
+    { duration: 180, easing: 'ease-in-out', fill: 'forwards' },
+  );
+  const finish = () => {
+    const navigate = pendingNavigation;
+    pendingNavigation = undefined;
+    try {
+      navigate();
+    } finally {
+      fade.cancel();
+    }
+  };
+  fade.finished.then(finish, finish);
+}
+function openPath(path) {
+  const menu = app.querySelector('#mall-menu[open]');
+  menu?.close();
+  if (location.hash === path) return;
+  fadeTo(() => {
+    if (renderedPath === location.hash) snapshot();
+    const id = ++serial;
+    history.pushState({newmarket:id},'',path);
+    setEntry(id,true);
+    render({scroll:0,focus:'main'});
+  });
+}
+history.scrollRestoration = 'manual';
+history.replaceState({newmarket:0},'',location.hash.startsWith('#/') ? location.href : pathFor('home'));
+setEntry(0);
+window.addEventListener('popstate',() => fadeTo(() => {
+  const id = history.state?.newmarket;
+  if (entries.has(id)) current = entries.get(id);
+  else {
+    const newId = ++serial;
+    history.replaceState({newmarket:newId},'');
+    setEntry(newId);
+  }
+  const scroll = current.scroll;
+  render({scroll,focus:'main'});
+}));
+window.addEventListener('scroll',() => {
+  cancelAnimationFrame(scrollFrame);
+  const entry = current;
+  scrollFrame = requestAnimationFrame(() => { if (current === entry && renderedPath === location.hash) current.scroll = window.scrollY; });
+},{passive:true});
+
+function back() {
+  if (current.fromApp) {
+    snapshot();
+    history.back();
+    return;
+  }
+  const [page,id] = parseRoute();
+  let fallback = pathFor('home');
+  if (page === 'place') fallback = pathFor('explore',findPlace(id)?.group ?? 'shop');
+  else if (page === 'service') fallback = pathFor('explore','services');
+  else if (page === 'directory' && Object.hasOwn(groups,id)) fallback = pathFor('explore',id);
+  else if (['parking','transport'].includes(page)) fallback = pathFor('commute');
+  else if (moreRoutes.includes(page)) fallback = pathFor('more');
+  openPath(fallback);
+}
+function indexOfSlide(slides) {
+  return Math.round(slides.scrollLeft / (slides.clientWidth || 1));
+}
+function wireCarousel(carousel) {
+  const slides = carousel.querySelector('.slides');
+  const dots = [...carousel.querySelectorAll('.dot')];
+  const spotlight = carousel.dataset.carousel === 'home-spotlight';
+  let previousSlide;
+  const update = () => {
+    if (!slides.isConnected) return;
+    const active = indexOfSlide(slides);
+    const entry = current;
+    entry.carousels ??= {};
+    entry.carousels[carousel.dataset.carousel] = active;
+    dots.forEach((dot,index) => dot.setAttribute('aria-current',String(index === active)));
+    if (spotlight && previousSlide !== active) {
+      slides.children[previousSlide]?.classList.remove('spotlight-enter');
+      slides.children[active]?.classList.add('spotlight-enter');
+      previousSlide = active;
+    }
+  };
+  slides.addEventListener('scroll',update,{passive:true});
+  slides.scrollLeft = (current.carousels?.[carousel.dataset.carousel] ?? 0) * slides.clientWidth;
+  update();
+
+  const rotation = carousel.querySelector('[data-rotation]');
+  if (!rotation) return;
+  const entry = current;
+  function paused() {
+    return reduceMotion() || (entry.spotlightPaused ?? !autoplayEnabled());
+  }
+  function syncButton() {
+    rotation.disabled = reduceMotion();
+    rotation.textContent = paused() ? 'Play' : 'Pause';
+    rotation.setAttribute('aria-label', paused() ? 'Play automatic slides' : 'Pause automatic slides');
+  }
+  rotation.addEventListener('click', () => {
+    entry.spotlightPaused = !paused();
+    syncButton();
+  });
+  syncButton();
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',syncButton,{signal:carouselPreferencesSignal.signal});
+  spotlightTimer = setInterval(() => {
+    if (paused() || document.hidden || carousel.matches(':hover, :focus-within')) return;
+    const bounds = carousel.getBoundingClientRect();
+    if (bounds.bottom <= 0 || bounds.top >= window.innerHeight) return;
+    moveCarousel(carousel.querySelector('[data-dir="1"]'));
+  }, 7000);
+}
+function enableMouseDrag(rail) {
+  let start;
+  let dragged = false;
+  rail.addEventListener('dragstart',event => event.preventDefault());
+  rail.addEventListener('pointerdown',event => {
+    if (event.pointerType !== 'mouse' || event.button !== 0 || rail.scrollWidth <= rail.clientWidth) return;
+    start = { x:event.clientX, scroll:rail.scrollLeft };
+    dragged = false;
+  });
+  rail.addEventListener('pointermove',event => {
+    if (!start || event.pointerType !== 'mouse' || !event.buttons) return;
+    const distance = start.x - event.clientX;
+    if (!dragged && Math.abs(distance) < 7) return;
+    if (!dragged) rail.setPointerCapture(event.pointerId);
+    dragged = true;
+    rail.classList.add('is-dragging');
+    rail.scrollLeft = start.scroll + distance;
+  });
+  const release = () => {
+    start = undefined;
+    if (!dragged) return;
+    const left = rail.scrollLeft;
+    rail.classList.remove('is-dragging');
+    if (rail.classList.contains('slides')) {
+      rail.scrollTo({left:Math.round(left / rail.clientWidth) * rail.clientWidth});
+    }
+    setTimeout(() => { dragged = false; },0);
+  };
+  rail.addEventListener('pointerup',release);
+  rail.addEventListener('pointercancel',release);
+  rail.addEventListener('click',event => {
+    if (!dragged) return;
+    event.preventDefault();
+    event.stopPropagation();
+  },true);
+}
+function moveCarousel(el) {
+  const carousel = el.closest('.carousel');
+  const slides = carousel.querySelector('.slides');
+  const size = slides.children.length;
+  const index = el.dataset.index !== undefined ? Number(el.dataset.index) : (indexOfSlide(slides) + Number(el.dataset.dir) + size) % size;
+  slides.scrollTo({left:index*slides.clientWidth,behavior:reduceMotion() ? 'instant' : 'smooth'});
+}
+function toggleSaved(field,id) {
+  if (!findPlace(id)) return;
+  const exists = state[field].includes(id);
+  state[field] = exists ? state[field].filter(saved => saved !== id) : [...state[field],id];
+  const name = field === 'wander' ? 'Wander List' : 'favourites';
+  save(exists ? `Removed from ${name}.` : `Added to ${name}.`);
+  if (field === 'wander' && document.querySelector('.place-open')) {
+    const control = app.querySelector('[data-action="wander"]');
+    if (control) {
+      control.setAttribute('aria-pressed',String(!exists));
+      control.innerHTML = `${icon(exists ? 'pin' : 'check')} ${exists ? 'Pin to Wander List' : 'Pinned to Wander List'}`;
+      return;
+    }
+  }
+  const favourite = field === 'favourites' && app.querySelector('header [data-action="favourite"]');
+  if (favourite) {
+    favourite.setAttribute('aria-pressed',String(!exists));
+    favourite.setAttribute('aria-label',exists ? 'Add to favourites' : 'Remove from favourites');
+    return;
+  }
+  render({focus:'main'});
+}
+async function sharePlace(id) {
+  const place = findPlace(id);
+  if (!place) return;
+  const url = new URL(pathFor('place',id),location.href).href;
+  try {
+    if (navigator.share && navigator.canShare?.({url})) {
+      await navigator.share({title:place.name,url});
+    } else {
+      await navigator.clipboard.writeText(url);
+      toast('Place link copied.');
+    }
+  } catch (error) {
+    if (error.name === 'AbortError') return;
+    const dialog = document.createElement('dialog');
+    dialog.className = 'share-dialog';
+    dialog.innerHTML = '<form method="dialog"><label>Copy this place link<input readonly></label><button class="pill primary">Done</button></form>';
+    dialog.querySelector('input').value = url;
+    dialog.addEventListener('close',() => dialog.remove(),{once:true});
+    document.body.append(dialog);
+    dialog.showModal();
+    dialog.querySelector('input').select();
+  }
+}
+const cameraActions = ['map-mode','map-layer','map-expand','map-tilt','map-rotate','map-retail','zoom-in','zoom-out','zoom-reset'];
+const mapActions = ['amenity','marker','map-shop-pin','map-entrance-pin','reset-map-filter',...cameraActions];
+function mapAction(action,el) {
+  const map = activeMap;
+  if (cameraActions.includes(action)) {
+    operateMapCamera(action,el,map);
+    updateMap(map,{results:action === 'map-mode'});
+    return;
+  }
+  const id = el.dataset.id;
+  if (action === 'amenity') {
+    map.amenity = map.amenity === id ? '' : id;
+    map.selected = '';
+    map.entrance = '';
+    if (map.amenity === 'parking') map.layer = 'access';
+    map.query = '';
+    app.querySelector('#map-search').value = '';
+  } else if (action === 'map-entrance-pin') {
+    const entrance = entrancePins.find(item => item.id === id);
+    if (!entrance) return;
+    map.entrance = id;
+    map.layer = 'access';
+    map.selected = '';
+    map.amenity = '';
+    focusMapPoint(map,entrance.point);
+  } else if (action === 'marker' || action === 'map-shop-pin') {
+    if (!findPlace(id)) return;
+    map.selected = id;
+    map.amenity = '';
+    map.entrance = '';
+    if (Object.hasOwn(shopPins,id)) {
+      map.layer = 'shops';
+      focusMapPoint(map,shopPins[id]);
+    }
+  } else {
+    map.query = '';
+    map.selected = '';
+    map.entrance = '';
+    app.querySelector('#map-search').value = '';
+  }
+  updateMap(map);
+  if (action === 'marker') app.querySelector('.locator-selected a')?.focus({preventScroll:true});
+  else if (action === 'reset-map-filter') app.querySelector('#map-search').focus({preventScroll:true});
+}
+function updatePlanner(el, action) {
+  const id = el.dataset.plan;
+  if (!Object.hasOwn(views.visitPlans,id)) return;
+  current.plan = id;
+  if (action === 'planner-save') {
+    state.wander = [...new Set([...state.wander,...[...app.querySelectorAll("[name=plan-stop]:checked")].map(input=>input.value).filter(findPlace)])];
+    save('Stops added to your Wander List.');
+  }
+  const section = app.querySelector('#visit-planner');
+  section.innerHTML = views.plannerView(id,state);
+  const selector = action === 'planner-save' ? '.plan-actions a' : `[data-plan="${id}"]`;
+  section.querySelector(selector)?.focus({preventScroll:true});
+}
+app.addEventListener('error',event => {
+  const media = event.target.closest?.('.source-media');
+  media?.classList.add('media-failed');
+},true);
+app.addEventListener('click',async event => {
+  const [page,campaignId]=parseRoute();
+  if(page==='promotion'){const href=event.target.closest('a')?.getAttribute('href')||'';if(href.startsWith('#/navigate'))promos.track(campaignId,'map');if(href.startsWith('https://wa.me/'))promos.track(campaignId,'share');}
+  const promo=event.target.closest('[data-promo]');
+  if(promo){const {promo:action,id}=promo.dataset;
+    if(action==='bookmark'){if(!state.bookmarks.includes(id))promos.track(id,'save');state.bookmarks=state.bookmarks.includes(id)?state.bookmarks.filter(x=>x!==id):[...state.bookmarks,id];save('Saved offers updated');}
+    else if(action==='stop'){if(!state.wander.includes(id)){state.wander.push(id);save('Store added');}openPath('#/wander');return;}
+    else{try{await promos.moderate(id,action);toast('Campaign updated');}catch(e){toast(e.message);return;}}
+    render();return;
+  }
+  const anchor = event.target.closest('a[href^="#/"]');
+  if (anchor && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
+    event.preventDefault();
+    openPath(anchor.getAttribute('href'));
+    return;
+  }
+  const el = event.target.closest('[data-action]');
+  if (!el) return;
+  const {action,id} = el.dataset;
+  if(action==='import-visit'){state.wander=[...new Set([...state.wander,...(parseRoute()[1]||'').split(',').filter(findPlace)])];save('Stops saved');openPath('#/wander');}
+  else if(action==='move-stop'){const i=state.wander.indexOf(id),j=i+Number(el.dataset.step);if(i>=0&&j>=0&&j<state.wander.length){[state.wander[i],state.wander[j]]=[state.wander[j],state.wander[i]];save('Order updated');render();}}
+  else if (action === 'open-menu') {
+    const menu = app.querySelector('#mall-menu');
+    if (!menu.open) {
+      menu.showModal();
+      el.setAttribute('aria-expanded','true');
+    }
+  } else if (action === 'close-menu') app.querySelector('#mall-menu').close();
+  else if (action === 'reset-preferences') {
+    const persisted = writePreference(null);
+    resetCarouselOverrides();
+    app.querySelectorAll('[data-preference]').forEach(select => { select.value = preferences[select.dataset.preference]; });
+    toast(persisted ? 'Default preferences restored.' : 'Defaults restored for this session.');
+  }
+  else if (action === 'back') back();
+  else if (action === 'planner-choose' || action === 'planner-save') updatePlanner(el,action);
+  else if (action.startsWith('carousel-')) moveCarousel(el);
+  else if (action === 'favourite') toggleSaved('favourites',id);
+  else if (action === 'wander') toggleSaved('wander',id);
+  else if (action === 'share') sharePlace(id);
+  else if (action === 'map-find') app.querySelector('#map-search').focus();
+  else if (action === 'map-model-jump') app.querySelector('#map-model').scrollIntoView({behavior:reduceMotion()?'instant':'smooth',block:'start'});
+  else if (mapActions.includes(action) && parseRoute()[0] === 'navigate') mapAction(action,el);
+  else if (action === 'claim-offer' && offers.some(offer => offer.id === id)) {
+    if (!state.claimed.includes(id)) state.claimed.push(id);
+    save('Demo offer claimed.');
+    render({focus:'main'});
+  } else if (action === 'clear-parking' || action === 'sign-out' || action === 'read-notice') {
+    if (action === 'clear-parking') state.car = null;
+    else if (action === 'sign-out') state.profile = null;
+    else state.readNotice = true;
+    save(action === 'clear-parking' ? 'Parking location cleared.' : action === 'sign-out' ? 'Demo profile removed.' : 'Notification marked as read.');
+    render({focus:'main'});
+  }
+});
+function renderSearch(input) {
+  if (input.id === 'global-search') {
+    document.querySelector('#search-results').innerHTML = views.searchResults(input.value);
+  } else {
+    const [,group,category] = parseRoute();
+    document.querySelector('#directory-results').innerHTML = views.directoryResults(group,category,input.value);
+  }
+}
+function resetCarouselOverrides() {
+  for (const entry of entries.values()) {
+    delete entry.spotlightPaused;
+    delete entry.galleryPlaying;
+  }
+}
+app.addEventListener('change', event => {
+  const select = event.target;
+  if (!select.matches('select[data-preference]')) return;
+  const persisted = writePreference(select.dataset.preference,select.value);
+  if (select.dataset.preference === 'autoplay') resetCarouselOverrides();
+  toast(persisted ? 'Preference saved on this device.' : 'Preference applied for this session.');
+});
+app.addEventListener('input',event => {
+  const input = event.target;
+  if (input.id === 'map-search') {
+    activeMap.query = input.value;
+    activeMap.selected = '';
+    activeMap.entrance = '';
+    if (activeMap.amenity) {
+      activeMap.amenity = '';
+      app.querySelector('.amenity[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+    }
+    updateMap(activeMap);
+  } else if (['global-search','directory-search'].includes(input.id)) {
+    current.query = input.value;
+    renderSearch(input);
+  }
+});
+app.addEventListener('submit',async event => {
+  const form = event.target;
+  if(['campaign-submit','studio-login','invite'].includes(form.id)){event.preventDefault();const submit=form.querySelector('button');submit.disabled=true;try{const msg=await promos.handleForm(form,parseRoute());if(msg){toast(msg);render();}}catch(e){toast(e.message);}finally{submit.disabled=false;}return;}
+  if (!['parking-form','account-form','overview-search'].includes(form.id)) return;
+  event.preventDefault();
+  const data = new FormData(form);
+  if (form.id === 'overview-search') {
+    const query = String(data.get('query') ?? '').trim().slice(0,100);
+    openPath(query ? pathFor('search',query) : pathFor('search'));
+    return;
+  }
+  if (form.id === 'parking-form') {
+    const bay = String(data.get('bay') ?? '').trim();
+    if (!bay) {
+      toast('Enter a bay or landmark.');
+      form.elements.bay.focus();
+      return;
+    }
+    state.car = { garage:String(data.get('garage')), bay };
+    save('Parking location saved.');
+  } else {
+    const name = String(data.get('name') ?? '').trim();
+    if (!name) {
+      toast('Enter a display name.');
+      form.elements.name.focus();
+      return;
+    }
+    state.profile = { name, email:String(data.get('email') ?? '').trim() };
+    save('Demo profile saved.');
+  }
+  render({focus:'main'});
+});
+document.querySelector('.skip').addEventListener('click',event => {
+  event.preventDefault();
+  document.querySelector('#main').focus();
+});
+render({scroll:0});
+
+promos.refresh().then(()=>{if(!document.querySelector('form :focus, dialog[open]'))render();});

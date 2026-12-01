@@ -1,0 +1,73 @@
+import { icon, iconButton, link, pathFor } from './ui.js';
+
+export const tabs = [
+  ['home','home','Home'], ['explore','compass','Explore'], ['navigate','map','Map'], ['wander','list','My Visit'],
+];
+
+const groups = [
+  ['Discover',[
+    ['promotions','tag','Promotions','Weekly and monthly offers'],
+    ['events','spark','Things to do','Ideas for your next visit'],
+    ['favourites','heart','Favourites','Stores you’ve saved'],
+  ]],
+  ['Plan your visit',[
+    ['hours','clock','Trading hours','Check when the centre opens'],
+    ['commute','car','Directions & parking','Plan your arrival'],
+    [['service','guest-services'],'info','Guest services','Find help at the mall'],
+  ]],
+  ['App',[
+    ['settings','settings','Settings','Appearance, motion and autoplay'],
+    ['notifications','bell','Notifications','View mall updates'],
+    ['more','user','Account & visitor tools','Profile, rewards and more'],
+    ['studio','calendar','Promotion Studio','Retailer campaigns'],
+  ]],
+];
+
+export function navigationDock(destination, visitCount) {
+  return `<nav class="bottom-nav floating-dock" aria-label="Main navigation"><div>
+    ${tabs.map(([id,glyph,name]) => {
+      const count = id === 'wander' ? `<small class="dock-count" aria-hidden="true"${visitCount ? '' : ' hidden'}>${visitCount}</small>` : '';
+      const attrs = [destination === id ? 'aria-current="page"' : '', count ? `data-visit-dock aria-label="${visitCount ? `My Visit, ${visitCount} saved stops` : 'My Visit'}"` : ''].join(' ');
+      return link(pathFor(id), `<span class="dock-icon">${icon(glyph)}${count}</span><span>${name}</span>`, destination === id ? 'active' : '', attrs);
+    }).join('')}
+    <button type="button" class="${destination === 'more' ? 'active' : ''}" data-action="open-menu"
+      aria-haspopup="dialog" aria-controls="mall-menu" aria-expanded="false"><span class="dock-icon">${icon('menu')}</span><span>More</span></button>
+  </div></nav>`;
+}
+
+export function menuView() {
+  return `<dialog id="mall-menu" class="mall-menu" aria-labelledby="mall-menu-title">
+    <div class="menu-heading"><h2 id="mall-menu-title">More at Newmarket</h2>
+      ${iconButton('close-menu','close','Close menu','autofocus')}</div>
+    <nav class="menu-grid" aria-label="More places in the app">
+      ${groups.map(([heading,items]) => `<section class="menu-group"><h3>${heading}</h3>
+        ${items.map(([route,glyph,title,description]) => link(pathFor(...[route].flat()),
+          `<span class="menu-glyph">${icon(glyph)}</span><span><strong>${title}</strong><small>${description}</small></span>${icon('right')}`,'menu-link')).join('')}
+      </section>`).join('')}
+    </nav>
+  </dialog>`;
+}
+
+export function connectMenu(dialog) {
+  const triggers = [...document.querySelectorAll('[data-action="open-menu"]')];
+  dialog.addEventListener('close', () => {
+    triggers.forEach(trigger => trigger.setAttribute('aria-expanded','false'));
+  });
+  dialog.addEventListener('click', event => {
+    // A click on the backdrop is delivered to the dialog outside its bounds.
+    if (event.target !== dialog) return;
+    const bounds = dialog.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right ||
+      event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+  });
+}
+
+
+export function updateVisitBadge(visitCount) {
+  const item = document.querySelector('[data-visit-dock]');
+  if (!item) return;
+  const badge = item.querySelector('.dock-count');
+  badge.textContent = visitCount;
+  badge.hidden = visitCount === 0;
+  item.setAttribute('aria-label', visitCount ? `My Visit, ${visitCount} saved stops` : 'My Visit');
+}
