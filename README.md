@@ -4,7 +4,7 @@ An independent, mobile-first shopper app preview for Mall at Newmarket in Albert
 
 ## Run locally
 
-Requires Node.js 20 or newer and Python 3 for the development server. There are no npm dependencies or environment variables.
+Requires Node.js 20 or newer and Python 3 for the static development server. Run `npm ci` before testing or building. The static preview runs without environment variables.
 
 ```sh
 npm test
@@ -39,3 +39,11 @@ Open #/promotions for campaigns and #/studio for the marketing workspace (also a
 For shared publication, connect an Upstash Redis database to the Vercel project. Confirm that the Production environment has `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (or the `KV_REST_API_URL` and `KV_REST_API_TOKEN` pair). Add a long, random `PROMOTION_ADMIN_KEY` as a server-side environment variable and redeploy. A configured app returns `mode: live` from `/api/campaigns`. An incomplete configuration reports a service error so staff cannot mistake a device-only draft for a shared submission.
 
 Use the marketing key at #/studio to review submissions and generate store-specific submission links. Rotating the marketing key invalidates existing retailer links. Approved dates are inclusive in Africa/Johannesburg. Shares at /p/:id render promotion metadata. Shoppers can retain plans, offers and favourites on their device. Sample promotions are labelled as previews. Existing cover keys resolve to real Newmarket photographs.
+
+### Campaign links, reports and wayfinding
+
+In Promotion Studio, approve a campaign and create a placement for each poster, counter or WhatsApp campaign. The studio generates a shareable link and downloadable QR code. Add a published entrance as a starting point when the placement has a known location. A tagged landing associates subsequent campaign actions in that tab with that placement. Weekly reports cover seven Johannesburg calendar dates and can be filtered by campaign and downloaded as CSV. Counts describe interactions. Date-based counts start when the feature is deployed, and daily records are kept for 180 days.
+
+Wayfinding signs route to an entrance on the published layout. Confirm routes on site before using printed signs. Points such as information desks need a confirmed position on the layout before they can be added.
+
+For a shared Vercel preview, set `PROMOTIONS_PREVIEW_NAMESPACE` and a separate `PROMOTION_ADMIN_KEY` for the preview branch. The Redis REST credentials can be reused because all of that preview's campaign, placement and analytics records use the preview namespace. With no namespace or `PROMOTIONS_PREVIEW_FIXTURES=1`, Vercel previews use device-only fixtures. Leave the weekly report in manual export mode until recipients and a delivery channel are agreed.

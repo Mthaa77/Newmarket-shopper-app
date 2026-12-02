@@ -6,6 +6,10 @@
     {
       "source": "/p/:id",
       "destination": "/api/preview?id=:id"
+    },
+    {
+      "source": "/map/:point",
+      "destination": "/api/wayfinding?point=:point"
     }
   ]
 }

@@ -1909,7 +1909,14 @@ if (parent !== window) {
     if (!entry) return;
     if (tourOn) stopTour();
     fromApp = true;
-    try { select(entry); } finally { fromApp = false; }
+    try {
+      select(entry);
+      if (['store','site','precinct','dining','office'].includes(entry.kind) &&
+          ['A','B','C','D','E'].includes(message.routeStart)) {
+        routeSel.value = message.routeStart;
+        routeSel.onchange();
+      }
+    } finally { fromApp = false; }
   });
   BOOT_HOOKS.push(() => parent.postMessage({type:'newmarket-map-ready', entries:DIRECTORY.map(mapEntry)},location.origin));
 }

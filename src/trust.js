@@ -33,7 +33,7 @@ const pages = {
       <p>Favourite shops, saved stops, bookmarked offers, parking notes, display preferences and whether you’ve seen the shopper tour stay in this browser. You can clear visit data in Settings and restore display defaults separately. Browsing and saving a visit require no shopper account.</p>
       <p>${link(pathFor('settings'), 'Open Settings', 'text-link')}</p>
       <h2>Information sent to services</h2>
-      <p>The app sends campaign interaction events such as offer views, saves, shares and map taps to update aggregate campaign counters. Promotion Studio sends retailer submissions, including offer text and any uploaded cover image, for review. Approved campaign content may be shown publicly.</p>
+      <p>The app sends offer opens, saves, WhatsApp share taps and map taps to update aggregate campaign counters. A tagged poster or campaign link carries a placement code, which this tab remembers for the visit. Wayfinding signs count map opens by published starting point. Promotion Studio sends retailer submissions, including offer text and any uploaded cover image, for review. Approved campaign content may be shown publicly.</p>
       <p>Vercel serves the app and its API. Upstash stores campaign records and counters. Hosting and connectivity services may handle request information such as IP addresses. Opening an external link, emailing reception or choosing to share on WhatsApp takes you to a separate service.</p>
       <h2>Questions about your information</h2>
       <p>Contact the preview developer if you have a question or want help accessing, correcting or removing personal information related to this preview. For information held by the mall through its own channels, contact mall reception.</p>

@@ -49,12 +49,13 @@ export function connectMapModel(state, onSelection, onUnavailable) {
     const target = state.entrance
       ? entries.find(entry => entry.entrance.toLowerCase() === state.entrance)
       : state.selected && entries.find(entry => matchesStore(entry,findPlace(state.selected)));
-    const key = JSON.stringify(target || null);
+    const routeStart = state.selected ? entrancePins.find(pin => pin.id === state.start)?.label : undefined;
+    const key = JSON.stringify([target || null,routeStart]);
     if (key === sent) return;
     sent = key;
     host.dataset.match = String(Boolean(target));
     frame?.contentWindow?.postMessage(target
-      ? {type:'newmarket-map-focus',...target}
+      ? {type:'newmarket-map-focus',...target,routeStart}
       : {type:'newmarket-map-clear'},location.origin);
     const place = findPlace(state.selected);
     message.hidden = Boolean(target) || !place;
@@ -84,7 +85,7 @@ export function connectMapModel(state, onSelection, onUnavailable) {
       const stores = places.filter(place => matchesStore(entry,place));
       const place = stores.length === 1 ? stores[0] : null;
       if (!entrance && !place) return;
-      sent = JSON.stringify(entry);
+      sent = state.start && place ? undefined : JSON.stringify([entry,undefined]);
       host.dataset.match = 'true';
       message.hidden = true;
       onSelection(entrance,place);

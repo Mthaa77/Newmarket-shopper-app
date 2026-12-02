@@ -4,13 +4,17 @@ import { mallImage } from './media.js';
 import { modelPath, updateMapModel } from './map-model.js';
 import { entrancePins, featuredPins, planPoint, shopPins } from './map-layout.js';
 import { drawMapCamera, focusMapPoint, resetMapCamera } from './map-camera.js';
+import { wayfindingPoint } from './wayfinding-points.js';
 
-export function initialMap(mode,id,view = '3d') {
+export function initialMap(mode,id,view = '3d',target = '') {
   const amenity = mode === 'amenity' && amenities.some(item => item.id === id) ? id : '';
-  const selected = mode === 'place' ? findPlace(id)?.id ?? '' : '';
-  const state = {mode:view,layer:amenity === 'parking' ? 'access' : 'shops',amenity,selected,entrance:'',query:''};
+  const start = mode === 'from' ? wayfindingPoint(id)?.id || '' : '';
+  const selected = findPlace(mode === 'place' ? id : start ? target : '')?.id ?? '';
+  const entrance = selected ? '' : start;
+  const state = {mode:view,layer:amenity === 'parking' || entrance ? 'access' : 'shops',amenity,selected,entrance,start,query:''};
   resetMapCamera(state);
-  if (Object.hasOwn(shopPins,selected)) focusMapPoint(state,shopPins[selected]);
+  if (entrance) focusMapPoint(state,wayfindingPoint(entrance).point);
+  if (!start && Object.hasOwn(shopPins,selected)) focusMapPoint(state,shopPins[selected]);
   return state;
 }
 export const listedMarkers = state => findMatches(places,state.query);
@@ -45,13 +49,14 @@ function amenityResult(amenity) {
 }
 export function mapResults(state) {
   const entrance = entrancePins.find(item => item.id === state.entrance);
-  if (entrance) return `<div class="locator-selected"><p class="eyebrow">Entrance ${entrance.label}</p><h2>${entrance.name}</h2><p>${entrance.detail}</p>${link(pathFor('commute'),'Directions & parking','pill primary')}</div>`;
+  if (entrance) return `<div class="locator-selected"><p class="eyebrow">${state.start === entrance.id ? 'Starting point · ' : ''}Entrance ${entrance.label}</p><h2>${entrance.name}</h2><p>${entrance.detail}</p>${link(pathFor('commute'),'Directions & parking','pill primary')}</div>`;
   const amenity = amenities.find(item => item.id === state.amenity);
   if (amenity) return amenityResult(amenity);
   const selected = findPlace(state.selected);
   if (selected) {
+    const start = wayfindingPoint(state.start);
     const pinned = Object.hasOwn(shopPins,selected.id);
-    return `<div class="locator-selected"><h2>${safe(selected.name)}</h2><p>${safe(placeLocation(selected))}</p>
+    return `<div class="locator-selected">${start ? `<p class="eyebrow">From ${safe(start.title)}</p>` : ''}<h2>${safe(selected.name)}</h2><p>${safe(placeLocation(selected))}</p>
       <p class="muted">${pinned ? 'A matching unit is marked on the Original 2D plan.' : 'Check the current mall PDF or ask reception for the shop location.'}</p>
       <div class="detail-actions">${state.mode === '3d' ? button('map-model-jump',`See on 3D map ${icon('target')}`,'pill primary map-model-jump') : pinned ? button('marker',`Centre on map ${icon('target')}`,'pill primary',`data-id="${selected.id}"`) : layoutLink()}${link(placeHref(selected),'Store details','pill')}</div>
       ${button('reset-map-filter','Search another store','text-link')}</div>`;
@@ -124,11 +129,14 @@ export function updateMap(state, {results = true} = {}) {
   }
   document.querySelector('#map-hud').innerHTML = onMapDetail(state);
   for (const pin of document.querySelectorAll('.map-pin[data-id]')) {
-    const id = pin.dataset.action === 'map-shop-pin' ? state.selected : state.entrance;
+    const access = pin.dataset.action === 'map-entrance-pin';
+    const id = access ? state.entrance : state.selected;
+    pin.toggleAttribute('data-start-pin',access && pin.dataset.id === state.start);
     pin.setAttribute('aria-pressed',String(pin.dataset.id === id));
   }
   const viewer = document.querySelector('.map-viewer');
   viewer.dataset.view = state.mode;
+  viewer.toggleAttribute('data-route-pins',Boolean(state.start && state.selected));
   drawMapCamera(state);
   updateMapModel();
 }

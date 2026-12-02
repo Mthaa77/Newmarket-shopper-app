@@ -4,7 +4,7 @@ import { connectGallery } from './gallery.js';
 import * as promos from './promotions.js';
 import { findPlace, groups, mall, parking } from './data.js';
 import { initialMap, mapView, updateMap } from './map.js';
-import { connectMapCamera, focusMapPoint, operateMapCamera } from './map-camera.js';
+import { connectMapCamera, focusMapPoint, operateMapCamera, resetMapCamera } from './map-camera.js';
 import { connectMapModel } from './map-model.js';
 import { entrancePins, shopPins } from './map-layout.js';
 import { button, empty, heading, icon, iconButton, iconLink, link, mapHref, pathFor, safe } from './ui.js';
@@ -106,7 +106,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
     if (focus) app.querySelector('#main').focus({preventScroll:true});
     return;
   }
-  const [page = 'home', id, option] = parseRoute();
+  const [page = 'home', id, option, context] = parseRoute();
   const destination = page === 'wander' ? 'wander' : ['promotions','promotion'].includes(page) ? 'explore' : page === 'home' ? 'home'
     : ['explore','directory','place','service'].includes(page) ? 'explore'
     : moreRoutes.includes(page) ? 'more' : page;
@@ -120,8 +120,9 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
     case 'directory': content = views.directoryView(id,option); break;
     case 'place': content = place && views.placeView(place,state)+promos.shelf(place.id); break;
     case 'navigate':
-      activeMap = current.map ?? initialMap(id,option,preferences.mapMode);
+      activeMap = current.map ?? initialMap(id,option,preferences.mapMode,context);
       current.map = activeMap;
+      if (id === 'from' && context === 'sign' && !current.counted) current.counted = promos.trackMapEntry(option);
       content = mapView(activeMap);
       break;
     case 'commute': content = views.commuteView(state); break;
@@ -133,7 +134,11 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
     content = views.savedView(page,state); break;
     case 'wander': content = views.savedView(page,state)+promos.saved(state); break;
     case 'promotions': case 'offers': content=promos.catalogue(id,option);break;
-    case 'promotion': content=promos.detail(id,state);if(!current.counted && content.includes('campaign-detail')){promos.track(id,'view');current.counted=true;}break;
+    case 'promotion':
+      promos.rememberPlacement(id,option,context);
+      content=promos.detail(id,state);
+      if(!current.counted && content.includes('campaign-detail')){promos.track(id,'view');current.counted=true;}
+      break;
     case 'studio': content=promos.studio();break;
     case 'submit-promotion': content=promos.studio(id);break;
     case 'shared-visit': {
@@ -184,7 +189,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
       activeMap.query = '';
       app.querySelector('#map-search').value = '';
       const point = entrance?.point ?? shopPins[place?.id];
-      if (point) focusMapPoint(activeMap,point);
+      if (point && (entrance || !activeMap.start)) focusMapPoint(activeMap,point);
       updateMap(activeMap);
     },() => {
       const focusedModel = document.activeElement?.closest('#map-model');
@@ -522,6 +527,7 @@ function mapAction(action,el) {
     const entrance = entrancePins.find(item => item.id === id);
     if (!entrance) return;
     map.entrance = id;
+    if (map.start) map.start = id;
     map.layer = 'access';
     map.selected = '';
     map.amenity = '';
@@ -533,7 +539,8 @@ function mapAction(action,el) {
     map.entrance = '';
     if (Object.hasOwn(shopPins,id)) {
       map.layer = 'shops';
-      focusMapPoint(map,shopPins[id]);
+      if (map.start) resetMapCamera(map);
+      else focusMapPoint(map,shopPins[id]);
     }
   } else {
     map.query = '';
@@ -575,6 +582,7 @@ app.addEventListener('click',async event => {
   if(promo){const {promo:action,id}=promo.dataset;
     if(action==='bookmark'){if(!state.bookmarks.includes(id))promos.track(id,'save');state.bookmarks=state.bookmarks.includes(id)?state.bookmarks.filter(x=>x!==id):[...state.bookmarks,id];save('Saved offers updated');}
     else if(action==='stop'){if(!state.wander.includes(id)){state.wander.push(id);save('Store added');}openPath('#/wander');return;}
+    else if(action==='show-placement'){promos.selectPlacement(id);}
     else{try{await promos.moderate(id,action);toast('Campaign updated');}catch(e){toast(e.message);return;}}
     render();return;
   }
@@ -587,6 +595,21 @@ app.addEventListener('click',async event => {
   const el = event.target.closest('[data-action]');
   if (!el) return;
   const {action,id} = el.dataset;
+  if (action === 'download-campaign-report') {
+    promos.downloadReport();
+    return;
+  }
+  if (action === 'copy-studio-link') {
+    const input = el.closest('.studio-share-kit').querySelector('[data-share-link]');
+    try {
+      await navigator.clipboard.writeText(input.value);
+      toast('Link copied');
+    } catch {
+      input.select();
+      toast('Select and copy the link');
+    }
+    return;
+  }
   if (action === 'enter-app') {
     await enterShopperApp(el.closest('.welcome'));
   }
@@ -671,7 +694,7 @@ app.addEventListener('input',event => {
 });
 app.addEventListener('submit',async event => {
   const form = event.target;
-  if(['campaign-submit','studio-login','invite'].includes(form.id)){event.preventDefault();const submit=form.querySelector('button');submit.disabled=true;try{const msg=await promos.handleForm(form,parseRoute());if(msg){toast(msg);render();}}catch(e){toast(e.message);}finally{submit.disabled=false;}return;}
+  if(['campaign-submit','studio-login','invite','studio-placement','studio-report','studio-sign'].includes(form.id)){event.preventDefault();const submit=form.querySelector('button');submit.disabled=true;try{const msg=await promos.handleForm(form,parseRoute());if(msg){toast(msg);render();}}catch(e){toast(e.message);}finally{submit.disabled=false;}return;}
   if (!['parking-form','overview-search'].includes(form.id)) return;
   event.preventDefault();
   const data = new FormData(form);
