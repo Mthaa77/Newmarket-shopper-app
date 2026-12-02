@@ -85,7 +85,10 @@ export function trustView(page) {
 
 export function trustFooter() {
   return `<footer class="provenance">
-    <span>Independent preview by Carter Digitals and Sihle Makama</span>
+    <div class="provenance-identity">
+      <img src="public/brand/wordmark-navy.png" width="588" height="147" loading="lazy" alt="Mall at Newmarket">
+      <span>Independent preview by Carter Digitals and Sihle Makama</span>
+    </div>
     <nav aria-label="Privacy and visitor support">
       ${previewLinks.map(([page, label]) => link(pathFor(page), label, 'text-link')).join('')}
     </nav>

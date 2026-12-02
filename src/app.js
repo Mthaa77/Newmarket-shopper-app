@@ -138,7 +138,8 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
   }
   const label = place?.name ?? (main ? tabs.find(([tab]) => tab === page)[2] : details[page]) ?? 'Page unavailable';
   document.title = page === 'home' ? mall.name : `${label} · ${mall.name}`;
-  const brand = link(pathFor('home'),'<img src="public/emblem.svg" alt=""><span><small>MALL AT</small>NEWMARKET</span>','brand','aria-label="Mall at Newmarket home"');
+  const brand = link(pathFor('home'),`<img class="brand-mark-dark" src="public/brand/wordmark-white.png" width="588" height="147" alt="">
+    <img class="brand-mark-light" src="public/brand/wordmark-navy.png" width="588" height="147" alt="">`,'brand','aria-label="Mall at Newmarket home"');
   const actions = place
     ? iconButton('favourite','heart',state.favourites.includes(place.id) ? 'Remove from favourites' : 'Add to favourites',`data-id="${place.id}" aria-pressed="${state.favourites.includes(place.id)}"`) + iconButton('share','share','Share place',`data-id="${place.id}"`)
     : iconLink(pathFor('search'),'search','Search');
