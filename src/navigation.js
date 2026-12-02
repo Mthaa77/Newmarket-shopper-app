@@ -20,7 +20,7 @@ const groups = [
     ['settings','settings','Settings','Appearance, motion and autoplay'],
     ['more','user','Visitor tools','Saved places and visitor information'],
     ['support','info','Help and feedback','Contact reception or report a correction'],
-    ['studio','calendar','Promotion Studio','Staff and retailer campaigns'],
+    ['studio','calendar','Promotion Hub','Staff and retailer campaigns'],
   ]],
 ];
 

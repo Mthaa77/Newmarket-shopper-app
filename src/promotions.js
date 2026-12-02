@@ -1,16 +1,17 @@
 import { campaignImage } from './image-assets.js';
 import {places,findPlace} from './data.js';
 import {safe,mapHref,pathFor,link,heading,icon} from './ui.js';
-import {active,ordered,covers,samples,today} from './campaigns.js';
+import {active,ordered,samples,today} from './campaigns.js';
 import { placementId, reportCsv, reportRows } from './campaign-report.js';
-import { placementPath, reportStoreName, studioTools } from './studio-tools.js';
+import { placementPath, reportStoreName, studioPageHeading } from './studio-tools.js';
 import { wayfindingPoint } from './wayfinding-points.js';
-import { claimFromPage, passPanel, passRequest, passStudio } from './weekend-pass.js';
+import { claimFromPage, passPanel, passRequest } from './weekend-pass.js';
+import { campaignComposer, studioHub, studioPath } from './studio-hub.js';
 let items=[],mode='loading',admin='',inbox=[];
 let metrics={};
 let previewDeployment = false;
 let issuedStaffKey;
-let report, chosenCampaign = '', latestPlacement, signPoint = '';
+let report, week, invitation, chosenCampaign = '', latestPlacement, signPoint = '';
 const visitSources = new Map();
 
 export function rememberPlacement(id, source, point) {
@@ -105,16 +106,21 @@ export function detail(id,state){
 }
 export function saved(state){return '<h2>Saved offers</h2>'+ (state.bookmarks.length?state.bookmarks.map(id=>{const c=items.find(x=>x.id===id);return c?pill(pathFor('promotion',id),safe(c.title)+(active(c)?'':' · Ended')):act(id,'bookmark','Remove unavailable offer');}).join(' '):'<p>Save an offer and it’ll be here when you’re ready to shop.</p>');}
 export function matches(q){const query=q?.toLowerCase().trim();return query?live().filter(c=>(c.title+' '+findPlace(c.store)?.name).toLowerCase().includes(query)).map(c=>pill(pathFor('promotion',c.id),safe(c.title))).join(' '):'';}
-function form(store){return `<form class="campaign-form" id="campaign-submit"><label>Store<select name="store" ${store?'disabled':''}>${(store?[findPlace(store)].filter(Boolean):places).map(p=>`<option value="${p.id}">${safe(p.name)}</option>`).join('')}</select></label><label>Offer headline<input required name="title" maxlength="100"></label><label>Terms and how to use the offer<textarea required name="terms" maxlength="1200" aria-describedby="campaign-terms-help"></textarea><small id="campaign-terms-help">Include the participating branch, how to redeem, and any exclusions or stock limits.</small></label><label>Campaign type<select name="period"><option>Weekly</option><option>Monthly</option></select></label><label>Starts<input type="date" required name="start" value="${today()}"></label><label>Ends<input type="date" required name="end" min="${today()}"></label><label>Default cover<select name="cover">${covers.map(key=>`<option value="${key}">${['dining','coffee'].includes(key) ? 'Mugg &amp; Bean' : ['groceries','shop'].includes(key) ? 'Newmarket exterior' : 'Newmarket interior'} · ${key}</option>`).join('')}</select></label><label>Retailer cover photo (optional)<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><p>Submissions go to the campaign review queue. Include only information intended for publication. ${pill(pathFor('privacy'),'Privacy notice')}</p><button class="pill primary">Submit for review</button></form>`;}
-export function studio(store){
- if(mode==='loading'||mode==='error')return heading('Promotion Studio',mode==='loading'?'Loading…':'Campaign service unavailable');
- if(store)return findPlace(store)?heading('Submit a promotion',findPlace(store).name)+form(store):heading('Unknown store','');
- const intro=heading('Promotion Studio',mode==='preview'?'Device-only preview · campaigns and submissions stay in this browser.':previewDeployment?'Shared preview · campaigns and reports are for testing.':'Newmarket marketing workspace');
- if(mode==='live'&&!admin)return intro+'<form class="campaign-form" id="studio-login"><label>Marketing access key<input required type="password" name="key"></label><button class="pill primary">Open studio</button></form>';
- const tools=mode==='live'
-   ? passStudio(inbox,issuedStaffKey)+studioTools(inbox,{report,chosenCampaign,latestPlacement,signPoint})
-   : '';
- return intro+tools+`<h2>Campaign calendar</h2><div class="rows">${[...inbox].sort((a,b)=>a.start.localeCompare(b.start)).map(c=>`<article class="studio-row"><strong>${safe(c.title)}</strong><p>${safe(findPlace(c.store)?.name)} · ${safe(c.start)} – ${safe(c.end)} · ${c.status==='approved'?(active(c)?'Live':c.start>today()?'Scheduled':'Ended'):safe(c.status)}${c.featured?' · Featured':''}</p><img width="120" src="${safe(img(c))}" alt="Campaign cover"><p>${safe(c.terms)}</p><p>${['view','save','share','map'].map(k=>safe(k)+' taps: '+(metrics[c.id+':'+k]||0)).join(' · ')}</p>${c.status==='submitted'?act(c.id,'approve','Approve and schedule'):''}${active(c)?act(c.id,'feature','Feature on Home'):''}${c.status!=='withdrawn'?act(c.id,'withdraw','Withdraw'):''}</article>`).join('')||'No campaigns yet.'}</div><h2>Retailer submission link</h2><form id="invite" class="campaign-form"><select aria-label="Retailer" name="store">${places.map(p=>`<option value="${p.id}">${safe(p.name)}</option>`).join('')}</select><button class="pill">Generate link</button><output></output></form><h2>New campaign</h2>${form()}`;
+export function retailerSubmission(store) {
+ if (mode==='loading' || mode==='error') return heading('Retailer submission',mode==='loading'?'Loading…':'Campaign service unavailable');
+ return findPlace(store) ? campaignComposer(null,store) : studioPageHeading('Unknown store','Ask marketing for the submission link for your store.');
+}
+export function studio(tab, selected) {
+ return studioHub({tab,selected,mode,admin,previewDeployment,campaigns:inbox,week,report,
+   chosenCampaign,reportSelection:tab==='reports'&&selected ? selected : undefined,
+   latestPlacement,signPoint,issuedStaffKey,invitation});
+}
+export function lockStudio() {
+ admin='';
+ inbox=[];
+ metrics={};
+ report=week=invitation=latestPlacement=issuedStaffKey=undefined;
+ chosenCampaign=signPoint='';
 }
 async function api(body,login=admin,query='?studio=1'){
  const r=await fetch(body?'/api/campaigns':'/api/campaigns'+query,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(login?{Authorization:'Bearer '+login}:{})},...(body?{body:JSON.stringify(body),keepalive:body.action==='metric'}:{})});
@@ -124,9 +130,9 @@ async function api(body,login=admin,query='?studio=1'){
 }
 const loadReport = (end = report?.ends || today(), key = admin) => api(null,key,'?report=1&end='+encodeURIComponent(end));
 
-export function downloadReport() {
+export function downloadReport(selected) {
  if (!report) return;
- const rows = reportRows(inbox, report.placements, report.activity, chosenCampaign);
+ const rows = reportRows(inbox, report.placements, report.activity, selected || chosenCampaign);
  const url = URL.createObjectURL(new Blob(['\uFEFF',reportCsv(rows, report.starts, report.ends, reportStoreName)],{type:'text/csv;charset=utf-8'}));
  const anchor = document.createElement('a');
  anchor.href = url;
@@ -138,12 +144,38 @@ export function downloadReport() {
 export function selectPlacement(id) {
  latestPlacement = report?.placements.find(placement => placement.id === id);
 }
-async function mutate(b){
- if(mode==='live'){await api(b);await refresh();if(admin){const studioData=await api();inbox=studioData.items;metrics=studioData.metrics;}return;}
- if(mode!=='preview')throw Error('Campaign service unavailable');
- if(b.action==='submit')inbox.push({...b,id:crypto.randomUUID(),status:'submitted',featured:false,preview:true});
- else{const c=inbox.find(c=>c.id===b.id);if(!c)throw Error('Campaign unavailable');if(b.action==='feature'){inbox.forEach(x=>x.featured=false);c.featured=true;}else c.status=b.action==='approve'?'approved':'withdrawn';}
- localStorage.setItem(draftKey,JSON.stringify(inbox));await refresh();
+async function reloadStudio() {
+ const data=await api();
+ inbox=data.items;
+ metrics=data.metrics;
+}
+async function mutate(b) {
+ if (mode==='live') {
+   const result=await api(b);
+   await refresh();
+   if (admin) await reloadStudio();
+   return result;
+ }
+ if (mode!=='preview') throw Error('Campaign service unavailable');
+ const { action, id, token, ...fields }=b;
+ let campaign;
+ if (action==='submit') {
+   campaign={...fields,id:crypto.randomUUID(),status:'submitted',featured:false,preview:true};
+   inbox.push(campaign);
+ } else {
+   campaign=inbox.find(c=>c.id===id);
+   if (!campaign) throw Error('Campaign unavailable');
+   if (action==='edit') {
+     if (campaign.status!=='submitted') throw Error('Only campaigns awaiting review can be edited.');
+     Object.assign(campaign,fields);
+   } else if (action==='feature') {
+     inbox.forEach(c=>c.featured=false);
+     campaign.featured=true;
+   } else campaign.status=action==='approve'?'approved':'withdrawn';
+ }
+ localStorage.setItem(draftKey,JSON.stringify(inbox));
+ await refresh();
+ return {id:campaign.id};
 }
 async function coverPhoto(file){
  if(!file?.size)return ''; if(file.size>8000000)throw Error('Choose an image below 8 MB');
@@ -153,13 +185,12 @@ export async function handleForm(form,route){
  const b=Object.fromEntries(new FormData(form));
  if(form.id==='studio-login'){
    const [data,activity]=await Promise.all([api(null,b.key),loadReport(today(),b.key)]);
-   inbox=data.items;metrics=data.metrics;admin=b.key;report=activity;
-   return 'Studio opened';
+   inbox=data.items;metrics=data.metrics;admin=b.key;report=week=activity;
+   return 'Promotion Hub opened';
  }
  if(form.id==='pass-settings'){
    await passRequest({ action:'settings', campaign:b.campaign, limit:Number(b.limit) }, admin);
-   const data=await api();
-   inbox=data.items;
+   await reloadStudio();
    await refresh();
    return 'Voucher limit saved';
  }
@@ -172,22 +203,56 @@ export async function handleForm(form,route){
    const {campaign,...fields}=b;
    const {placement}=await api({...fields,id:campaign,action:'placement'});
    latestPlacement=placement;
-   if(report)report.placements.push(placement);
-   return 'Tracked link and QR code created';
+   if (report) report.placements.push(placement);
+   if (week && week !== report) week.placements.push(placement);
+   const message='Tracked link and QR code created';
+   return route[2] && route[2]!==campaign ? {message,to:studioPath('links',campaign)} : message;
  }
  if(form.id==='studio-report'){
    report=await loadReport(b.end);
    chosenCampaign=b.campaign;
-   return 'Report updated';
+   if(report.ends===today())week=report;
+   const message='Report updated';
+   if (route[2] && route[2]!==b.campaign) return {message,to:b.campaign?studioPath('reports',b.campaign):studioPath('reports')};
+   return message;
  }
  if(form.id==='studio-sign'){
    signPoint=wayfindingPoint(b.point)?.id||'';
    return 'Wayfinding QR code ready';
  }
- if(form.id==='invite'){const token=mode==='live'?(await api({action:'invite',store:b.store})).token:'preview';form.querySelector('output').textContent=new URL(pathFor('submit-promotion',b.store,token),location.href).href;return '';}
- if(b.end<b.start)throw Error('End date must be on or after start date');
- b.photo=await coverPhoto(b.photo);await mutate({...b,store:route[0]==='submit-promotion'?route[1]:b.store,token:route[2],action:'submit'});form.reset();return 'Campaign submitted for review';
+ if (form.id==='invite') {
+   const token=mode==='live'?(await api({action:'invite',store:b.store})).token:'preview';
+   invitation={store:b.store,url:new URL(pathFor('submit-promotion',b.store,token),location.href).href};
+   return 'Retailer link created';
+ }
+ if (b.end<b.start) throw Error('End date must be on or after start date');
+ const photo=await coverPhoto(b.photo);
+ const retailer=route[0]==='submit-promotion';
+ const editing=route[0]==='studio'&&route[1]==='edit';
+ const { photo:file, clearPhoto, ...fields }=b;
+ const result=await mutate({...fields,store:retailer?route[1]:b.store,token:retailer?route[2]:undefined,
+   ...(photo||clearPhoto||!editing?{photo}:{}),action:editing?'edit':'submit',...(editing?{id:route[2]}:{})});
+ const message=editing?'Campaign changes saved':'Campaign submitted for review';
+ if(retailer){form.reset();return message;}
+ return {message,to:studioPath('campaigns',result.id)};
 }
-export const moderate=(id,action)=>mutate({id,action});
+export async function moderate(id,action) {
+ if(action==='demo') {
+   const result=await mutate({action});
+   return {message:'Demo campaign ready',to:studioPath('campaigns',result.id)};
+ }
+ await mutate({id,action});
+ const messages={approve:'Campaign approved',withdraw:'Campaign withdrawn',feature:'Campaign featured'};
+ return {message:messages[action] || 'Campaign updated'};
+}
+
+export async function refreshStudio() {
+ await refresh();
+ if (mode==='live' && admin) {
+   const [,activity]=await Promise.all([reloadStudio(),loadReport(today())]);
+   week=activity;
+   if (report?.ends===activity.ends) report=activity;
+ }
+}
 
 export const claimWeekendPass = id => claimFromPage(id, visitSource(id)?.id);

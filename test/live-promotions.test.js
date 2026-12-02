@@ -58,6 +58,9 @@ test('live campaigns need complete storage configuration and publish across requ
       case 'HVALS': result = [...hash(args[0]).values()]; break;
       case 'HGET': result = hash(args[0]).get(args[1]) ?? null; break;
       case 'HSETNX':
+        result = Number(!hash(args[0]).has(args[1]));
+        if (result) hash(args[0]).set(args[1],args[2]);
+        break;
       case 'HSET': hash(args[0]).set(args[1], args[2]); result = 1; break;
       case 'HGETALL': result = [...hash(args[0]).entries()].flat(); break;
       case 'EVAL':
@@ -90,10 +93,16 @@ test('live campaigns need complete storage configuration and publish across requ
 
   const studio = { key, query: { studio: '1' } };
   const { id } = (await request(campaigns, studio)).body.items[0];
+  const edit = {...offer, id, action:'edit', title:'Sample workflow check updated'};
+  assert.equal((await request(campaigns, {body:edit})).statusCode,403);
+  assert.equal((await request(campaigns, {key,body:edit})).statusCode,200);
+  assert.equal((await request(campaigns, studio)).body.items[0].title,edit.title);
+  assert.equal((await request(campaigns, {key,body:{action:'demo'}})).statusCode,403);
   const placementRequest = { action: 'placement', id, label: 'Entrance poster B', type: 'entrance', point: 'b' };
   assert.equal((await request(campaigns, { key, body: placementRequest })).statusCode, 400);
   assert.equal((await request(campaigns, { key, body: { action: 'approve', id } })).statusCode, 200);
   assert.equal((await request(campaigns)).body.items[0].id, id);
+  assert.equal((await request(campaigns, {key,body:edit})).statusCode,409);
   assert.match((await request(preview, { query: { id } })).body, /Sample workflow check/);
   assert.equal((await request(campaigns, { body: { action: 'metric', id, event: 'view' } })).statusCode, 200);
   assert.equal((await request(campaigns, studio)).body.metrics[`${id}:view`], 1);
@@ -122,6 +131,14 @@ test('live campaigns need complete storage configuration and publish across requ
   assert.deepEqual((await request(campaigns, studio)).body.items, []);
   assert.equal((await request(campaigns, studio)).body.isPreview, true);
   assert.equal((await request(campaigns, { key, query })).body.placements.length, 0);
+  assert.equal((await request(campaigns,{body:{action:'demo'}})).statusCode,403);
+  const demo = await request(campaigns,{key,body:{action:'demo'}});
+  assert.equal(demo.statusCode,200);
+  assert.deepEqual((await request(campaigns,{key,body:{action:'demo'}})).body,demo.body);
+  const shared = (await request(campaigns)).body.items;
+  assert.equal(shared.length,1);
+  assert.equal(shared[0].demo,true);
+  assert.equal(shared[0].id,demo.body.id);
   process.env.VERCEL_ENV = 'production';
   assert.equal((await request(campaigns, { key, body: { action: 'withdraw', id } })).statusCode, 200);
   assert.deepEqual((await request(campaigns)).body.items, []);

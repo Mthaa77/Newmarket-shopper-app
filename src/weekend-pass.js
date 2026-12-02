@@ -116,7 +116,7 @@ function staffKey(store) {
 
 export function staffView(store, scanned) {
   const tenant = findPlace(store);
-  if (!tenant) return heading('Store unavailable', 'Ask Promotion Studio for the redemption page for your store.');
+  if (!tenant) return heading('Store unavailable', 'Ask Promotion Hub for the redemption page for your store.');
   const code = typeof scanned === 'string' ? readPassCode(scanned) : '';
   const receipt = receipts.get(store);
   const title = heading('Redeem a Weekend Pass', tenant.name);
@@ -229,19 +229,20 @@ export function refreshPassTimer(root, rerender) {
   if (expiry) timer = setTimeout(rerender, Math.max(0, expiry - Date.now()));
 }
 
-export function passStudio(campaigns, issued) {
+export function passStudio(campaigns, issued, selected) {
   const eligible = campaigns.filter(c => ['submitted','approved'].includes(c.status));
+  const configured = eligible.find(c => c.id === selected) || eligible[0];
   const stores = [...new Set(eligible.filter(c => c.passLimit).map(c => c.store))];
   return `<section class="studio-panel" aria-label="Weekend Pass management">
     <h2>Weekend Pass setup</h2>
     <p>The campaign’s store, dates and terms apply. Set the voucher limit below, then approve the campaign when it is ready.</p>
     ${eligible.length ? `<form id="pass-settings" class="campaign-form studio-fields">
-      <label>Pass campaign<select name="campaign">${eligible.map(c => `<option value="${safe(c.id)}" data-limit="${c.passLimit || 0}">${safe(c.title)} · ${c.passLimit || 0} vouchers</option>`).join('')}</select></label>
-      <label>Voucher limit<input name="limit" type="number" min="0" max="${maxPasses}" step="1" value="${eligible[0].passLimit || 0}" required></label>
+      <label>Pass campaign<select name="campaign">${eligible.map(c => `<option value="${safe(c.id)}" data-limit="${c.passLimit || 0}"${configured?.id === c.id ? ' selected' : ''}>${safe(c.title)} · ${c.passLimit || 0} vouchers</option>`).join('')}</select></label>
+      <label>Voucher limit<input name="limit" type="number" min="0" max="${maxPasses}" step="1" value="${configured.passLimit || 0}" required></label>
       <button class="pill primary">Save voucher limit</button>
-    </form>` : '<p>Submit a campaign to set up a pass.</p>'}
+    </form>` : `<div class="hub-empty"><h3>Create a campaign first</h3><p>Weekend Passes use the offer’s dates, terms and retailer.</p>${link(pathFor('studio','new'),'Create campaign','pill primary')}</div>`}
     ${stores.length ? `<form id="pass-staff-key" class="campaign-form studio-fields">
-      <label>Redemption store<select name="store">${stores.map(store => `<option value="${safe(store)}" ${issued?.store === store ? 'selected' : ''}>${safe(findPlace(store)?.name)}</option>`).join('')}</select></label>
+      <label>Redemption store<select name="store">${stores.map(store => `<option value="${safe(store)}" ${(issued?.store || configured?.store) === store ? 'selected' : ''}>${safe(findPlace(store)?.name)}</option>`).join('')}</select></label>
       <button class="pill">Issue staff key</button>
     </form><p class="muted">Issuing a key replaces the previous key for that store. Share the new key privately with authorised staff.</p>` : ''}
     ${issued ? `<div class="studio-share-kit"><div><label>New staff key for ${safe(findPlace(issued.store)?.name)}<input readonly data-share-link value="${safe(issued.key)}" autocomplete="off"></label>

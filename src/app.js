@@ -2,6 +2,7 @@ import { animateDock, captureDock, navigationDock, menuView, connectMenu, tabs, 
 import { preferences, applyPreferences, autoplayEnabled, reduceMotion, settingsView, writePreference } from './settings.js';
 import { connectGallery } from './gallery.js';
 import * as promos from './promotions.js';
+import { applyCampaignFilter, updateCampaignPreview } from './studio-hub.js';
 import { findPlace, groups, mall, parking } from './data.js';
 import { initialMap, mapView, updateMap } from './map.js';
 import { connectMapCamera, focusMapPoint, operateMapCamera, resetMapCamera } from './map-camera.js';
@@ -83,7 +84,7 @@ function parseRoute() {
   }
 }
 const details = {
-  settings:'Settings', studio:'Promotion Studio', 'redeem-pass':'Weekend Pass redemption',promotions:'Promotions',promotion:'Promotion', 'submit-promotion':'Retailer submission','shared-visit':'Shared visit',directory:'Directory', place:'Place details', service:'Service details', transport:'Transport',
+  settings:'Settings', studio:'Promotion Hub', 'redeem-pass':'Weekend Pass redemption',promotions:'Promotions',promotion:'Promotion', 'submit-promotion':'Retailer submission','shared-visit':'Shared visit',directory:'Directory', place:'Place details', service:'Service details', transport:'Transport',
   search:'Search', events:'Things to do', event:'Visit ideas', notifications:'Notifications',
   hours:'Trading hours', favourites:'Favourites', wander:'Wander List', offers:'Offers',
   offer:'Promotions', account:'Your visit', rewards:'Your visit', reference:'About this preview',
@@ -93,6 +94,8 @@ const moreRoutes = ['favourites','wander','offers','offer','account','rewards','
 function render({scroll = window.scrollY, focus = ''} = {}) {
   if (pendingNavigation) return;
   stopPassCamera();
+  const previousCover=app.querySelector('[data-draft-photo]')?.dataset.objectUrl;
+  if (previousCover) URL.revokeObjectURL(previousCover);
   clearInterval(spotlightTimer);
   carouselPreferencesSignal?.abort();
   carouselPreferencesSignal = new AbortController();
@@ -112,6 +115,28 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
     return;
   }
   const [page = 'home', id, option, context] = parseRoute();
+  if (page === 'studio') {
+    document.title = 'Promotion Hub · '+mall.name;
+    document.body.classList.remove('map-full-open','place-open');
+    const previousTabs=app.querySelector('.hub-nav');
+    const tabsScroll=previousTabs?.scrollLeft || 0;
+    const previousTab=previousTabs?.querySelector('[aria-current="page"]')?.getAttribute('href');
+    app.innerHTML = promos.studio(id,option);
+    const tabs=app.querySelector('.hub-nav');
+    const selected=tabs?.querySelector('[aria-current="page"]');
+    if (selected && tabs.scrollWidth>tabs.clientWidth) {
+      tabs.scrollLeft = selected.getAttribute('href') === previousTab ? tabsScroll :
+        selected.offsetLeft + (selected.clientWidth-tabs.clientWidth)/2;
+    }
+    applyCampaignFilter(app);
+    const form = app.querySelector('#campaign-submit');
+    if (form) updateCampaignPreview(form);
+    refreshPassTimer(app,render);
+    if (focus) app.querySelector('#main')?.focus({preventScroll:true});
+    window.scrollTo(0,scroll);
+    renderedPath = location.hash;
+    return;
+  }
   const destination = page === 'wander' ? 'wander' : ['promotions','promotion'].includes(page) ? 'explore' : page === 'home' ? 'home'
     : ['explore','directory','place','service'].includes(page) ? 'explore'
     : moreRoutes.includes(page) ? 'more' : page;
@@ -144,9 +169,8 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
       content=promos.detail(id,state);
       if(!current.counted && content.includes('campaign-detail')){promos.track(id,'view');current.counted=true;}
       break;
-    case 'studio': content=promos.studio();break;
     case 'redeem-pass': content=staffView(id,option);break;
-    case 'submit-promotion': content=promos.studio(id);break;
+    case 'submit-promotion': content=promos.retailerSubmission(id);break;
     case 'shared-visit': {
       const stops=[...new Set((id||'').split(',').filter(findPlace))];
       content=heading('Shared visit','Save these stops to your own visit.')+stops.map(s=>link(pathFor('place',s),safe(findPlace(s).name),'pill')).join(' ')+(stops.length?button('import-visit','Save these stops','pill primary'):'No recognised stops.');break;
@@ -182,6 +206,8 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
     ${navigationDock(destination,state.wander.length)}${menuView()}
     ${place ? `<div class="detail-dock">${link(mapHref(place),`${icon('map')} View shop location`,'pill primary')}</div>` : ''}`;
   refreshPassTimer(app,render);
+  const campaignForm = app.querySelector('#campaign-submit');
+  if(campaignForm) updateCampaignPreview(campaignForm);
   document.body.classList.toggle('place-open',Boolean(place));
   animateDock(app,previousDock);
   connectMenu(app.querySelector('#mall-menu'));
@@ -590,7 +616,21 @@ app.addEventListener('click',async event => {
     if(action==='bookmark'){if(!state.bookmarks.includes(id))promos.track(id,'save');state.bookmarks=state.bookmarks.includes(id)?state.bookmarks.filter(x=>x!==id):[...state.bookmarks,id];save('Saved offers updated');}
     else if(action==='stop'){if(!state.wander.includes(id)){state.wander.push(id);save('Store added');}openPath('#/wander');return;}
     else if(action==='show-placement'){promos.selectPlacement(id);}
-    else{try{await promos.moderate(id,action);toast('Campaign updated');}catch(e){toast(e.message);return;}}
+    else {
+      if (promo.disabled) return;
+      promo.disabled=true;
+      try {
+        const {message,to}=await promos.moderate(id,action);
+        if (!promo.isConnected) return;
+        toast(message);
+        if (to) { openPath(to); return; }
+      } catch (error) {
+        toast(error.message);
+        return;
+      } finally {
+        promo.disabled=false;
+      }
+    }
     render();return;
   }
   const anchor = event.target.closest('a[href^="#/"]');
@@ -615,8 +655,25 @@ app.addEventListener('click',async event => {
     render();
     return;
   }
+  if (action === 'retry-studio' || action === 'refresh-studio') {
+    el.disabled=true;
+    try {
+      await promos.refreshStudio();
+      if (el.isConnected) {
+        if (action === 'refresh-studio') toast('Campaign summary refreshed');
+        render();
+      }
+    } catch (error) { toast(error.message); }
+    finally { el.disabled=false; }
+    return;
+  }
+  if (action === 'lock-studio') {
+    promos.lockStudio();
+    render({focus:'main'});
+    return;
+  }
   if (action === 'download-campaign-report') {
-    promos.downloadReport();
+    promos.downloadReport(parseRoute()[2]);
     return;
   }
   if (action === 'copy-studio-link') {
@@ -692,6 +749,11 @@ function resetCarouselOverrides() {
 }
 app.addEventListener('change', event => {
   const select = event.target;
+  if (select.id === 'hub-campaign-status') {
+    applyCampaignFilter(app);
+    return;
+  }
+  if (select.form?.id === 'campaign-submit') updateCampaignPreview(select.form);
   if (select.matches('#pass-settings [name=campaign]')) {
     select.form.elements.limit.value = select.selectedOptions[0].dataset.limit;
     return;
@@ -703,6 +765,13 @@ app.addEventListener('change', event => {
 });
 app.addEventListener('input',event => {
   const input = event.target;
+  if (input.id === 'hub-campaign-search') {
+    applyCampaignFilter(app);
+    return;
+  }
+  if (input.form?.id === 'campaign-submit' && (input.name === 'title' || input.type === 'date')) {
+    updateCampaignPreview(input.form);
+  }
   if (input.id === 'map-search') {
     activeMap.query = input.value;
     activeMap.selected = '';
@@ -745,8 +814,13 @@ app.addEventListener('submit',async event => {
         message = await promos.handleForm(form,route);
       }
       if (message && form.isConnected) {
-        toast(message);
-        render();
+        if (typeof message === 'object') {
+          toast(message.message);
+          openPath(message.to);
+        } else {
+          toast(message);
+          render();
+        }
       }
     } catch (error) {
       if (form.isConnected) {

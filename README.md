@@ -40,9 +40,13 @@ For shared publication, connect an Upstash Redis database to the Vercel project.
 
 Use the marketing key at #/studio to review submissions and generate store-specific submission links. Rotating the marketing key invalidates existing retailer links. Approved dates are inclusive in Africa/Johannesburg. Shares at /p/:id render promotion metadata. Shoppers can retain plans, offers and favourites on their device. Sample promotions are labelled as previews. Existing cover keys resolve to real Newmarket photographs.
 
+### Promotion Hub
+
+Open `#/studio` for the campaign queue, creation and draft editing, approvals, tracked links, Weekend Pass setup, reports, wayfinding signs and retailer invites. Shared previews offer a clearly labelled demo campaign that uses preview storage. Creating the demo more than once opens the existing example.
+
 ### Campaign links, reports and wayfinding
 
-In Promotion Studio, approve a campaign and create a placement for each poster, counter or WhatsApp campaign. The studio generates a shareable link and downloadable QR code. Add a published entrance as a starting point when the placement has a known location. A tagged landing associates subsequent campaign actions in that tab with that placement. Weekly reports cover seven Johannesburg calendar dates and can be filtered by campaign and downloaded as CSV. Counts describe interactions. Date-based counts start when the feature is deployed, and daily records are kept for 180 days.
+In Promotion Hub, approve a campaign and create a placement for each poster, counter or WhatsApp campaign. The studio generates a shareable link and downloadable QR code. Add a published entrance as a starting point when the placement has a known location. A tagged landing associates subsequent campaign actions in that tab with that placement. Weekly reports cover seven Johannesburg calendar dates and can be filtered by campaign and downloaded as CSV. Counts describe interactions. Date-based counts start when the feature is deployed, and daily records are kept for 180 days.
 
 Wayfinding signs route to an entrance on the published layout. Confirm routes on site before using printed signs. Points such as information desks need a confirmed position on the layout before they can be added.
 
@@ -50,7 +54,7 @@ For a shared Vercel preview, set `PROMOTIONS_PREVIEW_NAMESPACE` and a separate `
 
 ### Newmarket Weekend Pass
 
-Create a campaign with the participating store, dates and terms. In Promotion Studio, save a voucher limit and approve the campaign. Issue a store staff key and share it privately with the authorised till team. Issuing a replacement revokes the prior key for that store. The staff page accepts the shopper code by entry, by the phone's native camera QR link, or through in-app scanning on devices with browser QR support.
+Create a campaign with the participating store, dates and terms. In Promotion Hub, save a voucher limit and approve the campaign. Issue a store staff key and share it privately with the authorised till team. Issuing a replacement revokes the prior key for that store. The staff page accepts the shopper code by entry, by the phone's native camera QR link, or through in-app scanning on devices with browser QR support.
 
 A shopper claims on the offer page and has up to 10 minutes to show the code. Johannesburg midnight at the end of the campaign caps the final hold. A staff member must explicitly confirm redemption. Retries return the same receipt, and another attempt on an already-used code is shown as already redeemed. Expired holds release capacity automatically for subsequent claims. The weekly report and CSV show claims and staff-confirmed redemptions by placement.
 
