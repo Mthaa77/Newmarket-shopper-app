@@ -1,5 +1,5 @@
 import * as promos from './promotions.js';
-import { events, findMatches, findPlace, groups, mall, offers, parking, placeLocation, places, serviceGroups, services, todayHours, tradingHours } from './data.js';
+import { events, findMatches, findPlace, groups, mall, parking, placeLocation, places, serviceGroups, services, todayHours, tradingHours } from './data.js';
 import { button, directions, empty, exploreTabs, heading, icon, iconLink, image, link, mapHref, pathFor, placeCard, placeHref, placeRow, row, safe, searchInput, section } from './ui.js';
 import { mallImage, photos } from './media.js';
 import { categoryImage, tenantImage } from './image-assets.js';
@@ -148,11 +148,10 @@ export function searchResults(query) {
   const foundPlaces = findMatches(places,query);
   const foundServices = findMatches(services,query);
   const foundEvents = findMatches(events,query);
-  const foundOffers = findMatches(offers,query);
-  const total = foundPlaces.length + foundServices.length + foundEvents.length + foundOffers.length;
+  const total = foundPlaces.length + foundServices.length + foundEvents.length;
   if (!total && promos.matches(query))return promos.matches(query);
   if (!total) return empty('No results','Try a place name, category or service.');
-  return promos.matches(query)+`<p class="result-count">${total} ${total === 1 ? 'result' : 'results'}</p><div class="rows">${foundPlaces.map(placeRow).join('')}${foundServices.map(item => row(pathFor('service',item.id),item.icon,item.name,item.category)).join('')}${foundEvents.map(item => row(pathFor('event',item.id),'compass',item.name,item.label)).join('')}${foundOffers.map(item => row(pathFor('offer',item.id),'tag',item.name,'Sample offer')).join('')}</div>`;
+  return promos.matches(query)+`<p class="result-count">${total} ${total === 1 ? 'result' : 'results'}</p><div class="rows">${foundPlaces.map(placeRow).join('')}${foundServices.map(item => row(pathFor('service',item.id),item.icon,item.name,item.category)).join('')}${foundEvents.map(item => row(pathFor('event',item.id),'compass',item.name,item.label)).join('')}</div>`;
 }
 export function searchView(query = '') {
   return `${heading('Search Newmarket','Know where you’re headed? Search by name, category or shop number.')}${searchInput('global-search','Search Newmarket',query)}<div id="search-results" class="search-results" aria-live="polite">${searchResults(query)}</div>`;
@@ -192,9 +191,8 @@ export function serviceView(id) {
 }
 export function moreView(state) {
   return `${heading('Your visit','Pick up where you left off, check opening hours or get help with your visit.','More')}
-  <div class="profile-card">${icon('user')}<div><strong>${state.profile ? safe(state.profile.name) : 'Guest mode'}</strong><p>${state.profile ? 'Demo profile saved on this device' : 'Set up a local demo profile to try rewards.'}</p></div>${link(pathFor('account'),state.profile ? 'Account' : 'Set up profile','pill light')}</div>
-  ${link('#/studio','Promotion Studio','pill')} ${section('Your plans',`<div class="rows">${row(pathFor('favourites'),'heart','Favourites',`${state.favourites.length} saved`)}${row(pathFor('wander'),'list','My Visit',`${state.wander.length} pinned`)}${row(pathFor('offers'),'tag','Offers')}${row(pathFor('rewards'),'gift','Rewards preview')}${row(pathFor('notifications'),'bell','Notifications')}</div>`)}
-  ${section('Visitor information',`<div class="rows">${row(pathFor('hours'),'clock','Opening hours')}${row(pathFor('service','guest-services'),'chat','Guest services')}${row(pathFor('reference'),'info','Reference coverage')}</div>`)}`;
+  ${section('Your plans',`<div class="rows">${row(pathFor('favourites'),'heart','Favourites',`${state.favourites.length} saved`)}${row(pathFor('wander'),'list','My Visit',`${state.wander.length} pinned`)}${row(pathFor('promotions'),'tag','Promotions')}</div>`)}
+  ${section('Visitor information',`<div class="rows">${row(pathFor('hours'),'clock','Opening hours')}${row(pathFor('support'),'info','Help and feedback')}${row(pathFor('accessibility'),'map','Accessibility and access')}</div>`)}`;
 }
 export function savedView(kind,state) {
   const wander = kind === 'wander';
@@ -204,31 +202,6 @@ export function savedView(kind,state) {
     ${wander&&items.length?link('https://wa.me/?text='+encodeURIComponent('My Newmarket visit · '+items.map(p=>p.name).join(', ')+' '+new URL(pathFor('shared-visit',items.map(p=>p.id).join(',')),location.href).href),'Share visit on WhatsApp','pill primary'):''}
     ${items.length ? `<div class="rows">${items.map(item => `<div class="saved-row">${placeRow(item)}${wander?[-1,1].map(step=>button('move-stop',step<0?'↑':'↓','pill',`data-id="${item.id}" data-step="${step}" aria-label="Move ${safe(item.name)} ${step<0?'up':'down'}" ${!items[items.indexOf(item)+step]?'disabled':''}`)).join(''):''}${button(wander ? 'wander' : 'favourite',icon('close'),'icon-button',`data-id="${item.id}" aria-label="Remove ${safe(item.name)}"`)}</div>`).join('')}</div>` : empty(`Your ${title.toLowerCase()} is empty`,wander ? 'Open a place and pin it to build your visit.' : 'Tap the heart on any listing to keep it handy.',link(browse('shop'),'Explore stores','pill primary'))}`;
 }
-export function offerList(group) {
-  if (group && !['shop','dine','entertain'].includes(group)) return null;
-  return `${heading('Offers','Preview how future Newmarket promotions could appear here.','Your visit')}
-    <nav class="chips" aria-label="Offer categories">${[['','All offers'],['shop','Shop'],['dine','Dine'],['entertain','Lifestyle']].map(([id,label]) => link(id ? pathFor('offers',id) : pathFor('offers'),label,`chip ${(group || '') === id ? 'active' : ''}`)).join('')}</nav>
-    <div class="rows">${offers.filter(item => !group || item.group === group).map(item => row(pathFor('offer',item.id),'tag',item.name,findPlace(item.place).name)).join('')}</div>`;
-}
-export function offerView(id,state) {
-  const offer = offers.find(item => item.id === id);
-  if (!offer) return null;
-  const claimed = state.claimed.includes(id);
-  return `${heading(offer.name,safe(offer.terms),'Sample offer')}<div class="detail-actions">
-    ${claimed ? '<p class="claim-code">Demo code <strong>NEWMARKET-DEMO-' + (offers.indexOf(offer)+1) + '</strong></p>' : button('claim-offer',`${icon('tag')} Claim demo offer`,'pill primary',`data-id="${id}"`)}
-    ${link(placeHref(findPlace(offer.place)),'View place','pill')}</div>`;
-}
-export function accountView(state) {
-  return `${heading('Account','This demo profile is saved on this device. Use sample details.','Your visit')}
-    <form id="account-form" class="form-card">
-      <label>Display name<input name="name" required maxlength="50" value="${safe(state.profile?.name)}" autocomplete="off"></label>
-      <label>Email address <span class="muted">(optional)</span><input name="email" type="email" maxlength="100" value="${safe(state.profile?.email)}" autocomplete="off"></label>
-      <button type="submit" class="pill primary">${icon('check')} Save demo profile</button>
-      ${state.profile ? button('sign-out','Remove demo profile','pill') : ''}
-    </form>`;
-}
-export const rewardsView = state => `${heading('Rewards','Explore the sample rewards programme.','Your visit')}<div class="rewards-card">${icon('gift')}<div><strong>${state.profile ? '240 demo points' : 'Demo membership'}</strong><p>${state.profile ? 'Sample balance for this prototype.' : 'Create a demo profile to see a sample balance.'}</p></div></div><div class="detail-actions">${link(state.profile ? pathFor('offers') : pathFor('account'),state.profile ? 'Browse sample offers' : 'Set up demo profile','pill primary')}</div>`;
-export const notificationsView = state => `${heading('Notifications','Updates for this demo visit.','Your visit')}<div class="rows">${row(pathFor('event',events[0].id),'bell',events[0].name,state.readNotice ? 'Read · sample update' : 'New · sample update')}</div>${state.readNotice ? '' : `<div class="detail-actions">${button('read-notice','Mark as read','pill')}</div>`}`;
 export const eventsView = () => `${heading('Things to do','Meet for a meal, stock up for the week or make time for a workout.')}${section('Explore the mall',`<div class="tile-rail">${events.map(eventCard).join('')}</div>`)}`;
 export function eventView(id) {
   const event = events.find(item => item.id === id);
@@ -239,5 +212,5 @@ export const hoursView = () => `${heading('Trading hours','Centre hours publishe
   ${contact()}`;
 export const referenceView = () => `${heading('About this preview','An independent shopper app prototype for Mall at Newmarket.')}
   ${section('Visitor information',`<p>Trading hours, the centre’s contact details and the store directory are based on the mall’s published information. The history comes from Moolman Group.</p><div class="detail-actions">${external(mall.website,'Official mall website')}${external(mall.directory,'Official store directory')}${external(mall.property,'Moolman Group property profile')}</div>`)}
-  ${section('Prototype features',`<p>Offers, rewards and notifications are examples. Saved places, the demo profile and parking notes stay on your device. The gallery credits Mall at Newmarket, Alberton Record and Sunbird Solar. The interactive map uses the supplied reference image and links to the current mall PDF. For help inside the mall, use the published layout or call reception.</p>`)}`;
+  ${section('Prototype features',`<p>Campaigns appear when published through Promotion Studio. Saved places and parking notes stay in this browser. The gallery credits Mall at Newmarket, Alberton Record and Sunbird Solar. The interactive map uses the supplied reference image and links to the current mall PDF. For help inside the mall, use the published layout or call reception.</p>`)}`;
 export {exploreTabs};

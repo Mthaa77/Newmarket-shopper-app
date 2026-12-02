@@ -17,9 +17,9 @@ const groups = [
   ]],
   ['App',[
     ['settings','settings','Settings','Appearance, motion and autoplay'],
-    ['notifications','bell','Notifications','View mall updates'],
-    ['more','user','Account & visitor tools','Profile, rewards and more'],
-    ['studio','calendar','Promotion Studio','Retailer campaigns'],
+    ['more','user','Visitor tools','Saved places and visitor information'],
+    ['support','info','Help and feedback','Contact reception or report a correction'],
+    ['studio','calendar','Promotion Studio','Staff and retailer campaigns'],
   ]],
 ];
 

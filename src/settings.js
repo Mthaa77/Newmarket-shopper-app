@@ -65,6 +65,7 @@ export function settingsView() {
     <section class="settings-panel settings-footer" aria-label="Saved preferences">
       <p>Preferences stay in this browser. Resetting them keeps your saved stores and visit plans.</p>
       ${button('reset-preferences','Restore defaults','pill')}
-      ${link(pathFor('reference'),'About the app','text-link')}
+      ${button('clear-visit-data','Clear saved visit data','pill')}
+      ${link(pathFor('privacy'),'Privacy and device storage','text-link')}
     </section>`;
 }

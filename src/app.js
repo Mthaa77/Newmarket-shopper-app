@@ -2,19 +2,20 @@ import { navigationDock, menuView, connectMenu, tabs, updateVisitBadge } from '.
 import { preferences, applyPreferences, autoplayEnabled, reduceMotion, settingsView, writePreference } from './settings.js';
 import { connectGallery } from './gallery.js';
 import * as promos from './promotions.js';
-import { findPlace, groups, mall, offers, parking } from './data.js';
+import { findPlace, groups, mall, parking } from './data.js';
 import { initialMap, mapView, updateMap } from './map.js';
 import { connectMapCamera, focusMapPoint, operateMapCamera } from './map-camera.js';
 import { connectMapModel } from './map-model.js';
 import { entrancePins, shopPins } from './map-layout.js';
 import { button, empty, heading, icon, iconButton, iconLink, link, mapHref, pathFor, safe } from './ui.js';
 import * as views from './views.js';
+import { trustFooter, trustView } from './trust.js';
 
 applyPreferences();
 
 const app = document.querySelector('#app');
 const notice = document.querySelector('#notice');
-const blankState = { bookmarks:[], favourites:[], wander:[], claimed:[], car:null, profile:null, readNotice:false };
+const blankState = () => ({ bookmarks:[], favourites:[], wander:[], car:null });
 const key = 'newmarket-guide.v1';
 const state = readState();
 const entries = new Map();
@@ -34,18 +35,19 @@ let pendingNavigation;
 function readState() {
   try {
     const saved = JSON.parse(localStorage.getItem(key));
-    if (!saved || typeof saved !== 'object') return {...blankState};
-    return {
+    if (!saved || typeof saved !== 'object') return blankState();
+    const visit = {
       bookmarks: Array.isArray(saved.bookmarks)?saved.bookmarks.filter(id=>typeof id==="string"):[],
       favourites: Array.isArray(saved.favourites) ? saved.favourites.filter(findPlace) : [],
       wander: Array.isArray(saved.wander) ? saved.wander.filter(findPlace) : [],
-      claimed: Array.isArray(saved.claimed) ? saved.claimed.filter(id => offers.some(offer => offer.id === id)) : [],
-      profile: typeof saved.profile?.name === 'string' ? saved.profile : null,
       car: typeof saved.car?.bay === 'string' && parking.some(garage => garage.id === saved.car.garage) ? saved.car : null,
-      readNotice: saved.readNotice === true,
     };
+    if (['profile','claimed','readNotice'].some(field => Object.hasOwn(saved, field))) {
+      try { localStorage.setItem(key, JSON.stringify(visit)); } catch {}
+    }
+    return visit;
   } catch {
-    return {...blankState};
+    return blankState();
   }
 }
 function save(message) {
@@ -74,9 +76,10 @@ const details = {
   settings:'Settings', studio:'Promotion Studio',promotions:'Promotions',promotion:'Promotion', 'submit-promotion':'Retailer submission','shared-visit':'Shared visit',directory:'Directory', place:'Place details', service:'Service details', transport:'Transport',
   search:'Search', events:'Things to do', event:'Visit ideas', notifications:'Notifications',
   hours:'Trading hours', favourites:'Favourites', wander:'Wander List', offers:'Offers',
-  offer:'Offer details', account:'Account', rewards:'Rewards', reference:'About this preview',
+  offer:'Promotions', account:'Your visit', rewards:'Your visit', reference:'About this preview',
+  privacy:'Privacy notice', terms:'Use of this preview', accessibility:'Accessibility and access', support:'Help and feedback',
 };
-const moreRoutes = ['favourites','wander','offers','offer','account','rewards','notifications','hours','reference','settings','studio','commute','transport','events','event'];
+const moreRoutes = ['favourites','wander','offers','offer','account','rewards','notifications','hours','reference','privacy','terms','accessibility','support','settings','studio','commute','transport','events','event'];
 function render({scroll = window.scrollY, focus = ''} = {}) {
   if (pendingNavigation) return;
   clearInterval(spotlightTimer);
@@ -121,30 +124,30 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
       content=heading('Shared visit','Save these stops to your own visit.')+stops.map(s=>link(pathFor('place',s),safe(findPlace(s).name),'pill')).join(' ')+(stops.length?button('import-visit','Save these stops','pill primary'):'No recognised stops.');break;
     }
 
-    case 'offer': content = views.offerView(id,state); break;
-    case 'account': content = views.accountView(state); break;
-    case 'rewards': content = views.rewardsView(state); break;
-    case 'notifications': content = views.notificationsView(state); break;
+    case 'offer': content = promos.catalogue(); break;
+    case 'account': case 'rewards': case 'notifications': content = views.moreView(state); break;
     case 'events': content = views.eventsView(); break;
     case 'event': content = views.eventView(id); break;
     case 'service': content = views.serviceView(id); break;
     case 'hours': content = views.hoursView(); break;
     case 'reference': content = views.referenceView(); break;
+    case 'privacy': case 'terms': case 'accessibility': case 'support':
+      content = trustView(page); break;
   }
   const label = place?.name ?? (main ? tabs.find(([tab]) => tab === page)[2] : details[page]) ?? 'Page unavailable';
   document.title = page === 'home' ? mall.name : `${label} · ${mall.name}`;
   const brand = link(pathFor('home'),'<img src="public/emblem.svg" alt=""><span><small>MALL AT</small>NEWMARKET</span>','brand','aria-label="Mall at Newmarket home"');
   const actions = place
     ? iconButton('favourite','heart',state.favourites.includes(place.id) ? 'Remove from favourites' : 'Add to favourites',`data-id="${place.id}" aria-pressed="${state.favourites.includes(place.id)}"`) + iconButton('share','share','Share place',`data-id="${place.id}"`)
-    : iconLink(pathFor('search'),'search','Search') + iconLink(pathFor('notifications'),'bell','Notifications');
+    : iconLink(pathFor('search'),'search','Search');
   document.body.classList.remove('map-full-open');
   app.innerHTML = `<header class="app-header"><div class="header-main">
     <div class="header-left">${main ? brand : iconButton('back','back','Go back') + `<span class="header-label">${safe(label)}</span>`}</div>
     <nav class="header-quick" aria-label="Mall shortcuts">${link(pathFor('promotions'),'Promotions')}${link(pathFor('hours'),'Hours')}${link(pathFor('settings'),'Settings')}</nav>
     <div class="header-actions">${actions}${iconButton('open-menu','menu','Open menu','aria-haspopup="dialog" aria-controls="mall-menu" aria-expanded="false"')}</div></div>
     </header>
-    <main id="main" class="container page-${safe(page)}" tabindex="-1">${content || empty('Page unavailable','This destination could not be found.',link(pathFor('home'),'Back to home','pill primary'))}
-      <footer class="provenance"><span>Mall at Newmarket · Alberton</span>${link(pathFor('reference'),'About this preview','text-link')}</footer>
+    <main id="main" class="container page-${safe(page)}" tabindex="-1">${page === 'home' ? link(pathFor('reference'),'Independent preview','preview-disclosure') : ''}${content || empty('Page unavailable','This destination could not be found.',link(pathFor('home'),'Back to home','pill primary'))}
+      ${trustFooter()}
     </main>
     ${navigationDock(destination,state.wander.length)}${menuView()}
     ${place ? `<div class="detail-dock">${link(mapHref(place),`${icon('map')} View shop location`,'pill primary')}</div>` : ''}`;
@@ -532,6 +535,17 @@ app.addEventListener('click',async event => {
       el.setAttribute('aria-expanded','true');
     }
   } else if (action === 'close-menu') app.querySelector('#mall-menu').close();
+  else if (action === 'clear-visit-data') {
+    if (!window.confirm('Clear favourites, saved stops, offers and the parking note in this browser?')) return;
+    Object.assign(state, blankState());
+    try {
+      localStorage.removeItem(key);
+      toast('Saved visit data cleared.');
+    } catch {
+      toast('Visit data was cleared for this session only.');
+    }
+    render({focus:'main'});
+  }
   else if (action === 'reset-preferences') {
     const persisted = writePreference(null);
     resetCarouselOverrides();
@@ -547,15 +561,9 @@ app.addEventListener('click',async event => {
   else if (action === 'map-find') app.querySelector('#map-search').focus();
   else if (action === 'map-model-jump') app.querySelector('#map-model').scrollIntoView({behavior:reduceMotion()?'instant':'smooth',block:'start'});
   else if (mapActions.includes(action) && parseRoute()[0] === 'navigate') mapAction(action,el);
-  else if (action === 'claim-offer' && offers.some(offer => offer.id === id)) {
-    if (!state.claimed.includes(id)) state.claimed.push(id);
-    save('Demo offer claimed.');
-    render({focus:'main'});
-  } else if (action === 'clear-parking' || action === 'sign-out' || action === 'read-notice') {
-    if (action === 'clear-parking') state.car = null;
-    else if (action === 'sign-out') state.profile = null;
-    else state.readNotice = true;
-    save(action === 'clear-parking' ? 'Parking location cleared.' : action === 'sign-out' ? 'Demo profile removed.' : 'Notification marked as read.');
+  else if (action === 'clear-parking') {
+    state.car = null;
+    save('Parking location cleared.');
     render({focus:'main'});
   }
 });
@@ -599,7 +607,7 @@ app.addEventListener('input',event => {
 app.addEventListener('submit',async event => {
   const form = event.target;
   if(['campaign-submit','studio-login','invite'].includes(form.id)){event.preventDefault();const submit=form.querySelector('button');submit.disabled=true;try{const msg=await promos.handleForm(form,parseRoute());if(msg){toast(msg);render();}}catch(e){toast(e.message);}finally{submit.disabled=false;}return;}
-  if (!['parking-form','account-form','overview-search'].includes(form.id)) return;
+  if (!['parking-form','overview-search'].includes(form.id)) return;
   event.preventDefault();
   const data = new FormData(form);
   if (form.id === 'overview-search') {
@@ -607,25 +615,14 @@ app.addEventListener('submit',async event => {
     openPath(query ? pathFor('search',query) : pathFor('search'));
     return;
   }
-  if (form.id === 'parking-form') {
-    const bay = String(data.get('bay') ?? '').trim();
-    if (!bay) {
-      toast('Enter a bay or landmark.');
-      form.elements.bay.focus();
-      return;
-    }
-    state.car = { garage:String(data.get('garage')), bay };
-    save('Parking location saved.');
-  } else {
-    const name = String(data.get('name') ?? '').trim();
-    if (!name) {
-      toast('Enter a display name.');
-      form.elements.name.focus();
-      return;
-    }
-    state.profile = { name, email:String(data.get('email') ?? '').trim() };
-    save('Demo profile saved.');
+  const bay = String(data.get('bay') ?? '').trim();
+  if (!bay) {
+    toast('Enter a bay or landmark.');
+    form.elements.bay.focus();
+    return;
   }
+  state.car = { garage:String(data.get('garage')), bay };
+  save('Parking location saved.');
   render({focus:'main'});
 });
 document.querySelector('.skip').addEventListener('click',event => {

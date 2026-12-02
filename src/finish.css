@@ -555,3 +555,34 @@ body:has(.mall-menu[open],.photo-dialog[open]) {overflow:hidden;}
 }
 :root[data-motion="reduced"] .wheel-stage .photo-card {width:min(73%,360px);transform:translate(-50%,-42%) !important;opacity:1 !important;}
 :root[data-motion="reduced"] :is(.wheel-stage .photo-card[data-active="false"],.wheel-floor) {visibility:hidden;}
+
+.preview-disclosure {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 .75rem;
+  margin-bottom: .65rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: inherit;
+  font-size: .8rem;
+  font-weight: 700;
+}
+.provenance nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+}
+.provenance nav .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font-size: .8rem;
+}
+.trust-content {
+  max-width: 46rem;
+  margin-inline: auto;
+  line-height: 1.65;
+}
+.trust-content h2 { margin: 1.75rem 0 .35rem; }
+.trust-content .detail-actions { margin: .75rem 0; }
