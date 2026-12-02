@@ -4,7 +4,7 @@ import campaigns from '../api/campaigns.js';
 import preview from '../api/preview.js';
 import { today } from '../src/campaigns.js';
 
-const envKeys = ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'PROMOTION_ADMIN_KEY'];
+const envKeys = ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'PROMOTION_ADMIN_KEY', 'VERCEL_ENV', 'PROMOTIONS_PREVIEW_FIXTURES'];
 
 async function request(handler, { body, key, query = {} } = {}) {
   const response = {
@@ -31,6 +31,11 @@ test('live campaigns need complete storage configuration and publish across requ
   }
   assert.deepEqual((await request(campaigns)).body, { mode: 'preview' });
   process.env.KV_REST_API_URL = 'https://redis.test';
+  assert.equal((await request(campaigns)).statusCode, 503);
+  process.env.PROMOTIONS_PREVIEW_FIXTURES = '1';
+  process.env.VERCEL_ENV = 'preview';
+  assert.deepEqual((await request(campaigns)).body, { mode: 'preview' });
+  process.env.VERCEL_ENV = 'production';
   assert.equal((await request(campaigns)).statusCode, 503);
 
   process.env.KV_REST_API_TOKEN = 'test-storage-token';
