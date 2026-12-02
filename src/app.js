@@ -13,6 +13,10 @@ import { trustFooter, trustView } from './trust.js';
 import { createShopperTour } from './tour.js';
 import { hasEnteredApp, playWelcomeTransition, rememberAppEntry, welcomeView } from './welcome.js';
 import { playPressFeedback } from './interaction-motion.js';
+import {
+  clearSavedPasses, refreshPass, refreshPassTimer, scanStaffPass, signOutStaff,
+  staffForm, staffView, stopPassCamera,
+} from './weekend-pass.js';
 
 applyPreferences();
 
@@ -79,7 +83,7 @@ function parseRoute() {
   }
 }
 const details = {
-  settings:'Settings', studio:'Promotion Studio',promotions:'Promotions',promotion:'Promotion', 'submit-promotion':'Retailer submission','shared-visit':'Shared visit',directory:'Directory', place:'Place details', service:'Service details', transport:'Transport',
+  settings:'Settings', studio:'Promotion Studio', 'redeem-pass':'Weekend Pass redemption',promotions:'Promotions',promotion:'Promotion', 'submit-promotion':'Retailer submission','shared-visit':'Shared visit',directory:'Directory', place:'Place details', service:'Service details', transport:'Transport',
   search:'Search', events:'Things to do', event:'Visit ideas', notifications:'Notifications',
   hours:'Trading hours', favourites:'Favourites', wander:'Wander List', offers:'Offers',
   offer:'Promotions', account:'Your visit', rewards:'Your visit', reference:'About this preview',
@@ -88,6 +92,7 @@ const details = {
 const moreRoutes = ['favourites','wander','offers','offer','account','rewards','notifications','hours','reference','privacy','terms','accessibility','support','settings','studio','commute','transport','events','event'];
 function render({scroll = window.scrollY, focus = ''} = {}) {
   if (pendingNavigation) return;
+  stopPassCamera();
   clearInterval(spotlightTimer);
   carouselPreferencesSignal?.abort();
   carouselPreferencesSignal = new AbortController();
@@ -140,6 +145,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
       if(!current.counted && content.includes('campaign-detail')){promos.track(id,'view');current.counted=true;}
       break;
     case 'studio': content=promos.studio();break;
+    case 'redeem-pass': content=staffView(id,option);break;
     case 'submit-promotion': content=promos.studio(id);break;
     case 'shared-visit': {
       const stops=[...new Set((id||'').split(',').filter(findPlace))];
@@ -175,6 +181,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
     </main>
     ${navigationDock(destination,state.wander.length)}${menuView()}
     ${place ? `<div class="detail-dock">${link(mapHref(place),`${icon('map')} View shop location`,'pill primary')}</div>` : ''}`;
+  refreshPassTimer(app,render);
   document.body.classList.toggle('place-open',Boolean(place));
   animateDock(app,previousDock);
   connectMenu(app.querySelector('#mall-menu'));
@@ -595,6 +602,19 @@ app.addEventListener('click',async event => {
   const el = event.target.closest('[data-action]');
   if (!el) return;
   const {action,id} = el.dataset;
+  if (action === 'pass-camera') {
+    try { await scanStaffPass(app,campaignId); } catch (error) { toast(error.message); }
+    return;
+  }
+  if (action === 'pass-stop-camera') {
+    stopPassCamera();
+    return;
+  }
+  if (action === 'pass-signout') {
+    signOutStaff(campaignId);
+    render();
+    return;
+  }
   if (action === 'download-campaign-report') {
     promos.downloadReport();
     return;
@@ -624,8 +644,9 @@ app.addEventListener('click',async event => {
   } else if (action === 'close-menu') app.querySelector('#mall-menu').close();
   else if (action === 'open-shopper-tour') shopperTour.open(el);
   else if (action === 'clear-visit-data') {
-    if (!window.confirm('Clear favourites, saved stops, offers and the parking note in this browser?')) return;
+    if (!window.confirm('Clear favourites, saved stops, offers, Weekend Passes and the parking note in this browser?')) return;
     Object.assign(state, blankState());
+    clearSavedPasses();
     try {
       localStorage.removeItem(key);
       toast('Saved visit data cleared.');
@@ -671,6 +692,10 @@ function resetCarouselOverrides() {
 }
 app.addEventListener('change', event => {
   const select = event.target;
+  if (select.matches('#pass-settings [name=campaign]')) {
+    select.form.elements.limit.value = select.selectedOptions[0].dataset.limit;
+    return;
+  }
   if (!select.matches('select[data-preference]')) return;
   const persisted = writePreference(select.dataset.preference,select.value);
   if (select.dataset.preference === 'autoplay') resetCarouselOverrides();
@@ -694,7 +719,45 @@ app.addEventListener('input',event => {
 });
 app.addEventListener('submit',async event => {
   const form = event.target;
-  if(['campaign-submit','studio-login','invite','studio-placement','studio-report','studio-sign'].includes(form.id)){event.preventDefault();const submit=form.querySelector('button');submit.disabled=true;try{const msg=await promos.handleForm(form,parseRoute());if(msg){toast(msg);render();}}catch(e){toast(e.message);}finally{submit.disabled=false;}return;}
+  const studioForms = ['campaign-submit','studio-login','invite','studio-placement','studio-report','studio-sign','pass-settings','pass-staff-key'];
+  const passForms = ['pass-claim','pass-status','pass-staff-login','pass-redeem'];
+  if (studioForms.includes(form.id) || passForms.includes(form.id)) {
+    event.preventDefault();
+    const submit = form.querySelector('button');
+    if (submit.disabled) return;
+    submit.disabled = true;
+    const route = parseRoute();
+    try {
+      let message;
+      if (form.id === 'pass-claim') {
+        const pass = await promos.claimWeekendPass(route[1]);
+        if (!state.bookmarks.includes(pass.campaign)) {
+          state.bookmarks.push(pass.campaign);
+          save('Offer saved to My Visit');
+        }
+        message = pass.redeemedAt ? 'This pass was already redeemed' : 'Weekend Pass reserved';
+      } else if (form.id === 'pass-status') {
+        message = await refreshPass(route[1]);
+      } else if (passForms.includes(form.id)) {
+        app.querySelector('.pass-receipt')?.remove();
+        message = await staffForm(form,route[1]);
+      } else {
+        message = await promos.handleForm(form,route);
+      }
+      if (message && form.isConnected) {
+        toast(message);
+        render();
+      }
+    } catch (error) {
+      if (form.isConnected) {
+        toast(error.message);
+        if (error.status === 401 && form.id === 'pass-redeem') render();
+      }
+    } finally {
+      submit.disabled = false;
+    }
+    return;
+  }
   if (!['parking-form','overview-search'].includes(form.id)) return;
   event.preventDefault();
   const data = new FormData(form);

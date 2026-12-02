@@ -47,3 +47,11 @@ In Promotion Studio, approve a campaign and create a placement for each poster, 
 Wayfinding signs route to an entrance on the published layout. Confirm routes on site before using printed signs. Points such as information desks need a confirmed position on the layout before they can be added.
 
 For a shared Vercel preview, set `PROMOTIONS_PREVIEW_NAMESPACE` and a separate `PROMOTION_ADMIN_KEY` for the preview branch. The Redis REST credentials can be reused because all of that preview's campaign, placement and analytics records use the preview namespace. With no namespace or `PROMOTIONS_PREVIEW_FIXTURES=1`, Vercel previews use device-only fixtures. Leave the weekly report in manual export mode until recipients and a delivery channel are agreed.
+
+### Newmarket Weekend Pass
+
+Create a campaign with the participating store, dates and terms. In Promotion Studio, save a voucher limit and approve the campaign. Issue a store staff key and share it privately with the authorised till team. Issuing a replacement revokes the prior key for that store. The staff page accepts the shopper code by entry, by the phone's native camera QR link, or through in-app scanning on devices with browser QR support.
+
+A shopper claims on the offer page and has up to 10 minutes to show the code. Johannesburg midnight at the end of the campaign caps the final hold. A staff member must explicitly confirm redemption. Retries return the same receipt, and another attempt on an already-used code is shown as already redeemed. Expired holds release capacity automatically for subsequent claims. The weekly report and CSV show claims and staff-confirmed redemptions by placement.
+
+Run `TEST_REDIS_REST_URL=<local Redis REST bridge URL> npm test` to include the live concurrency and lifecycle integration tests. The bridge accepts Redis command arrays over HTTP and returns an Upstash-compatible result object. Use a disposable Redis database for this test.

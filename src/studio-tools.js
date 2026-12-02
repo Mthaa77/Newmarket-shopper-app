@@ -42,7 +42,7 @@ export function studioTools(campaigns, { report, chosenCampaign, latestPlacement
     </section>
     <section class="studio-panel" aria-labelledby="weekly-report-title">
       <h2 id="weekly-report-title">Weekly campaign report</h2>
-      <p>Seven days ending on the selected date, in South African time.</p>
+      <p>Seven days ending on the selected date, in South African time. A staff-confirmed redemption records use of the pass.</p>
       <form id="studio-report" class="campaign-form studio-fields">
         <label>Week ends<input type="date" name="end" value="${safe(report?.ends || today())}" max="${today()}" required></label>
         <label>Report campaign<select name="campaign"><option value="">All campaigns</option>${campaigns.map(c => `<option value="${safe(c.id)}"${selected(c.id)}>${safe(c.title)}</option>`).join('')}</select></label>

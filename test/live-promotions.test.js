@@ -105,13 +105,15 @@ test('live campaigns need complete storage configuration and publish across requ
     assert.equal((await request(campaigns, { body: { action: 'metric', id, event, source: placement.id } })).statusCode, 200);
   }
   assert.equal((await request(campaigns, { body: { action: 'metric', event: 'map-entry', point: 'b' } })).statusCode, 200);
+  assert.equal((await request(campaigns, { body: { action: 'metric', id, event: 'claim' } })).statusCode, 400);
+  assert.equal((await request(campaigns, { body: { action: 'metric', id, event: 'redeem' } })).statusCode, 400);
   const query = { report: '1', end: today() };
   assert.equal((await request(campaigns, { query })).statusCode, 401);
   assert.equal((await request(campaigns, { key, query: { ...query, end: '2026-02-31' } })).statusCode, 400);
   const { body: report } = await request(campaigns, { key, query });
   assert.deepEqual(report.placements, [placement]);
   const rows = reportRows((await request(campaigns, studio)).body.items, report.placements, report.activity, id);
-  assert.deepEqual(rows.map(row => row.counts), [{view:1,save:0,share:0,map:0},{view:1,save:1,share:1,map:1}]);
+  assert.deepEqual(rows.map(row => row.counts), [{view:1,save:0,share:0,map:0,claim:0,redeem:0},{view:1,save:1,share:1,map:1,claim:0,redeem:0}]);
   assert.equal(report.activity['map-entry:b'], 1);
   assert.match(reportCsv(rows, report.starts, report.ends, () => 'Checkers'), /"Entrance poster B","Entrance poster","1","1","1","1"/);
   process.env.VERCEL_ENV = 'preview';

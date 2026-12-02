@@ -1,0 +1,251 @@
+import { findPlace } from './data.js';
+import { formatPass, holdMinutes, maxPasses, passCode, readPassCode } from './pass-format.js';
+import { heading, link, pathFor, safe } from './ui.js';
+
+const passEntries = new Map();
+const staffSessions = new Map();
+const receipts = new Map();
+const pending = new Map();
+let visitor;
+let timer;
+let camera;
+
+function read(storage, key) {
+  try { return window[storage].getItem(key); } catch { return null; }
+}
+
+function write(storage, key, value) {
+  try {
+    if (value) window[storage].setItem(key, value);
+    else window[storage].removeItem(key);
+  } catch {}
+}
+
+function visitorId() {
+  if (!visitor) {
+    visitor = read('localStorage', 'newmarket.pass.visitor') || crypto.randomUUID();
+    write('localStorage', 'newmarket.pass.visitor', visitor);
+  }
+  return visitor;
+}
+
+function savedPass(campaign) {
+  if (!passEntries.has(campaign)) {
+    try {
+      const pass = JSON.parse(read('localStorage', 'newmarket.pass.' + campaign) || 'null');
+      if (pass?.campaign === campaign && passCode(pass.code) && Number.isFinite(pass.expiresAt)) {
+        passEntries.set(campaign, pass);
+      }
+    } catch {}
+  }
+  return passEntries.get(campaign);
+}
+
+function savePass(pass) {
+  passEntries.set(pass.campaign, pass);
+  write('localStorage', 'newmarket.pass.' + pass.campaign, JSON.stringify(pass));
+}
+
+const localTime = time => new Intl.DateTimeFormat('en-ZA', {
+  hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Johannesburg',
+}).format(new Date(time));
+
+export async function passRequest(body, key = '') {
+  const response = await fetch('/api/passes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: 'Bearer ' + key } : {}) },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) {
+    const error = new Error(data?.error || 'Weekend Pass service unavailable.');
+    error.status = response.status;
+    error.reason = data?.reason;
+    throw error;
+  }
+  return data;
+}
+
+export function passPanel(campaign, active) {
+  const pass = savedPass(campaign.id);
+  if (!pass && (!campaign.passLimit || !active)) return '';
+  const held = pass && pass.expiresAt > Date.now() && active;
+  const qr = held ? '/api/passes?' + new URLSearchParams({ qr: pass.code, store: pass.store }) : '';
+  const content = pass?.redeemedAt
+    ? `<p role="status"><strong>Redeemed at ${localTime(pass.redeemedAt)} SAST</strong></p>`
+    : held ? `<div class="pass-voucher" data-pass-expiry="${pass.expiresAt}">
+      <img width="152" height="152" src="${qr}" alt="QR code for staff to scan at the till">
+      <div><p class="pass-code">${formatPass(pass.code)}</p><p>Show this pass at ${safe(findPlace(pass.store)?.name)} before <strong>${localTime(pass.expiresAt)} SAST</strong>.</p>
+      <form id="pass-status"><button class="pill">Check pass status</button></form></div></div>`
+    : `<p>${pass ? (active ? 'Your previous pass expired.' : 'This campaign has closed.') : `Claim when you’re at the till. Your single-use pass is held for up to ${holdMinutes} minutes.`}</p>
+      ${active && campaign.passLimit ? '<form id="pass-claim"><button class="pill primary">Claim Weekend Pass</button></form>' : ''}`;
+  return `<section class="pass-panel" aria-label="Weekend Pass"><h2>Newmarket Weekend Pass</h2>${content}</section>`;
+}
+
+export function clearSavedPasses() {
+  passEntries.clear();
+  visitor = undefined;
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith('newmarket.pass.')) localStorage.removeItem(key);
+  } catch {}
+}
+
+export async function claimFromPage(campaign, source) {
+  const data = await passRequest({ action: 'claim', campaign, visitor: visitorId(), source });
+  savePass(data.pass);
+  return data.pass;
+}
+
+export async function refreshPass(campaign) {
+  const pass = savedPass(campaign);
+  if (!pass) return '';
+  try {
+    const data = await passRequest({ action: 'status', code: pass.code, visitor: visitorId() });
+    savePass(data.pass);
+    return data.pass.redeemedAt ? 'Pass redeemed' : 'Pass is ready to use';
+  } catch (error) {
+    if (error.reason !== 'expired' && error.reason !== 'missing') throw error;
+    savePass({ ...pass, expiresAt: Date.now() });
+    return 'This pass has expired';
+  }
+}
+
+function staffKey(store) {
+  return staffSessions.get(store) || read('sessionStorage', 'newmarket.staff.' + store) || '';
+}
+
+export function staffView(store, scanned) {
+  const tenant = findPlace(store);
+  if (!tenant) return heading('Store unavailable', 'Ask Promotion Studio for the redemption page for your store.');
+  const code = typeof scanned === 'string' ? readPassCode(scanned) : '';
+  const receipt = receipts.get(store);
+  const title = heading('Redeem a Weekend Pass', tenant.name);
+  if (!staffKey(store)) {
+    return title + `<form id="pass-staff-login" class="campaign-form"><label>Store staff key<input name="secret" type="password" autocomplete="off" required></label><button class="pill primary">Open redemption</button></form>`;
+  }
+  const supportsScan = Boolean(window.BarcodeDetector && navigator.mediaDevices?.getUserMedia);
+  return title + `<section class="pass-panel pass-counter">
+    ${receipt ? `<div class="pass-receipt ${receipt.alreadyRedeemed ? 'pass-receipt-used' : ''}" role="status">
+      <strong>${receipt.alreadyRedeemed ? 'Already redeemed' : 'Redemption confirmed'}</strong>
+      <p>${formatPass(receipt.pass.code)} · ${localTime(receipt.pass.redeemedAt)} SAST</p>
+      <p>${receipt.alreadyRedeemed ? 'This pass has already been used.' : 'Apply the offer at the till.'}</p></div>` : ''}
+    <p>Enter the code shown on the shopper’s phone, or open the shopper QR with your phone camera.</p>
+    <form id="pass-redeem" class="campaign-form"><label>Weekend Pass code<input name="code" autocomplete="off" autocapitalize="characters" maxlength="16" placeholder="XXXX-XXXX-XXXX" value="${passCode(code) ? formatPass(code) : ''}" required></label>
+      <button class="pill primary">Confirm redemption</button></form>
+    ${supportsScan ? '<button type="button" class="pill" data-action="pass-camera">Scan with camera</button><div class="pass-camera" hidden><video autoplay muted playsinline></video><button type="button" class="pill" data-action="pass-stop-camera">Close camera</button></div>' : ''}
+    <button type="button" class="text-link" data-action="pass-signout">Close staff session</button>
+  </section>`;
+}
+
+export async function staffForm(form, store) {
+  const values = Object.fromEntries(new FormData(form));
+  if (form.id === 'pass-staff-login') {
+    const secret = values.secret.trim();
+    await passRequest({ action: 'staff-login', store }, secret);
+    staffSessions.set(store, secret);
+    write('sessionStorage', 'newmarket.staff.' + store, secret);
+    return 'Redemption opened';
+  }
+  receipts.delete(store);
+  const code = readPassCode(values.code);
+  if (!passCode(code)) throw new Error('Enter the 12-character code shown on the shopper’s pass.');
+  const key = 'newmarket.staff.request.' + store + '.' + code;
+  const request = pending.get(key) || read('sessionStorage', key) || crypto.randomUUID();
+  pending.set(key, request);
+  write('sessionStorage', key, request);
+  try {
+    const result = await passRequest({ action: 'redeem', store, code, request }, staffKey(store));
+    receipts.set(store, result);
+    pending.delete(key);
+    write('sessionStorage', key, '');
+    return result.alreadyRedeemed ? 'Pass was already used' : 'Redemption confirmed';
+  } catch (error) {
+    if (error.status === 401) signOutStaff(store);
+    throw error;
+  }
+}
+
+export function signOutStaff(store) {
+  receipts.delete(store);
+  staffSessions.delete(store);
+  write('sessionStorage', 'newmarket.staff.' + store, '');
+}
+
+export function stopPassCamera() {
+  if (camera) {
+    camera.stopped = true;
+    camera.stream?.getTracks().forEach(track => track.stop());
+    camera.panel.hidden = true;
+  }
+  camera = undefined;
+}
+
+export async function scanStaffPass(root, store) {
+  if (camera) return;
+  const panel = root.querySelector('.pass-camera');
+  const video = panel.querySelector('video');
+  const session = { panel };
+  camera = session;
+  try {
+    const detector = new BarcodeDetector({ formats: ['qr_code'] });
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+    session.stream = stream;
+    if (session.stopped) {
+      stream.getTracks().forEach(track => track.stop());
+      return;
+    }
+    panel.hidden = false;
+    video.srcObject = stream;
+    await video.play();
+    while (!session.stopped) {
+      const results = await detector.detect(video);
+      for (const { rawValue } of results) {
+        let target;
+        try { target = new URL(rawValue); } catch { continue; }
+        const [, action, targetStore, code] = target.hash.split('/');
+        if (target.origin !== location.origin || action !== 'redeem-pass' || !passCode(code)) continue;
+        if (targetStore !== store) {
+          stopPassCamera();
+          throw new Error('This QR code belongs to another store.');
+        }
+        const input = root.querySelector('#pass-redeem [name=code]');
+        input.value = formatPass(code);
+        input.focus();
+        stopPassCamera();
+        return;
+      }
+      await new Promise(resolve => setTimeout(resolve, 220));
+    }
+  } catch (error) {
+    const stopped = session.stopped;
+    if (camera === session) stopPassCamera();
+    if (!stopped || error.message === 'This QR code belongs to another store.') throw error;
+  }
+}
+
+export function refreshPassTimer(root, rerender) {
+  clearTimeout(timer);
+  const expiry = Number(root.querySelector('[data-pass-expiry]')?.dataset.passExpiry);
+  if (expiry) timer = setTimeout(rerender, Math.max(0, expiry - Date.now()));
+}
+
+export function passStudio(campaigns, issued) {
+  const eligible = campaigns.filter(c => ['submitted','approved'].includes(c.status));
+  const stores = [...new Set(eligible.filter(c => c.passLimit).map(c => c.store))];
+  return `<section class="studio-panel" aria-label="Weekend Pass management">
+    <h2>Weekend Pass setup</h2>
+    <p>The campaign’s store, dates and terms apply. Set the voucher limit below, then approve the campaign when it is ready.</p>
+    ${eligible.length ? `<form id="pass-settings" class="campaign-form studio-fields">
+      <label>Pass campaign<select name="campaign">${eligible.map(c => `<option value="${safe(c.id)}" data-limit="${c.passLimit || 0}">${safe(c.title)} · ${c.passLimit || 0} vouchers</option>`).join('')}</select></label>
+      <label>Voucher limit<input name="limit" type="number" min="0" max="${maxPasses}" step="1" value="${eligible[0].passLimit || 0}" required></label>
+      <button class="pill primary">Save voucher limit</button>
+    </form>` : '<p>Submit a campaign to set up a pass.</p>'}
+    ${stores.length ? `<form id="pass-staff-key" class="campaign-form studio-fields">
+      <label>Redemption store<select name="store">${stores.map(store => `<option value="${safe(store)}" ${issued?.store === store ? 'selected' : ''}>${safe(findPlace(store)?.name)}</option>`).join('')}</select></label>
+      <button class="pill">Issue staff key</button>
+    </form><p class="muted">Issuing a key replaces the previous key for that store. Share the new key privately with authorised staff.</p>` : ''}
+    ${issued ? `<div class="studio-share-kit"><div><label>New staff key for ${safe(findPlace(issued.store)?.name)}<input readonly data-share-link value="${safe(issued.key)}" autocomplete="off"></label>
+      <div class="detail-actions"><button type="button" data-action="copy-studio-link" class="pill">Copy staff key</button>
+      ${link(pathFor('redeem-pass', issued.store), 'Open staff redemption page', 'pill')}</div></div></div>` : ''}
+    </section>`;
+}

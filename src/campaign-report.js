@@ -1,6 +1,7 @@
 import { today } from './campaigns.js';
 
-export const metrics = { view: 'Offer opens', save: 'Saves', share: 'WhatsApp share taps', map: 'Map taps' };
+export const interactionMetrics = { view: 'Offer opens', save: 'Saves', share: 'WhatsApp share taps', map: 'Map taps' };
+export const metrics = { ...interactionMetrics, claim: 'Pass claims', redeem: 'Staff-confirmed redemptions' };
 export const placementTypes = {
   entrance: 'Entrance poster', counter: 'Tenant counter', whatsapp: 'WhatsApp campaign', other: 'Other placement',
 };

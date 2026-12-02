@@ -5,9 +5,11 @@ import {active,ordered,covers,samples,today} from './campaigns.js';
 import { placementId, reportCsv, reportRows } from './campaign-report.js';
 import { placementPath, reportStoreName, studioTools } from './studio-tools.js';
 import { wayfindingPoint } from './wayfinding-points.js';
+import { claimFromPage, passPanel, passRequest, passStudio } from './weekend-pass.js';
 let items=[],mode='loading',admin='',inbox=[];
 let metrics={};
 let previewDeployment = false;
+let issuedStaffKey;
 let report, chosenCampaign = '', latestPlacement, signPoint = '';
 const visitSources = new Map();
 
@@ -99,7 +101,7 @@ export function detail(id,state){
  const sharePath=source?placementPath({campaign:c.id,id:source.id}):'/p/'+c.id;
  const url=new URL(mode==='live'?sharePath:pathFor('promotion',id),location.href);
  const directions=point?pathFor('navigate','from',point.id,store.id):mapHref(store);
- return `<article class="campaign-detail"><img src="${safe(img(c))}" alt=""><div><small>${c.preview||previewDeployment?'Preview campaign · ':''}${safe(store.name)} · ${safe(c.period)}</small><h1>${safe(c.title)}</h1><p>${on?'Valid':'Offer ended'} · ${displayDate(c.start)} – ${displayDate(c.end)}</p><p>${safe(c.terms)}</p><div class="detail-actions">${on?act(id,'bookmark',state.bookmarks.includes(id)?'Remove saved offer':'Save offer'):''}${pill(directions,'Find this store')}${pill(pathFor('support'),'Get help with this offer')}${act(store.id,'stop',state.wander.includes(store.id)?'Open My Visit':'Add store to My Visit')}${link('https://wa.me/?text='+encodeURIComponent(c.title+' · '+store.name+' · until '+displayDate(c.end)+' '+url),'Share on WhatsApp','pill','target="_blank" rel="noopener noreferrer"')}</div></div></article>`;
+ return `<article class="campaign-detail"><img src="${safe(img(c))}" alt=""><div><small>${c.preview||previewDeployment?'Preview campaign · ':''}${safe(store.name)} · ${safe(c.period)}</small><h1>${safe(c.title)}</h1><p>${on?'Valid':'Offer ended'} · ${displayDate(c.start)} – ${displayDate(c.end)}</p><p>${safe(c.terms)}</p><div class="detail-actions">${on?act(id,'bookmark',state.bookmarks.includes(id)?'Remove saved offer':'Save offer'):''}${pill(directions,'Find this store')}${pill(pathFor('support'),'Get help with this offer')}${act(store.id,'stop',state.wander.includes(store.id)?'Open My Visit':'Add store to My Visit')}${link('https://wa.me/?text='+encodeURIComponent(c.title+' · '+store.name+' · until '+displayDate(c.end)+' '+url),'Share on WhatsApp','pill','target="_blank" rel="noopener noreferrer"')}</div></div></article>` + (mode === 'live' ? passPanel(c, on) : '');
 }
 export function saved(state){return '<h2>Saved offers</h2>'+ (state.bookmarks.length?state.bookmarks.map(id=>{const c=items.find(x=>x.id===id);return c?pill(pathFor('promotion',id),safe(c.title)+(active(c)?'':' · Ended')):act(id,'bookmark','Remove unavailable offer');}).join(' '):'<p>Save an offer and it’ll be here when you’re ready to shop.</p>');}
 export function matches(q){const query=q?.toLowerCase().trim();return query?live().filter(c=>(c.title+' '+findPlace(c.store)?.name).toLowerCase().includes(query)).map(c=>pill(pathFor('promotion',c.id),safe(c.title))).join(' '):'';}
@@ -109,7 +111,9 @@ export function studio(store){
  if(store)return findPlace(store)?heading('Submit a promotion',findPlace(store).name)+form(store):heading('Unknown store','');
  const intro=heading('Promotion Studio',mode==='preview'?'Device-only preview · campaigns and submissions stay in this browser.':previewDeployment?'Shared preview · campaigns and reports are for testing.':'Newmarket marketing workspace');
  if(mode==='live'&&!admin)return intro+'<form class="campaign-form" id="studio-login"><label>Marketing access key<input required type="password" name="key"></label><button class="pill primary">Open studio</button></form>';
- const tools=mode==='live'?studioTools(inbox,{report,chosenCampaign,latestPlacement,signPoint}):'';
+ const tools=mode==='live'
+   ? passStudio(inbox,issuedStaffKey)+studioTools(inbox,{report,chosenCampaign,latestPlacement,signPoint})
+   : '';
  return intro+tools+`<h2>Campaign calendar</h2><div class="rows">${[...inbox].sort((a,b)=>a.start.localeCompare(b.start)).map(c=>`<article class="studio-row"><strong>${safe(c.title)}</strong><p>${safe(findPlace(c.store)?.name)} · ${safe(c.start)} – ${safe(c.end)} · ${c.status==='approved'?(active(c)?'Live':c.start>today()?'Scheduled':'Ended'):safe(c.status)}${c.featured?' · Featured':''}</p><img width="120" src="${safe(img(c))}" alt="Campaign cover"><p>${safe(c.terms)}</p><p>${['view','save','share','map'].map(k=>safe(k)+' taps: '+(metrics[c.id+':'+k]||0)).join(' · ')}</p>${c.status==='submitted'?act(c.id,'approve','Approve and schedule'):''}${active(c)?act(c.id,'feature','Feature on Home'):''}${c.status!=='withdrawn'?act(c.id,'withdraw','Withdraw'):''}</article>`).join('')||'No campaigns yet.'}</div><h2>Retailer submission link</h2><form id="invite" class="campaign-form"><select aria-label="Retailer" name="store">${places.map(p=>`<option value="${p.id}">${safe(p.name)}</option>`).join('')}</select><button class="pill">Generate link</button><output></output></form><h2>New campaign</h2>${form()}`;
 }
 async function api(body,login=admin,query='?studio=1'){
@@ -152,6 +156,18 @@ export async function handleForm(form,route){
    inbox=data.items;metrics=data.metrics;admin=b.key;report=activity;
    return 'Studio opened';
  }
+ if(form.id==='pass-settings'){
+   await passRequest({ action:'settings', campaign:b.campaign, limit:Number(b.limit) }, admin);
+   const data=await api();
+   inbox=data.items;
+   await refresh();
+   return 'Voucher limit saved';
+ }
+ if(form.id==='pass-staff-key'){
+   const { staffKey }=await passRequest({ action:'staff-key', store:b.store }, admin);
+   issuedStaffKey={ store:b.store, key:staffKey };
+   return 'New staff key issued';
+ }
  if(form.id==='studio-placement'){
    const {campaign,...fields}=b;
    const {placement}=await api({...fields,id:campaign,action:'placement'});
@@ -173,3 +189,5 @@ export async function handleForm(form,route){
  b.photo=await coverPhoto(b.photo);await mutate({...b,store:route[0]==='submit-promotion'?route[1]:b.store,token:route[2],action:'submit'});form.reset();return 'Campaign submitted for review';
 }
 export const moderate=(id,action)=>mutate({id,action});
+
+export const claimWeekendPass = id => claimFromPage(id, visitSource(id)?.id);
