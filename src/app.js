@@ -11,6 +11,7 @@ import { button, empty, heading, icon, iconButton, iconLink, link, mapHref, path
 import * as views from './views.js';
 import { trustFooter, trustView } from './trust.js';
 import { createShopperTour } from './tour.js';
+import { hasEnteredApp, rememberAppEntry, welcomeView } from './welcome.js';
 
 applyPreferences();
 
@@ -33,6 +34,7 @@ let carouselPreferencesSignal;
 let revealObserver;
 let renderedPath;
 let pendingNavigation;
+let awaitingWelcome = !location.hash && !hasEnteredApp();
 
 function readState() {
   try {
@@ -91,6 +93,17 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
   closeMapModel?.();
   closeMapModel = undefined;
   revealObserver?.disconnect();
+  if (awaitingWelcome && !location.hash) {
+    if (!app.querySelector('.welcome')) {
+      document.title = `Welcome · ${mall.name}`;
+      document.body.classList.remove('map-full-open','place-open');
+      app.innerHTML = welcomeView();
+      window.scrollTo(0,0);
+    }
+    renderedPath = location.hash;
+    if (focus) app.querySelector('#main').focus({preventScroll:true});
+    return;
+  }
   const [page = 'home', id, option] = parseRoute();
   const destination = page === 'wander' ? 'wander' : ['promotions','promotion'].includes(page) ? 'explore' : page === 'home' ? 'home'
     : ['explore','directory','place','service'].includes(page) ? 'explore'
@@ -279,7 +292,7 @@ function openPath(path) {
   });
 }
 history.scrollRestoration = 'manual';
-history.replaceState({newmarket:0},'',location.hash.startsWith('#/') ? location.href : pathFor('home'));
+history.replaceState({newmarket:0},'',awaitingWelcome || location.hash.startsWith('#/') ? location.href : pathFor('home'));
 setEntry(0);
 window.addEventListener('popstate',() => fadeTo(() => {
   const id = history.state?.newmarket;
@@ -530,7 +543,13 @@ app.addEventListener('click',async event => {
   const el = event.target.closest('[data-action]');
   if (!el) return;
   const {action,id} = el.dataset;
-  if(action==='import-visit'){state.wander=[...new Set([...state.wander,...(parseRoute()[1]||'').split(',').filter(findPlace)])];save('Stops saved');openPath('#/wander');}
+  if (action === 'enter-app') {
+    awaitingWelcome = false;
+    rememberAppEntry();
+    history.replaceState(history.state,'',pathFor('home'));
+    render({scroll:0,focus:'main'});
+  }
+  else if(action==='import-visit'){state.wander=[...new Set([...state.wander,...(parseRoute()[1]||'').split(',').filter(findPlace)])];save('Stops saved');openPath('#/wander');}
   else if(action==='move-stop'){const i=state.wander.indexOf(id),j=i+Number(el.dataset.step);if(i>=0&&j>=0&&j<state.wander.length){[state.wander[i],state.wander[j]]=[state.wander[j],state.wander[i]];save('Order updated');render();}}
   else if (action === 'open-menu') {
     const menu = app.querySelector('#mall-menu');
