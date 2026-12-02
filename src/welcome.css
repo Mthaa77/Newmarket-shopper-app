@@ -117,3 +117,91 @@ body:has(.welcome) { padding-bottom: 0; background: var(--brand-deep); }
 @media (forced-colors: active) {
   .welcome-enter { border-color: ButtonText; }
 }
+
+.welcome-transition {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--brand-deep);
+  pointer-events: none;
+}
+
+.welcome-transition-photo,
+.welcome-transition-grade,
+.welcome-transition-light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.welcome-transition-photo {
+  object-fit: cover;
+  object-position: 68% center;
+}
+
+.welcome-transition-grade {
+  background: radial-gradient(ellipse at 48% 45%, #283f4a63, #12232be8 80%),
+    linear-gradient(25deg, #192d37ee, #283f4a87 64%, #364a59b3);
+}
+
+.welcome-transition-light {
+  background: linear-gradient(103deg, transparent 40%, #d5c29629 50%, #42c0bb1c 52%, transparent 62%);
+  transform: translateX(-100%);
+}
+
+.welcome-transition-mark {
+  display: grid;
+  justify-items: center;
+  gap: clamp(1rem, 2.8vh, 1.85rem);
+  width: min(76vw, 27rem);
+  padding: 2rem 0;
+}
+
+.welcome-transition-mark img {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 5px 20px #0d1c24c7);
+}
+
+.welcome-transition-mark span {
+  width: min(43%, 9rem);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--brand-tan), var(--brand-teal), transparent);
+  box-shadow: 0 0 12px #42c0bb73;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .welcome-entering .welcome-visual img { animation: welcome-camera-in .55s ease-in both; }
+  :root:not([data-motion="reduced"]) .welcome-entering .welcome-copy { animation: welcome-copy-out .38s ease-in both; }
+  :root:not([data-motion="reduced"]) .welcome-transition-photo { animation: welcome-scene-zoom 1.12s ease-out both; }
+  :root:not([data-motion="reduced"]) .welcome-transition-light { animation: welcome-light-sweep .78s .06s ease-out both; }
+  :root:not([data-motion="reduced"]) .welcome-transition-mark { animation: welcome-mark-in .47s .13s var(--ease-out) both; }
+  :root:not([data-motion="reduced"]) .welcome-transition-mark span { animation: welcome-line-in .45s .29s var(--ease-out) both; }
+
+  @keyframes welcome-camera-in {
+    to { transform: scale(1.09); }
+  }
+  @keyframes welcome-copy-out {
+    to { opacity: 0; transform: translateY(-.65rem); }
+  }
+  @keyframes welcome-scene-zoom {
+    from { transform: scale(1.035); }
+    to { transform: scale(1.14); }
+  }
+  @keyframes welcome-light-sweep {
+    to { transform: translateX(100%); }
+  }
+  @keyframes welcome-mark-in {
+    from { opacity: 0; transform: translateY(.55rem) scale(.95); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes welcome-line-in {
+    from { opacity: 0; transform: scaleX(.15); }
+    to { opacity: 1; transform: none; }
+  }
+}

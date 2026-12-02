@@ -11,7 +11,7 @@ import { button, empty, heading, icon, iconButton, iconLink, link, mapHref, path
 import * as views from './views.js';
 import { trustFooter, trustView } from './trust.js';
 import { createShopperTour } from './tour.js';
-import { hasEnteredApp, rememberAppEntry, welcomeView } from './welcome.js';
+import { hasEnteredApp, playWelcomeTransition, rememberAppEntry, welcomeView } from './welcome.js';
 
 applyPreferences();
 
@@ -34,6 +34,7 @@ let carouselPreferencesSignal;
 let revealObserver;
 let renderedPath;
 let pendingNavigation;
+let enteringWelcome = false;
 let awaitingWelcome = !location.hash && !hasEnteredApp();
 
 function readState() {
@@ -217,7 +218,41 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
     pageContent.classList.add('route-enter');
   }
   observeReveals(pageContent);
-  if (page === 'home') shopperTour.maybeShow();
+  if (page === 'home' && !enteringWelcome) shopperTour.maybeShow();
+}
+
+async function enterShopperApp(welcome) {
+  if (enteringWelcome) return;
+  const entryUrl = location.href;
+  let entered = false;
+
+  function revealHome() {
+    if (location.href !== entryUrl || !welcome.isConnected) return false;
+    awaitingWelcome = false;
+    rememberAppEntry();
+    history.replaceState(history.state,'',pathFor('home'));
+    render({scroll:0,focus:enteringWelcome ? '' : 'main'});
+    entered = true;
+    return true;
+  }
+
+  if (reduceMotion() || document.hidden || !welcome.animate) {
+    revealHome();
+    return;
+  }
+
+  enteringWelcome = true;
+  app.inert = true;
+  try {
+    await playWelcomeTransition(welcome, revealHome);
+  } finally {
+    app.inert = false;
+    enteringWelcome = false;
+    if (entered && location.hash === pathFor('home')) {
+      app.querySelector('#main')?.focus({preventScroll:true});
+      shopperTour.maybeShow();
+    }
+  }
 }
 
 function observeReveals(main) {
@@ -544,10 +579,7 @@ app.addEventListener('click',async event => {
   if (!el) return;
   const {action,id} = el.dataset;
   if (action === 'enter-app') {
-    awaitingWelcome = false;
-    rememberAppEntry();
-    history.replaceState(history.state,'',pathFor('home'));
-    render({scroll:0,focus:'main'});
+    await enterShopperApp(el.closest('.welcome'));
   }
   else if(action==='import-visit'){state.wander=[...new Set([...state.wander,...(parseRoute()[1]||'').split(',').filter(findPlace)])];save('Stops saved');openPath('#/wander');}
   else if(action==='move-stop'){const i=state.wander.indexOf(id),j=i+Number(el.dataset.step);if(i>=0&&j>=0&&j<state.wander.length){[state.wander[i],state.wander[j]]=[state.wander[j],state.wander[i]];save('Order updated');render();}}
