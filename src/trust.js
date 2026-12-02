@@ -30,7 +30,7 @@ const pages = {
     intro: 'How this independent preview handles information.',
     body: () => `
       <h2>Information saved in this browser</h2>
-      <p>Favourite shops, saved stops, bookmarked offers, parking notes and display preferences stay in this browser. You can clear visit data in Settings and restore display defaults separately. Browsing and saving a visit require no shopper account.</p>
+      <p>Favourite shops, saved stops, bookmarked offers, parking notes, display preferences and whether you’ve seen the shopper tour stay in this browser. You can clear visit data in Settings and restore display defaults separately. Browsing and saving a visit require no shopper account.</p>
       <p>${link(pathFor('settings'), 'Open Settings', 'text-link')}</p>
       <h2>Information sent to services</h2>
       <p>The app sends campaign interaction events such as offer views, saves, shares and map taps to update aggregate campaign counters. Promotion Studio sends retailer submissions, including offer text and any uploaded cover image, for review. Approved campaign content may be shown publicly.</p>
@@ -44,7 +44,7 @@ const pages = {
     intro: 'Store information, maps and retail promotions.',
     body: () => `
       <h2>Independent shopper preview</h2>
-      <p>This app is an independent preview developed by Carter Digitals. For official visitor notices, use Mall at Newmarket’s website or contact reception.</p>
+      <p>This independent preview is a joint venture between Carter Digitals and Sihle Makama. For official visitor notices, use Mall at Newmarket’s website or contact reception.</p>
       <h2>Plan your visit</h2>
       <p>Trading hours, shop units and routes can change. The map provides a general reference. Use on-site signage and staff directions during your visit.</p>
       <h2>Retailer promotions</h2>
@@ -85,7 +85,7 @@ export function trustView(page) {
 
 export function trustFooter() {
   return `<footer class="provenance">
-    <span>Independent preview by Carter Digitals</span>
+    <span>Independent preview by Carter Digitals and Sihle Makama</span>
     <nav aria-label="Privacy and visitor support">
       ${previewLinks.map(([page, label]) => link(pathFor(page), label, 'text-link')).join('')}
     </nav>

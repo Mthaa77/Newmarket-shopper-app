@@ -10,11 +10,13 @@ import { entrancePins, shopPins } from './map-layout.js';
 import { button, empty, heading, icon, iconButton, iconLink, link, mapHref, pathFor, safe } from './ui.js';
 import * as views from './views.js';
 import { trustFooter, trustView } from './trust.js';
+import { createShopperTour } from './tour.js';
 
 applyPreferences();
 
 const app = document.querySelector('#app');
 const notice = document.querySelector('#notice');
+const shopperTour = createShopperTour(openPath);
 const blankState = () => ({ bookmarks:[], favourites:[], wander:[], car:null });
 const key = 'newmarket-guide.v1';
 const state = readState();
@@ -201,6 +203,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
     pageContent.classList.add('route-enter');
   }
   observeReveals(pageContent);
+  if (page === 'home') shopperTour.maybeShow();
 }
 
 function observeReveals(main) {
@@ -535,6 +538,7 @@ app.addEventListener('click',async event => {
       el.setAttribute('aria-expanded','true');
     }
   } else if (action === 'close-menu') app.querySelector('#mall-menu').close();
+  else if (action === 'open-shopper-tour') shopperTour.open(el);
   else if (action === 'clear-visit-data') {
     if (!window.confirm('Clear favourites, saved stops, offers and the parking note in this browser?')) return;
     Object.assign(state, blankState());
@@ -631,4 +635,4 @@ document.querySelector('.skip').addEventListener('click',event => {
 });
 render({scroll:0});
 
-promos.refresh().then(()=>{if(!document.querySelector('form :focus, dialog[open]'))render();});
+promos.refresh().then(()=>{if(!app.querySelector('form :focus, dialog[open]'))render();});
