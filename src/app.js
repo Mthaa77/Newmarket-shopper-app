@@ -1,4 +1,4 @@
-import { navigationDock, menuView, connectMenu, tabs, updateVisitBadge } from './navigation.js';
+import { animateDock, captureDock, navigationDock, menuView, connectMenu, tabs, updateVisitBadge } from './navigation.js';
 import { preferences, applyPreferences, autoplayEnabled, reduceMotion, settingsView, writePreference } from './settings.js';
 import { connectGallery } from './gallery.js';
 import * as promos from './promotions.js';
@@ -12,6 +12,7 @@ import * as views from './views.js';
 import { trustFooter, trustView } from './trust.js';
 import { createShopperTour } from './tour.js';
 import { hasEnteredApp, playWelcomeTransition, rememberAppEntry, welcomeView } from './welcome.js';
+import { playPressFeedback } from './interaction-motion.js';
 
 applyPreferences();
 
@@ -158,6 +159,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
     ? iconButton('favourite','heart',state.favourites.includes(place.id) ? 'Remove from favourites' : 'Add to favourites',`data-id="${place.id}" aria-pressed="${state.favourites.includes(place.id)}"`) + iconButton('share','share','Share place',`data-id="${place.id}"`)
     : iconLink(pathFor('search'),'search','Search');
   document.body.classList.remove('map-full-open');
+  const previousDock = captureDock(app);
   app.innerHTML = `<header class="app-header"><div class="header-main">
     <div class="header-left">${main ? brand : iconButton('back','back','Go back') + `<span class="header-label">${safe(label)}</span>`}</div>
     <nav class="header-quick" aria-label="Mall shortcuts">${link(pathFor('promotions'),'Promotions')}${link(pathFor('hours'),'Hours')}${link(pathFor('settings'),'Settings')}</nav>
@@ -169,6 +171,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
     ${navigationDock(destination,state.wander.length)}${menuView()}
     ${place ? `<div class="detail-dock">${link(mapHref(place),`${icon('map')} View shop location`,'pill primary')}</div>` : ''}`;
   document.body.classList.toggle('place-open',Boolean(place));
+  animateDock(app,previousDock);
   connectMenu(app.querySelector('#mall-menu'));
   if (page === 'navigate') {
     connectMapCamera(activeMap);
@@ -553,12 +556,18 @@ function updatePlanner(el, action) {
   const section = app.querySelector('#visit-planner');
   section.innerHTML = views.plannerView(id,state);
   const selector = action === 'planner-save' ? '.plan-actions a' : `[data-plan="${id}"]`;
-  section.querySelector(selector)?.focus({preventScroll:true});
+  const nextControl = section.querySelector(selector);
+  nextControl?.focus({preventScroll:true});
+  playPressFeedback(nextControl);
 }
 app.addEventListener('error',event => {
   const media = event.target.closest?.('.source-media');
   media?.classList.add('media-failed');
 },true);
+app.addEventListener('click', event => {
+  const target = event.target.closest('button:enabled, a[href]');
+  if (target?.closest('.page-home, .floating-dock')) playPressFeedback(target);
+}, {capture:true});
 app.addEventListener('click',async event => {
   const [page,campaignId]=parseRoute();
   if(page==='promotion'){const href=event.target.closest('a')?.getAttribute('href')||'';if(href.startsWith('#/navigate'))promos.track(campaignId,'map');if(href.startsWith('https://wa.me/'))promos.track(campaignId,'share');}

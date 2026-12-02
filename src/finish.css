@@ -29,8 +29,6 @@ input,select,textarea{font-family:var(--sans)}.meta,.campaign-card span,.visit-t
 @media(prefers-reduced-motion:no-preference){
   :is(.pill,.chip,.icon-button,.bottom-nav a,.campaign-card img,.overview-tile,.visit-tile){transition:transform 220ms var(--ease-out),background-color 180ms ease,border-color 180ms ease}
   :is(.pill,.chip,.icon-button,.bottom-nav a):active{transform:scale(.965)}
-  .bottom-nav a.active svg{animation:nav-settle 260ms var(--ease-out)}
-  @keyframes nav-settle{from{transform:translateY(2px) scale(.9)}to{transform:none}}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .campaign-card:hover img{transform:scale(1.035)}.visit-tile:hover,.overview-tile:hover{transform:translateY(-3px)}
@@ -131,7 +129,6 @@ input,select,textarea{font-family:var(--sans)}.meta,.campaign-card span,.visit-t
   .spotlight-enter .spotlight-copy { animation: spotlight-arrive 620ms var(--ease-out) both; }
   .spotlight-enter .spotlight-slide img { animation: spotlight-photo 840ms var(--ease-out) both; }
   .page-explore.route-enter .explore-cover > div { animation: spotlight-arrive 580ms var(--ease-out) both; }
-  .bottom-nav a.active svg { animation: selected-tab 410ms var(--ease-out) both; }
   :is(.explore-tabs a, .explore-directory, .explore-promotion, .spotlight-play, .visit-tile, .overview-tile, .map-camera-controls button) {
     transition: scale 170ms var(--ease-out), background-color 170ms ease;
   }
@@ -153,11 +150,6 @@ input,select,textarea{font-family:var(--sans)}.meta,.campaign-card span,.visit-t
   @keyframes spotlight-photo {
     from { scale: 1.07; }
     to { scale: 1; }
-  }
-  @keyframes selected-tab {
-    from { transform: translateY(4px) scale(.8); }
-    65% { transform: translateY(-2px) scale(1.13); }
-    to { transform: none; }
   }
 }
 
@@ -278,7 +270,7 @@ body:has(.mall-menu[open],.photo-dialog[open]) {overflow:hidden;}
   box-shadow:var(--floating-shadow);
   backdrop-filter:blur(20px);
 }
-.floating-dock>div {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0;gap:2px;min-height:0;}
+.floating-dock>div {position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0;gap:2px;min-height:0;}
 .floating-dock :is(a,button) {
   position:relative;
   display:flex;
@@ -298,11 +290,26 @@ body:has(.mall-menu[open],.photo-dialog[open]) {overflow:hidden;}
   line-height:1.2;
   text-align:center;
 }
+.dock-selection {
+  position:absolute;
+  z-index:1;
+  grid-column:var(--dock-slot) / span 1;
+  grid-row:1 / span 1;
+  inset:auto 0 3px;
+  width:20px;
+  height:2px;
+  margin-inline:auto;
+  border-radius:999px;
+  background:var(--brand-teal);
+  box-shadow:0 0 7px #42c0bb63;
+  pointer-events:none;
+}
 .floating-dock :is(a,button).active {
   background:var(--chrome-active);
   color:var(--chrome-active-ink);
   box-shadow:0 5px 14px #0c241d40,inset 0 1px #ffffff4d;
 }
+.floating-dock button[aria-expanded="true"]:not(.active),
 .floating-dock :is(a,button):not(.active):hover {background:color-mix(in srgb,var(--chrome-ink) 10%,transparent);}
 .dock-icon {position:relative;display:inline-flex;}
 .floating-dock .dock-icon svg {width:19px;height:19px;}
@@ -652,4 +659,19 @@ body:has(.mall-menu[open],.photo-dialog[open]) {overflow:hidden;}
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="reduced"]) .shopper-tour[open] { animation: tour-enter .3s ease-out both; }
   @keyframes tour-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .page-home :is(button, .spotlight-action, .pill, .visit-tile, .overview-tile):active {
+    scale:.965;
+  }
+  :root:not([data-motion="reduced"]) .page-home :is(.spotlight-action, .plan-actions .pill, .text-link) svg {
+    transition:translate .22s var(--ease-out);
+  }
+  :root:not([data-motion="reduced"]) .page-home :is(.spotlight-action, .plan-actions .pill, .text-link):is(:hover,:focus-visible) svg {
+    translate:3px 0;
+  }
+}
+@media (forced-colors: active) {
+  .floating-dock :is(a,button).active { outline:1px solid Highlight; outline-offset:-3px; }
 }

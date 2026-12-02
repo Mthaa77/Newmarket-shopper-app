@@ -1,4 +1,5 @@
 import { icon, iconButton, link, pathFor } from './ui.js';
+import { reduceMotion } from './settings.js';
 
 export const tabs = [
   ['home','home','Home'], ['explore','compass','Explore'], ['navigate','map','Map'], ['wander','list','My Visit'],
@@ -24,7 +25,9 @@ const groups = [
 ];
 
 export function navigationDock(destination, visitCount) {
+  const selectedSlot = destination === 'more' ? tabs.length + 1 : tabs.findIndex(([id]) => id === destination) + 1;
   return `<nav class="bottom-nav floating-dock" aria-label="Main navigation"><div>
+    ${selectedSlot ? `<span class="dock-selection" data-slot="${selectedSlot}" style="--dock-slot:${selectedSlot}" aria-hidden="true"></span>` : ''}
     ${tabs.map(([id,glyph,name]) => {
       const count = id === 'wander' ? `<small class="dock-count" aria-hidden="true"${visitCount ? '' : ' hidden'}>${visitCount}</small>` : '';
       const attrs = [destination === id ? 'aria-current="page"' : '', count ? `data-visit-dock aria-label="${visitCount ? `My Visit, ${visitCount} saved stops` : 'My Visit'}"` : ''].join(' ');
@@ -33,6 +36,48 @@ export function navigationDock(destination, visitCount) {
     <button type="button" class="${destination === 'more' ? 'active' : ''}" data-action="open-menu"
       aria-haspopup="dialog" aria-controls="mall-menu" aria-expanded="false"><span class="dock-icon">${icon('menu')}</span><span>More</span></button>
   </div></nav>`;
+}
+
+export function captureDock(root) {
+  if (reduceMotion()) return null;
+  const dock = root.querySelector('.floating-dock');
+  const selection = dock?.querySelector('.dock-selection');
+  return {mounted:Boolean(dock), slot:selection?.dataset.slot, left:selection?.getBoundingClientRect().left};
+}
+
+export function animateDock(root, previous) {
+  const dock = root.querySelector('.floating-dock');
+  if (!previous || !dock?.animate) return;
+  if (!previous.mounted) {
+    dock.animate(
+      [{opacity:0, translate:'0 12px', scale:.98}, {opacity:1, translate:'0 0', scale:1}],
+      {duration:330, easing:'cubic-bezier(.2,.78,.22,1)'},
+    );
+    return;
+  }
+  const selection = dock.querySelector('.dock-selection');
+  if (!selection) return;
+  if (previous.left === undefined) {
+    selection.animate([{opacity:0, scale:.5}, {opacity:1, scale:1}], {duration:245, easing:'ease-out'});
+  } else {
+    const distance = previous.left - selection.getBoundingClientRect().left;
+    if (Math.abs(distance) > 1) {
+      selection.animate(
+        [
+          {translate:`${distance}px 0`, scale:1},
+          {scale:1.27, offset:.52},
+          {translate:'0 0', scale:1},
+        ],
+        {duration:320, easing:'cubic-bezier(.25,.8,.25,1)'},
+      );
+    }
+  }
+  if (previous.slot !== selection.dataset.slot) {
+    dock.querySelector('.active .dock-icon')?.animate(
+      [{transform:'scale(.9)'}, {transform:'translateY(-3px) scale(1.12)', offset:.55}, {transform:'none'}],
+      {duration:275, easing:'cubic-bezier(.22,.82,.22,1)'},
+    );
+  }
 }
 
 export function menuView() {
