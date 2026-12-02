@@ -31,7 +31,7 @@ export function studioTools(campaigns, { report, chosenCampaign, latestPlacement
       <h2 id="campaign-links-title">Campaign links and QR posters</h2>
       <p>Create a different link for each entrance poster, tenant counter or WhatsApp campaign.</p>
       ${approved.length ? `<form id="studio-placement" class="campaign-form studio-fields">
-        <label>Campaign<select name="id">${approved.map(c => `<option value="${safe(c.id)}"${latestCampaign?.id === c.id ? ' selected' : ''}>${safe(c.title)}</option>`).join('')}</select></label>
+        <label>Campaign<select name="campaign">${approved.map(c => `<option value="${safe(c.id)}"${latestCampaign?.id === c.id ? ' selected' : ''}>${safe(c.title)}</option>`).join('')}</select></label>
         <label>Placement type<select name="type">${Object.entries(placementTypes).map(([id, title]) => `<option value="${id}">${title}</option>`).join('')}</select></label>
         <label>Placement name<input name="label" maxlength="80" placeholder="e.g. Heidelberg Road poster" required></label>
         <label>Map starting point<select name="point"><option value="">No fixed starting point</option>${pointOptions()}</select></label>

@@ -153,7 +153,8 @@ export async function handleForm(form,route){
    return 'Studio opened';
  }
  if(form.id==='studio-placement'){
-   const {placement}=await api({...b,action:'placement'});
+   const {campaign,...fields}=b;
+   const {placement}=await api({...fields,id:campaign,action:'placement'});
    latestPlacement=placement;
    if(report)report.placements.push(placement);
    return 'Tracked link and QR code created';
