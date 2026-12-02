@@ -4,22 +4,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mall at Newmarket — Interactive 3D Mall Map</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏬</text></svg>">
-<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#364a59">
+<link rel="icon" href="../brand/favicon.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="../brand/brand.css">
 <style>
   :root{
-    --navy:#1f4b76; --brand:#2a5c9f; --ink:#12263f; --glass:rgba(255,255,255,.85);
+    --ink:var(--brand-ink); --glass:rgba(255,255,255,.85);
     --shadow:0 10px 30px rgba(18,38,63,.16), 0 2px 8px rgba(18,38,63,.10);
     --r:16px;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%}
   body{
-    font-family:'Manrope',system-ui,sans-serif; color:var(--ink); overflow:hidden;
+    font-family:var(--sans); color:var(--ink); overflow:hidden;
     background:
       radial-gradient(1200px 700px at 70% 8%, #ffffff 0%, rgba(255,255,255,0) 60%),
-      radial-gradient(1400px 900px at 20% 90%, #e7eef7 0%, rgba(231,238,247,0) 55%),
-      linear-gradient(160deg,#f6f9fc 0%, #e2eaf3 100%);
+      radial-gradient(1400px 900px at 20% 90%, var(--brand-mist) 0%, transparent 55%),
+      linear-gradient(160deg,var(--brand-paper) 0%, #dce8e6 100%);
     transition:background .8s ease;
   }
   body.night{
@@ -28,31 +29,33 @@
       radial-gradient(1400px 900px at 20% 90%, #0e1830 0%, rgba(14,24,48,0) 55%),
       linear-gradient(160deg,#0d1526 0%, #070b14 100%);
   }
-  body.night .mallmap{color:#8fb6ea; text-shadow:0 2px 0 rgba(0,0,0,.5)}
   body.night #search, body.night .btn, body.night .seg, body.night .tbtn,
   body.night #card, body.night #hint, body.night #results, body.night #drawer{
-    background:rgba(15,23,39,.86); color:#dbe6f6;
+    background:rgba(15,23,39,.86); color:#e4efed;
   }
-  body.night #search::placeholder{color:#8fa2c0}
+  body.night #search::placeholder{color:#b5cbc9}
   body.night .seg button{color:#9fb0c8}
-  body.night .seg button.active{background:#3e6db4; color:#fff}
-  body.night #card h2{color:#f0f5fd}
-  body.night #card .cat{color:#8fa2c0}
+  body.night .seg button.active{background:var(--brand-action); color:#fff}
+  body.night :is(#card,#drawer,#loader),.legend {
+    --title-color:var(--heading-on-dark);
+    --title-shadow:var(--heading-shadow-dark);
+  }
+  body.night #card .cat{color:#b5cbc9}
   body.night #card p{color:#bccbe2}
-  body.night #card .chip{background:rgba(120,160,220,.14); color:#a9c4ea}
-  body.night #cardClose{background:rgba(219,230,246,.1); color:#dbe6f6}
+  body.night #card .chip{background:rgba(120,160,220,.14); color:#bfe1dd}
+  body.night #cardClose{background:rgba(219,230,246,.1); color:#e4efed}
   body.night #cardClose:hover{background:rgba(219,230,246,.2)}
-  body.night #results{background:rgba(13,20,35,.96); color:#dbe6f6}
+  body.night #results{background:rgba(13,20,35,.96); color:#e4efed}
   body.night #results .res:hover, body.night #results .res.active{background:rgba(80,120,190,.2)}
-  body.night #hint{color:#8fa2c0}
+  body.night #hint{color:#b5cbc9}
   body.night #drawer .dSec{color:#7f96ba}
   body.night #drawer .dItem:hover{background:rgba(80,120,190,.16)}
-  body.night #drawer .dchip{background:rgba(90,130,200,.14); color:#a9c4ea}
-  body.night #drawer .dchip.on{background:#3e6db4; color:#fff}
-  body.night #drawer .dItem{color:#dbe6f6}
+  body.night #drawer .dchip{background:rgba(90,130,200,.14); color:#bfe1dd}
+  body.night #drawer .dchip.on{background:var(--brand-action); color:#fff}
+  body.night #drawer .dItem{color:#e4efed}
   body.night .routeRow{background:rgba(80,120,190,.12)}
-  body.night .routeRow select{background:#1c2941; color:#dbe6f6}
-  body.night #routeInfo{color:#a9c4ea}
+  body.night .routeRow select{background:#1c2941; color:#e4efed}
+  body.night #routeInfo{color:#bfe1dd}
   #app{position:fixed; inset:0; display:flex; flex-direction:column}
   #stage{position:relative; flex:1; min-height:0}
   #stage canvas{position:absolute; inset:0; width:100%; height:100%; display:block; outline:none}
@@ -60,58 +63,55 @@
   /* ---------- top bar ---------- */
   .topbar{position:absolute; top:0; left:0; right:0; padding:18px 22px; display:flex; align-items:flex-start; justify-content:space-between; gap:14px; pointer-events:none; z-index:20}
   .topbar > *{pointer-events:auto}
-  .brand-block{display:flex; align-items:flex-start; gap:16px}
-  .mallmap{
-    font-family:'Quicksand',sans-serif; font-weight:700; color:#2a5c9f; line-height:.82;
-    font-size:clamp(34px,4.6vw,56px); letter-spacing:.5px; user-select:none;
-    text-shadow:0 2px 0 rgba(255,255,255,.8);
-  }
-  .brand-sub{margin-top:10px; font-size:clamp(11px,1.2vw,13px); font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#54718f; background:var(--glass); backdrop-filter:blur(8px); padding:7px 12px; border-radius:999px; box-shadow:var(--shadow)}
+  .brand-block{display:grid;justify-items:start;gap:6px;background:#fff;border-radius:var(--r);padding:10px 12px;box-shadow:var(--shadow)}
+  .brand-block img{width:clamp(96px,15vw,160px);height:auto;}
+  .brand-sub{margin:0;font-size:clamp(.95rem,1.45vw,1.3rem);}
   .controls{display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:flex-end}
   .searchwrap{position:relative}
   .searchwrap .icon{position:absolute; left:12px; top:50%; transform:translateY(-50%); width:16px; height:16px; opacity:.55}
   #search{
     width:min(300px,52vw); padding:11px 14px 11px 36px; border:none; border-radius:999px;
-    font:600 14px 'Manrope',sans-serif; color:var(--ink); background:var(--glass);
+    font:600 14px var(--sans); color:var(--ink); background:var(--glass);
     backdrop-filter:blur(8px); box-shadow:var(--shadow); outline:none;
     transition:width .25s ease, box-shadow .25s ease;
   }
-  #search:focus{box-shadow:0 0 0 3px rgba(62,109,180,.25), var(--shadow)}
+  :focus-visible,#search:focus-visible{outline:2px solid var(--brand-action);outline-offset:2px;}
+  .night :focus-visible,.night #search:focus-visible,.legend :focus-visible{outline-color:var(--brand-teal);}
   #results{
     position:absolute; top:calc(100% + 8px); left:0; right:0; background:var(--glass); backdrop-filter:blur(10px);
     border-radius:14px; box-shadow:var(--shadow); overflow:hidden; max-height:260px; overflow-y:auto; display:none;
   }
   #results .res{padding:10px 14px; display:flex; gap:10px; align-items:center; cursor:pointer; font-size:13.5px; font-weight:600}
-  #results .res:hover, #results .res.active{background:rgba(62,109,180,.12)}
-  #results .res .n{font-size:11px; font-weight:800; color:#fff; background:#3e6db4; border-radius:6px; padding:2px 7px; min-width:26px; text-align:center}
+  #results .res:hover, #results .res.active{background:var(--brand-mist)}
+  #results .res .n{font-size:11px; font-weight:800; color:#fff; background:var(--brand-action); border-radius:6px; padding:2px 7px; min-width:26px; text-align:center}
   .btn{
-    border:none; cursor:pointer; font:700 13px 'Manrope',sans-serif; color:var(--ink);
+    border:none; cursor:pointer; font:700 13px var(--sans); color:var(--ink);
     background:var(--glass); backdrop-filter:blur(8px); padding:11px 16px; border-radius:999px;
     box-shadow:var(--shadow); display:inline-flex; align-items:center; gap:8px; white-space:nowrap;
     transition:transform .15s ease, background .2s ease;
   }
   .btn:hover{transform:translateY(-1px)}
-  .btn.on{background:#3e6db4; color:#fff}
-  .btn .dot{width:8px; height:8px; border-radius:50%; background:#3fa53e}
-  .btn.on .dot{background:#ffd85e; animation:pulse 1.2s infinite}
+  .btn.on{background:var(--brand-action); color:#fff}
+  .btn .dot{width:8px; height:8px; border-radius:50%; background:var(--brand-action)}
+  .btn.on .dot{background:var(--brand-tan); animation:pulse 1.2s infinite}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
   .seg{display:inline-flex; background:var(--glass); backdrop-filter:blur(8px); border-radius:999px; padding:4px; box-shadow:var(--shadow)}
-  .seg button{border:none; background:transparent; cursor:pointer; font:700 13px 'Manrope',sans-serif; padding:8px 14px; border-radius:999px; color:#4a6076}
-  .seg button.active{background:#3e6db4; color:#fff}
+  .seg button{border:none; background:transparent; cursor:pointer; font:700 13px var(--sans); padding:8px 14px; border-radius:999px; color:var(--brand-muted)}
+  .seg button.active{background:var(--brand-action); color:#fff}
 
   /* ---------- toolbar (right rail) ---------- */
   .toolbar{position:absolute; right:16px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:9px; z-index:21}
   .tbtn{
     width:46px; height:46px; border:none; border-radius:15px; cursor:pointer; position:relative;
     background:var(--glass); backdrop-filter:blur(8px); box-shadow:var(--shadow);
-    font-size:19px; line-height:1; display:flex; align-items:center; justify-content:center; color:#2a5c9f;
+    font-size:19px; line-height:1; display:flex; align-items:center; justify-content:center; color:var(--brand-action);
     transition:transform .15s ease, background .25s ease, color .25s ease;
   }
   .tbtn:hover{transform:scale(1.08)}
-  .tbtn.on{background:#3e6db4; color:#fff; box-shadow:0 6px 18px rgba(62,109,180,.45)}
+  .tbtn.on{background:var(--brand-action); color:#fff; box-shadow:0 6px 18px #23635f60}
   .tbtn::after{
     content:attr(data-label); position:absolute; right:54px; top:50%; transform:translateY(-50%) translateX(6px);
-    background:rgba(16,34,58,.92); color:#fff; font:700 11.5px 'Manrope'; padding:6px 10px; border-radius:8px;
+    background:#243641ed; color:#fff; font:700 11.5px var(--sans); padding:6px 10px; border-radius:8px;
     white-space:nowrap; opacity:0; pointer-events:none; transition:.18s ease;
   }
   .tbtn:hover::after{opacity:1; transform:translateY(-50%) translateX(0)}
@@ -125,10 +125,10 @@
   /* ---------- tooltip ---------- */
   #tip{
     position:fixed; z-index:40; pointer-events:none; transform:translate(-50%,-135%);
-    background:rgba(16,34,58,.92); color:#fff; padding:8px 12px; border-radius:10px; font:600 13px 'Manrope',sans-serif;
+    background:#243641ed; color:#fff; padding:8px 12px; border-radius:10px; font:600 13px var(--sans);
     box-shadow:0 6px 20px rgba(0,0,0,.25); opacity:0; transition:opacity .12s ease; white-space:nowrap;
   }
-  #tip b{color:#ffd85e}
+  #tip b{color:var(--brand-tan)}
   #tip .sub{display:block; font-size:11px; font-weight:500; opacity:.75; margin-top:1px}
 
   /* ---------- info card ---------- */
@@ -143,32 +143,32 @@
     min-width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center;
     color:#fff; font-weight:800; font-size:16px; box-shadow:inset 0 -2px 0 rgba(0,0,0,.15);
   }
-  #card h2{margin:0; font-size:18px; line-height:1.15; font-weight:800}
-  #card .cat{margin-top:3px; font-size:12px; font-weight:700; color:#54718f; letter-spacing:.06em; text-transform:uppercase}
+  #card h2{margin:0; font-size:clamp(1.15rem,2vw,1.4rem); text-wrap:pretty}
+  #card .cat{margin-top:3px; font-size:12px; font-weight:700; color:var(--brand-muted); letter-spacing:.06em; text-transform:uppercase}
   #card p{margin:12px 0 0; font-size:13.5px; line-height:1.55; color:#33475e}
   #card .row{display:flex; gap:8px; margin-top:14px; flex-wrap:wrap}
-  #card .chip{font-size:11.5px; font-weight:700; padding:6px 10px; border-radius:999px; background:rgba(31,75,118,.08); color:#2a5c9f}
-  #cardClose{position:absolute; top:10px; right:10px; width:30px; height:30px; border:none; border-radius:50%; background:rgba(18,38,63,.08); color:#12263f; font-size:15px; cursor:pointer; font-weight:800}
+  #card .chip{font-size:11.5px; font-weight:700; padding:6px 10px; border-radius:999px; background:#364a5915; color:var(--brand-action)}
+  #cardClose{position:absolute; top:10px; right:10px; width:30px; height:30px; border:none; border-radius:50%; background:rgba(18,38,63,.08); color:var(--brand-ink); font-size:15px; cursor:pointer; font-weight:800}
   #cardClose:hover{background:rgba(18,38,63,.16)}
   .routeRow{display:flex; align-items:center; gap:9px; margin-top:14px; padding:9px 11px; background:rgba(31,75,118,.07); border-radius:12px}
-  .routeRow .rl{font:700 12px 'Manrope'; color:#54718f; white-space:nowrap}
-  .routeRow select{border:none; border-radius:9px; padding:6px 9px; font:700 12.5px 'Manrope'; background:#fff; color:#12263f; cursor:pointer; outline:none}
-  #routeInfo{font:700 12px 'Manrope'; color:#2a5c9f}
+  .routeRow .rl{font:700 12px var(--sans); color:var(--brand-muted); white-space:nowrap}
+  .routeRow select{border:none; border-radius:9px; padding:6px 9px; font:700 12.5px var(--sans); background:#fff; color:var(--brand-ink); cursor:pointer; outline:none}
+  #routeInfo{font:700 12px var(--sans); color:var(--brand-action)}
 
   /* ---------- tour caption ---------- */
   #tourCard{
     position:absolute; left:50%; bottom:118px; transform:translate(-50%,20px); z-index:29; opacity:0; pointer-events:none;
-    background:rgba(16,34,58,.92); color:#fff; border-radius:16px; padding:14px 20px; max-width:min(480px,86vw);
+    background:#243641ed; color:#fff; border-radius:16px; padding:14px 20px; max-width:min(480px,86vw);
     box-shadow:0 12px 34px rgba(0,0,0,.3); transition:all .3s ease; text-align:center;
   }
   #tourCard.show{opacity:1; transform:translate(-50%,0); pointer-events:auto}
-  #tourCard .t{font:800 15px 'Manrope'; margin-bottom:4px; color:#ffd85e}
-  #tourCard .d{font:500 12.5px/1.5 'Manrope'; opacity:.85}
+  #tourCard .t{font:800 15px var(--sans); margin-bottom:4px; color:var(--brand-tan)}
+  #tourCard .d{font:500 12.5px/1.5 var(--sans); opacity:.85}
   .tProg{display:flex; gap:5px; justify-content:center; margin:11px 0 2px}
   .tProg i{width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,.28); transition:.2s}
-  .tProg i.on{background:#ffd85e; transform:scale(1.25)}
+  .tProg i.on{background:var(--brand-tan); transform:scale(1.25)}
   .tNav{display:flex; gap:8px; justify-content:center; margin-top:9px}
-  .tNav button{border:none; background:rgba(255,255,255,.14); color:#fff; border-radius:9px; padding:6px 14px; font:700 12px 'Manrope'; cursor:pointer}
+  .tNav button{border:none; background:rgba(255,255,255,.14); color:#fff; border-radius:9px; padding:6px 14px; font:700 12px var(--sans); cursor:pointer}
   .tNav button:hover{background:rgba(255,255,255,.26)}
 
   /* ---------- directory drawer ---------- */
@@ -180,73 +180,66 @@
   }
   #drawer.open{transform:none}
   .dHead{display:flex; align-items:center; gap:10px; padding:16px 16px 8px}
-  .dHead h3{margin:0; font:800 17px 'Manrope'}
-  .dHead .cnt{font:700 11.5px 'Manrope'; color:#54718f; background:rgba(31,75,118,.08); padding:4px 9px; border-radius:999px}
-  .dHead button{margin-left:auto; width:30px; height:30px; border:none; border-radius:50%; background:rgba(18,38,63,.08); cursor:pointer; font-weight:800; color:#12263f}
+  .dHead h3{margin:0; font-size:1.35rem}
+  .dHead .cnt{font:700 11.5px var(--sans); color:var(--brand-muted); background:#364a5915; padding:4px 9px; border-radius:999px}
+  .dHead button{margin-left:auto; width:30px; height:30px; border:none; border-radius:50%; background:rgba(18,38,63,.08); cursor:pointer; font-weight:800; color:var(--brand-ink)}
   .dFilters{display:flex; gap:6px; flex-wrap:wrap; padding:6px 14px 10px; border-bottom:1px solid rgba(84,113,143,.15)}
-  .dchip{border:none; cursor:pointer; font:700 11.5px 'Manrope'; padding:7px 11px; border-radius:999px; background:rgba(31,75,118,.08); color:#2a5c9f; transition:.15s}
-  .dchip.on{background:#3e6db4; color:#fff}
+  .dchip{border:none; cursor:pointer; font:700 11.5px var(--sans); padding:7px 11px; border-radius:999px; background:#364a5915; color:var(--brand-action); transition:.15s}
+  .dchip.on{background:var(--brand-action); color:#fff}
   #dList{overflow-y:auto; flex:1; padding:6px 8px 16px; scrollbar-width:thin}
-  .dSec{font:800 10.5px 'Manrope'; letter-spacing:.13em; color:#54718f; margin:13px 10px 5px; text-transform:uppercase}
+  .dSec{font:800 10.5px var(--sans); letter-spacing:.13em; color:var(--brand-muted); margin:13px 10px 5px; text-transform:uppercase}
   .dItem{display:flex; gap:10px; padding:8px 10px; border-radius:12px; cursor:pointer; align-items:center; transition:background .12s}
-  .dItem:hover{background:rgba(62,109,180,.12)}
-  .dItem .n{width:30px; height:26px; border-radius:8px; color:#fff; font:800 10.5px 'Manrope'; display:flex; align-items:center; justify-content:center; flex:none}
-  .dItem .nm{font:700 13px 'Manrope'; line-height:1.2}
-  .dItem .sb{font:500 10.5px 'Manrope'; color:#54718f; margin-top:1px}
+  .dItem:hover{background:var(--brand-mist)}
+  .dItem .n{width:30px; height:26px; border-radius:8px; color:#fff; font:800 10.5px var(--sans); display:flex; align-items:center; justify-content:center; flex:none}
+  .dItem .nm{font:700 13px var(--sans); line-height:1.2}
+  .dItem .sb{font:500 10.5px var(--sans); color:var(--brand-muted); margin-top:1px}
 
   /* ---------- toast ---------- */
   #toast{
     position:absolute; left:50%; bottom:88px; transform:translate(-50%,12px); z-index:31;
-    background:rgba(16,34,58,.92); color:#fff; padding:10px 18px; border-radius:999px;
-    font:700 13px 'Manrope'; opacity:0; transition:.3s; pointer-events:none; box-shadow:0 10px 26px rgba(0,0,0,.3);
+    background:#243641ed; color:#fff; padding:10px 18px; border-radius:999px;
+    font:700 13px var(--sans); opacity:0; transition:.3s; pointer-events:none; box-shadow:0 10px 26px rgba(0,0,0,.3);
   }
   #toast.show{opacity:1; transform:translate(-50%,0)}
 
   /* ---------- legend bar ---------- */
   .legend{
-    flex:none; background:linear-gradient(180deg,#21507c,#1d4569); color:#fff; z-index:25;
+    flex:none; background:linear-gradient(180deg,var(--brand-navy),var(--brand-deep)); color:#fff; z-index:25;
     display:flex; align-items:stretch; gap:10px; padding:12px 22px 14px; box-shadow:0 -8px 30px rgba(18,38,63,.25);
   }
-  body.night .legend{background:linear-gradient(180deg,#14243d,#0e1a2e)}
+  body.night .legend{background:linear-gradient(180deg,var(--brand-deep),var(--brand-ink))}
   .legend .titlewrap{display:flex; flex-direction:column; justify-content:center; margin-right:8px}
-  .legend h3{margin:0 0 4px; font:800 20px 'Manrope'; letter-spacing:.16em}
+  .legend h3{margin:0 0 4px; font:700 1.05rem var(--sans); letter-spacing:.1em;text-transform:uppercase}
   .legend .dotted{width:100%; height:2px; background-image:linear-gradient(90deg,rgba(255,255,255,.9) 33%,transparent 0); background-size:6px 2px; opacity:.5}
   .legend-items{display:flex; gap:6px 22px; flex-wrap:wrap; align-content:center; flex:1; padding:4px 0}
   .lg{display:flex; align-items:center; gap:8px; cursor:pointer; padding:5px 10px; border-radius:10px; transition:background .15s; min-width:0}
   .lg:hover{background:rgba(255,255,255,.12)}
-  .lg .c{width:20px; height:20px; border-radius:50%; background:#3e6db4; border:2px solid #fff; display:flex; align-items:center; justify-content:center; font:800 11px 'Manrope'; flex:none}
-  .lg span{font:600 12.5px 'Manrope'; white-space:nowrap}
-  .logo{display:flex; align-items:center; gap:12px; margin-left:auto; padding-left:18px}
-  .logo .txt{text-align:right}
-  .logo .l1{font:900 26px/1 'Playfair Display',serif}
-  .logo .l1 em{font:italic 700 20px 'Playfair Display',serif}
-  .logo .l2{font:900 26px/1.05 'Playfair Display',serif; letter-spacing:.02em}
-  .logo .site{font:600 11.5px 'Manrope'; opacity:.85; margin-top:5px; display:flex; align-items:center; gap:6px; justify-content:flex-end}
-  .logo .site .fb{width:15px; height:15px; border-radius:50%; background:#fff; color:#1d4569; display:inline-flex; align-items:center; justify-content:center; font:800 10px 'Manrope'}
-  .logo svg{height:52px; width:auto; flex:none}
+  .lg .c{width:20px; height:20px; border-radius:50%; background:var(--brand-action); border:2px solid #fff; display:flex; align-items:center; justify-content:center; font:800 11px var(--sans); flex:none}
+  .lg span{font:600 12.5px var(--sans); white-space:nowrap}
+  .logo{display:flex;align-items:center;margin-left:auto;padding-left:12px}
+  .logo img{width:clamp(94px,13vw,151px);height:auto;}
 
   /* ---------- hint ---------- */
   #hint{
     position:absolute; left:50%; bottom:12px; transform:translateX(-50%); z-index:22;
     background:var(--glass); backdrop-filter:blur(8px); padding:8px 16px; border-radius:999px;
-    font:600 12px 'Manrope'; color:#4a6076; box-shadow:var(--shadow); white-space:nowrap; transition:opacity .4s;
+    font:600 12px var(--sans); color:var(--brand-muted); box-shadow:var(--shadow); white-space:nowrap; transition:opacity .4s;
   }
 
   /* ---------- loader ---------- */
-  #loader{position:fixed; inset:0; z-index:100; background:linear-gradient(160deg,#f6f9fc,#e2eaf3); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; transition:opacity .6s}
+  #loader{position:fixed; inset:0; z-index:100; background:linear-gradient(160deg,var(--brand-paper),#dce8e6); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; transition:opacity .6s}
   body.night #loader{background:linear-gradient(160deg,#0d1526,#070b14)}
-  body.night #loader .lt{color:#8fb6ea}
   body.night #loader .ls{color:#7f96ba}
   #loader.hide{opacity:0; pointer-events:none}
-  #loader .ring{width:52px; height:52px; border-radius:50%; border:5px solid rgba(42,92,159,.15); border-top-color:#2a5c9f; animation:spin 1s linear infinite}
+  #loader .ring{width:52px; height:52px; border-radius:50%; border:5px solid rgba(42,92,159,.15); border-top-color:var(--brand-action); animation:spin 1s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
-  #loader .lt{font:700 15px 'Quicksand'; color:#2a5c9f; letter-spacing:.04em}
-  #loader .ls{font:500 12px 'Manrope'; color:#54718f}
+  #loader .lt{font:700 15px var(--display); color:var(--title-color,var(--heading-soft));text-shadow:var(--title-shadow,var(--heading-shadow));letter-spacing:.02em}
+  #loader .ls{font:500 12px var(--sans); color:var(--brand-muted)}
 
   /* ---------- mobile ---------- */
   @media (max-width:760px){
     .topbar{padding:12px 12px}
-    .brand-sub{display:none}
+    .brand-block{padding:8px;}
     .searchwrap{order:2; width:100%}
     #search{width:100%}
     .controls{width:100%}
@@ -260,8 +253,6 @@
     .legend-items .lg{flex:none}
     .lg span{font-size:11.5px}
     .logo{margin-left:0; padding-left:4px}
-    .logo .txt{display:none}
-    .logo svg{height:34px}
     #hint{display:none}
     #tourCard{bottom:170px}
     .toolbar{flex-direction:row; top:auto; bottom:12px; right:12px; transform:none; gap:8px}
@@ -271,14 +262,12 @@
     #toast{bottom:auto; top:14px}
   }
 
-  @font-face{font-family:Manrope;src:url('../fonts/manrope.woff2') format('woff2');font-weight:400 800;font-display:swap}
-  @font-face{font-family:Quicksand;src:url('../fonts/bricolage-grotesque.woff2') format('woff2');font-weight:400 800;font-display:swap}
   .embedded .brand-block,.embedded .logo,.embedded #hint,.embedded #tbFull{display:none}
   .embedded .controls{width:100%;justify-content:flex-start}
   .embedded .searchwrap:focus-within{z-index:3}
   .embedded #loader.hide{visibility:hidden;transition:none}
   #results button.res,.dItem{width:100%;text-align:left;background:none;color:inherit;border:0;font-family:inherit}
-  .embedded .legend{padding:7px 13px;background:#183a45;min-height:42px;overflow:hidden}
+  .embedded .legend{padding:7px 13px;background:var(--brand-navy);min-height:42px;overflow:hidden}
   .embedded .legend .titlewrap h3{font-size:11px;letter-spacing:.07em}
   .embedded .legend-items{min-width:0;display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;gap:4px}
   .embedded .lg{flex:none;font-size:11px;padding:3px 5px}
@@ -307,8 +296,8 @@
   <div id="stage">
     <div class="topbar">
       <div class="brand-block">
-        <div class="mallmap">mall<br>map</div>
-        <div class="brand-sub">Mall at Newmarket · Alberton · 3D Experience</div>
+        <img src="../brand/wordmark-navy.png" width="588" height="147" alt="Mall at Newmarket">
+        <h1 class="brand-sub">3D mall map</h1>
       </div>
       <div class="controls">
         <div class="searchwrap">
@@ -342,7 +331,7 @@
           <path d="M23 40 L27.5 23 L23 25.5 L18.5 23 Z" fill="#b9c6da"/>
         </g>
         <circle cx="23" cy="23" r="2.2" fill="#2a5c9f"/>
-        <text x="23" y="12.6" text-anchor="middle" font-family="Manrope" font-size="7.5" font-weight="800" fill="#54718f">N</text>
+        <text x="23" y="12.6" text-anchor="middle" font-family="'Open Sans', sans-serif"  font-size="7.5" font-weight="800" fill="#54718f">N</text>
       </svg>
     </div>
 
@@ -393,30 +382,10 @@
   </div>
 
   <div class="legend">
-    <div class="titlewrap"><h3>LEGEND</h3><div class="dotted"></div></div>
+    <div class="titlewrap"><h3>Legend</h3><div class="dotted"></div></div>
     <div class="legend-items" id="legendItems"></div>
     <div class="logo">
-      <div class="txt">
-        <div class="l1">Mall <em>at</em></div>
-        <div class="l2">Newmarket</div>
-        <div class="site">www.mallatnewmarket.co.za <span class="fb">f</span></div>
-      </div>
-      <svg viewBox="0 0 130 72" fill="#ffffff" aria-hidden="true">
-        <ellipse cx="52" cy="32" rx="27" ry="12.5"/>
-        <path d="M72 26 L90 13 L99 15 L103 24 L94 26 L85 33 Z"/>
-        <path d="M97 12 l4 -6 3 6 Z"/>
-        <path d="M28 27 C18 22 10 28 13 37 C20 34 26 36 31 33 Z"/>
-        <g stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" fill="none">
-          <path d="M74 40 L94 52"/>
-          <path d="M68 42 L82 58"/>
-          <path d="M36 40 L18 53"/>
-          <path d="M42 42 L28 60"/>
-        </g>
-        <circle cx="60" cy="15" r="7"/>
-        <path d="M52 21 Q60 9 71 17 L69 24 Q60 28 53 25 Z"/>
-        <circle cx="72" cy="10" r="3.6"/>
-        <path d="M45 22 L58 20 L60 26 L46 28 Z"/>
-      </svg>
+      <img src="../brand/wordmark-white.png" width="588" height="147" alt="">
     </div>
   </div>
 </div>
@@ -591,18 +560,18 @@ const PARCELS = [
   {id:'makro', name:'makro', cat:'Planned anchor development',
    desc:'Outlined as a development stand on the Heidelberg Road side of the precinct. The outlined site comes from the reference plan.',
    shape:[[30,565],[118,565],[118,625],[30,625]], fill:'#ffffff', dash:true,
-   label:{text:'makro', font:'800 30px Manrope', color:'#101010', dy:2}},
+   label:{text:'makro', font:'800 30px "Open Sans"', color:'#101010', dy:2}},
   {id:'pegasus', name:'PEGASUS', cat:'Planned development stand',
    desc:'A reserved development stand, named Pegasus, between the makro site and Ascot Road.',
    shape:[[225,565],[292,565],[282,620],[228,620]], fill:'#ffffff', dash:true,
-   label:{text:'P E G A S U S', font:'700 13px Manrope', color:'#1f4b76', dy:2}},
+   label:{text:'P E G A S U S', font:'700 13px "Open Sans"', color:'#1f4b76', dy:2}},
   {id:'lot2', name:'Development stand', cat:'Future development',
    desc:'An additional reserved stand next to makro, kept open for future development.',
    shape:[[128,563],[200,563],[200,625],[128,625]], fill:'#ffffff', dash:true, label:null},
   {id:'carwash', name:'CAR WASH', cat:'On-site facility',
    desc:'Drive-in car wash on the southern loop road, right where the ring road sweeps past the lower parking court.',
    shape:[[296,760],[400,758],[338,818]], fill:'#ffffff', dash:true,
-   label:{text:'CAR\nWASH', font:'800 16px Manrope', color:'#101010', dy:-4}}
+   label:{text:'CAR\nWASH', font:'800 16px "Open Sans"', color:'#101010', dy:-4}}
 ];
 
 /* ---------- hospital + Nupay precincts ---------- */
@@ -834,7 +803,7 @@ ARROWS.forEach(([x,y,ang])=>{
 const ROADNAME_MATS = [];
 ROADNAMES.forEach(([txt,x,y,ang])=>{
   const cv=document.createElement('canvas'); cv.width=560; cv.height=110;
-  const ctx=cv.getContext('2d'); ctx.font='700 44px Manrope'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  const ctx=cv.getContext('2d'); ctx.font='700 44px "Open Sans"'; ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.fillStyle='#1c1c1c'; ctx.fillText(txt,280,55);
   const tex=new THREE.CanvasTexture(cv); tex.colorSpace=THREE.SRGBColorSpace;
   const mat=new THREE.MeshBasicMaterial({ map:tex, transparent:true, depthWrite:false, toneMapped:false });
@@ -888,42 +857,42 @@ function drawBrand(ctx, brand, cx, cy, ang, b, bw, bh){
   ctx.fillStyle='#fff'; ctx.strokeStyle='#fff';
   ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
   if(brand==='checkers'){
-    ctx.font='700 26px Manrope';       ctx.fillText('Checkers', 0, -34);
-    ctx.font='italic 800 58px Manrope'; ctx.fillText('Hyper', 0, 10);
-    ctx.font='800 22px Manrope';       ctx.fillText(b.num, 0, 58);
+    ctx.font='700 26px "Open Sans"';       ctx.fillText('Checkers', 0, -34);
+    ctx.font='italic 800 58px "Open Sans"'; ctx.fillText('Hyper', 0, 10);
+    ctx.font='800 22px "Open Sans"';       ctx.fillText(b.num, 0, 58);
   } else if(brand==='dischem'){
-    ctx.font='800 20px Manrope';        ctx.fillText(b.num, 0, -34);
-    ctx.font='italic 800 34px Manrope'; ctx.fillText('Dis-Chem', 0, 0);
-    ctx.font='700 13px Manrope';        ctx.fillText('P H A R M A C Y', 0, 26);
+    ctx.font='800 20px "Open Sans"';        ctx.fillText(b.num, 0, -34);
+    ctx.font='italic 800 34px "Open Sans"'; ctx.fillText('Dis-Chem', 0, 0);
+    ctx.font='700 13px "Open Sans"';        ctx.fillText('P H A R M A C Y', 0, 26);
   } else if(brand==='foodlovers'){
-    ctx.font='800 30px Manrope';  ctx.fillText('FOOD', 0, -36);
-    ctx.font='800 30px Manrope';  ctx.fillText("LOVER'S", 0, -4);
+    ctx.font='800 30px "Open Sans"';  ctx.fillText('FOOD', 0, -36);
+    ctx.font='800 30px "Open Sans"';  ctx.fillText("LOVER'S", 0, -4);
     ctx.lineWidth=2.4; ctx.strokeRect(-52, 10, 104, 26);
-    ctx.font='700 14px Manrope';  ctx.fillText('M A R K E T', 0, 24);
-    ctx.font='800 20px Manrope';  ctx.fillText(b.num, 0, 62);
+    ctx.font='700 14px "Open Sans"';  ctx.fillText('M A R K E T', 0, 24);
+    ctx.font='800 20px "Open Sans"';  ctx.fillText(b.num, 0, 62);
   } else if(brand==='builders'){
     ctx.lineWidth=3.4; ctx.beginPath();
     ctx.moveTo(-30,-30); ctx.lineTo(0,-52); ctx.lineTo(30,-30); ctx.lineTo(24,-30); ctx.lineTo(24,-14); ctx.lineTo(-24,-14); ctx.lineTo(-24,-30); ctx.closePath(); ctx.stroke();
-    ctx.font='800 27px Manrope'; ctx.fillText('builders', 0, 2);
-    ctx.font='800 16px Manrope'; ctx.fillText('warehouse.', 0, 22);
-    ctx.font='700 8px Manrope';  ctx.fillText('H O M E   I M P R O V E M E N T   A   T O   Z', 0, 38);
-    ctx.font='800 20px Manrope'; ctx.fillText(b.num, 0, 62);
+    ctx.font='800 27px "Open Sans"'; ctx.fillText('builders', 0, 2);
+    ctx.font='800 16px "Open Sans"'; ctx.fillText('warehouse.', 0, 22);
+    ctx.font='700 8px "Open Sans"';  ctx.fillText('H O M E   I M P R O V E M E N T   A   T O   Z', 0, 38);
+    ctx.font='800 20px "Open Sans"'; ctx.fillText(b.num, 0, 62);
   } else if(brand==='active'){
     ctx.lineWidth=3; ctx.beginPath(); ctx.arc(0,-24,15,0,Math.PI*2); ctx.stroke();
-    ctx.font='italic 800 16px Manrope'; ctx.fillText('V', 0, -23);
-    ctx.font='italic 800 30px Manrope'; ctx.fillText('ACT!VE', 0, 12);
-    ctx.font='800 20px Manrope';        ctx.fillText(b.num, 0, 44);
+    ctx.font='italic 800 16px "Open Sans"'; ctx.fillText('V', 0, -23);
+    ctx.font='italic 800 30px "Open Sans"'; ctx.fillText('ACT!VE', 0, 12);
+    ctx.font='800 20px "Open Sans"';        ctx.fillText(b.num, 0, 44);
   } else if(brand==='wimpy'){
     ctx.lineWidth=2.6; ctx.beginPath(); ctx.ellipse(0,0,36,17,0,0,Math.PI*2); ctx.stroke();
-    ctx.font='italic 800 19px Manrope'; ctx.fillText('Wimpy', 0, 1);
+    ctx.font='italic 800 19px "Open Sans"'; ctx.fillText('Wimpy', 0, 1);
   } else if(brand==='outdoor'){
     ctx.lineWidth=2.6; ctx.strokeRect(-40,-16,80,32);
-    ctx.font='800 13px Manrope'; ctx.fillText('OUTDOOR', 0, -5);
-    ctx.font='700 9px Manrope';  ctx.fillText('W A R E H O U S E', 0, 8);
+    ctx.font='800 13px "Open Sans"'; ctx.fillText('OUTDOOR', 0, -5);
+    ctx.font='700 9px "Open Sans"';  ctx.fillText('W A R E H O U S E', 0, 8);
   } else if(brand==='decathlon'){
     ctx.fillStyle='#fff'; ctx.fillRect(-38,-14,76,20);
-    ctx.fillStyle='#dc1f2e'; ctx.font='800 13px Manrope'; ctx.fillText('DECATHLON', 0, -3);
-    ctx.fillStyle='#fff'; ctx.font='800 20px Manrope'; ctx.fillText(b.num, 0, 22);
+    ctx.fillStyle='#dc1f2e'; ctx.font='800 13px "Open Sans"'; ctx.fillText('DECATHLON', 0, -3);
+    ctx.fillStyle='#fff'; ctx.font='800 20px "Open Sans"'; ctx.fillText(b.num, 0, 22);
   }
   ctx.restore();
 }
@@ -960,7 +929,7 @@ function buildingCapTexture(b){
       ctx.save(); ctx.translate(cx,cy); ctx.rotate(b.ang*Math.PI/180);
       ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle';
       const minDim = Math.min(bw, bh);
-      ctx.font = `800 ${Math.max(9, Math.min(32, minDim*.5))}px Manrope`;
+      ctx.font = `800 ${Math.max(9, Math.min(32, minDim*.5))}px "Open Sans"`;
       ctx.fillText(b.num, 0, 0);
       ctx.restore();
     }
@@ -994,8 +963,8 @@ OFFICES.forEach(o=>{
     const [cx,cy]=centroid(o.poly);
     ctx.save(); ctx.translate(cx,cy); ctx.rotate((o.ang||0)*Math.PI/180);
     ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.font='800 8px Manrope';  ctx.fillText(o.lines[0][0], 0, (o.lines[0][1]-cy));
-    ctx.font='800 10px Manrope'; ctx.fillText(o.lines[1][0], 0, (o.lines[1][1]-cy));
+    ctx.font='800 8px "Open Sans"';  ctx.fillText(o.lines[0][0], 0, (o.lines[0][1]-cy));
+    ctx.font='800 10px "Open Sans"'; ctx.fillText(o.lines[1][0], 0, (o.lines[1][1]-cy));
     ctx.restore();
   });
   const geo = new THREE.ExtrudeGeometry(shapeFrom(o.poly), { depth:.7, bevelEnabled:false });
@@ -1032,10 +1001,10 @@ function flatArea(it, h=.05){
     ctx.lineTo(px-A,py-t); ctx.lineTo(px-t,py-t); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
   const fitFont = (txt, maxW, px, weight='800')=>{
-    ctx.font = `${weight} ${px}px Manrope`;
+    ctx.font = `${weight} ${px}px "Open Sans"`;
     const w = ctx.measureText(txt).width;
     if(w > maxW) px = Math.max(6, px * maxW / w);
-    ctx.font = `${weight} ${px}px Manrope`;
+    ctx.font = `${weight} ${px}px "Open Sans"`;
     return px;
   };
   (it.lines||[]).forEach(ln=>{
@@ -1080,14 +1049,14 @@ PRECINCTS.forEach(p=>flatArea(p));
 const DECAL_SPEC = {
   kfc:      { w:56,  h:56, draw(ctx){                 /* design space 512x512, content 86% */
       ctx.fillStyle='#e31837'; ctx.beginPath(); ctx.arc(0,0,212,0,Math.PI*2); ctx.fill();
-      ctx.fillStyle='#fff'; ctx.font='800 108px Manrope'; ctx.fillText('KFC', 0, -6);
-      ctx.fillStyle='#fff'; ctx.font='700 30px Manrope'; ctx.fillText('FINGER LICKIN\u2019 GOOD', 0, 74); }},
+      ctx.fillStyle='#fff'; ctx.font='800 108px "Open Sans"'; ctx.fillText('KFC', 0, -6);
+      ctx.fillStyle='#fff'; ctx.font='700 30px "Open Sans"'; ctx.fillText('FINGER LICKIN\u2019 GOOD', 0, 74); }},
   bk:       { w:52,  h:52, draw(ctx){
       ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(0,0,214,0,Math.PI*2); ctx.fill();
       ctx.lineWidth=18; ctx.strokeStyle='#205097'; ctx.beginPath(); ctx.arc(0,0,204,0,Math.PI*2); ctx.stroke();
       ctx.fillStyle='#f5a623'; ctx.beginPath(); ctx.ellipse(0,-70,140,54,0,Math.PI,0); ctx.fill();
       ctx.beginPath(); ctx.ellipse(0,74,140,40,0,0,Math.PI); ctx.fill();
-      ctx.fillStyle='#205097'; ctx.font='800 66px Manrope'; ctx.fillText('BURGER', 0, -16);
+      ctx.fillStyle='#205097'; ctx.font='800 66px "Open Sans"'; ctx.fillText('BURGER', 0, -16);
       ctx.fillText('KING', 0, 50); }},
   nandos:   { w:112, h:62, draw(ctx){
       ctx.fillStyle='#dc1f2e'; ctx.beginPath();
@@ -1095,15 +1064,15 @@ const DECAL_SPEC = {
       ctx.quadraticCurveTo(78,-26,52,-12); ctx.quadraticCurveTo(70,-12,82,-26);
       ctx.quadraticCurveTo(70,10,36,6); ctx.quadraticCurveTo(46,18,62,22);
       ctx.quadraticCurveTo(28,34,10,4); ctx.closePath(); ctx.fill();
-      ctx.fillStyle='#dc1f2e'; ctx.font='italic 800 96px Manrope'; ctx.fillText("Nando's", 34, 26);
-      ctx.fillStyle='#1f3d5c'; ctx.font='800 27px Manrope'; ctx.fillText('P E R I - P E R I   C H I C K E N', 0, 92); }},
+      ctx.fillStyle='#dc1f2e'; ctx.font='italic 800 96px "Open Sans"'; ctx.fillText("Nando's", 34, 26);
+      ctx.fillStyle='#1f3d5c'; ctx.font='800 27px "Open Sans"'; ctx.fillText('P E R I - P E R I   C H I C K E N', 0, 92); }},
   debonairs:{ w:118, h:70, draw(ctx){
       ctx.fillStyle='#101010'; ctx.beginPath(); ctx.roundRect(-160,-52,320,86,14); ctx.fill();
       ctx.strokeStyle='#f2b230'; ctx.lineWidth=6; ctx.stroke();
-      ctx.fillStyle='#f2b230'; ctx.font='800 50px Manrope'; ctx.fillText('DEBONAIRS', 0, -6);
+      ctx.fillStyle='#f2b230'; ctx.font='800 50px "Open Sans"'; ctx.fillText('DEBONAIRS', 0, -6);
       ctx.fillStyle='#e31837'; ctx.beginPath(); ctx.roundRect(-56,40,112,30,7); ctx.fill();
-      ctx.fillStyle='#fff'; ctx.font='800 22px Manrope'; ctx.fillText('PIZZA', 0, 57);
-      ctx.fillStyle='#101010'; ctx.font='700 26px Manrope'; ctx.fillText("It\u2019s the way you like it.", 0, 108); }}
+      ctx.fillStyle='#fff'; ctx.font='800 22px "Open Sans"'; ctx.fillText('PIZZA', 0, 57);
+      ctx.fillStyle='#101010'; ctx.font='700 26px "Open Sans"'; ctx.fillText("It\u2019s the way you like it.", 0, 108); }}
 };
 DECALS.forEach(d=>{
   const spec = DECAL_SPEC[d.brand];
@@ -1132,7 +1101,7 @@ ATMS.forEach(([x,y])=>{
   m.userData = { type:'atm', ref:{ name:'ATM', cat:'Automated teller machine', desc:'Cash machine on the walkway — marked on the official map with a navy square.' } };
   scene.add(m); pickables.push(m);
   const cv=document.createElement('canvas'); cv.width=128; cv.height=64;
-  const ctx=cv.getContext('2d'); ctx.fillStyle='#24425f'; ctx.font='800 34px Manrope'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('ATM',64,32);
+  const ctx=cv.getContext('2d'); ctx.fillStyle='#24425f'; ctx.font='800 34px "Open Sans"'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('ATM',64,32);
   const tex=new THREE.CanvasTexture(cv); tex.colorSpace=THREE.SRGBColorSpace;
   const lab=new THREE.Mesh(new THREE.PlaneGeometry(10*S,5*S), new THREE.MeshBasicMaterial({ map:tex, transparent:true, depthWrite:false, toneMapped:false }));
   lab.rotation.x=-Math.PI/2; lab.position.set(toWX(x), .1, toWZ(y+11)); scene.add(lab);
@@ -1144,7 +1113,7 @@ function letterSprite(k){
   const ctx=cv.getContext('2d');
   ctx.fillStyle='#3e6db4'; ctx.beginPath(); ctx.arc(64,64,56,0,Math.PI*2); ctx.fill();
   ctx.lineWidth=6; ctx.strokeStyle='#fff'; ctx.beginPath(); ctx.arc(64,64,50,0,Math.PI*2); ctx.stroke();
-  ctx.fillStyle='#fff'; ctx.font='800 62px Manrope'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(k,64,66);
+  ctx.fillStyle='#fff'; ctx.font='800 62px "Open Sans"'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(k,64,66);
   const tex=new THREE.CanvasTexture(cv); tex.colorSpace=THREE.SRGBColorSpace;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, depthTest:true, toneMapped:false }));
   sp.scale.set(1.15,1.15,1); return sp;
@@ -1154,7 +1123,7 @@ MARKERS.forEach(mk=>{
   const discTexCv = document.createElement('canvas'); discTexCv.width=discTexCv.height=128;
   { const ctx=discTexCv.getContext('2d');
     ctx.fillStyle='#3e6db4'; ctx.fillRect(0,0,128,128);
-    ctx.fillStyle='#fff'; ctx.font='800 74px Manrope'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(mk.k,64,68); }
+    ctx.fillStyle='#fff'; ctx.font='800 74px "Open Sans"'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(mk.k,64,68); }
   const discTex=new THREE.CanvasTexture(discTexCv); discTex.colorSpace=THREE.SRGBColorSpace;
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.05,40), [
     new THREE.MeshStandardMaterial({ color:C.marker, roughness:.6 }),
@@ -1436,10 +1405,10 @@ function tick(){
 
 /* ---------- boot ---------- */
 Promise.all([
-  document.fonts.load('800 30px Manrope'),
-  document.fonts.load('700 30px Manrope'),
-  document.fonts.load('italic 800 30px Manrope'),
-  document.fonts.load('900 30px "Playfair Display"'),
+  document.fonts.load('800 30px "Open Sans"'),
+  document.fonts.load('700 30px "Open Sans"'),
+  document.fonts.load('italic 800 30px "Open Sans"'),
+  document.fonts.load('700 30px "Playfair Display"'),
 ]).catch(()=>{}).finally(()=>{
   /* rebuild every canvas texture now that fonts are ready */
   rebuildTextures();
@@ -1459,8 +1428,8 @@ function rebuildTextures(){
       const [cx,cy]=centroid(o.poly);
       ctx.save(); ctx.translate(cx,cy); ctx.rotate((o.ang||0)*Math.PI/180);
       ctx.fillStyle='#fff'; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.font='800 8px Manrope';  ctx.fillText(o.lines[0][0],0,o.lines[0][1]-cy);
-      ctx.font='800 10px Manrope'; ctx.fillText(o.lines[1][0],0,o.lines[1][1]-cy);
+      ctx.font='800 8px "Open Sans"';  ctx.fillText(o.lines[0][0],0,o.lines[0][1]-cy);
+      ctx.font='800 10px "Open Sans"'; ctx.fillText(o.lines[1][0],0,o.lines[1][1]-cy);
       ctx.restore(); });
     o._mesh.material[0].map = capTex; o._mesh.material[0].needsUpdate = true; });
 }

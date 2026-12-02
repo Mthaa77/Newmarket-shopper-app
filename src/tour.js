@@ -46,6 +46,7 @@ export function createShopperTour(navigate) {
       <div class="tour-layout">
         <div class="tour-visual"><img class="tour-photo" alt=""></div>
         <div class="tour-copy">
+          <img class="tour-wordmark" src="public/brand/wordmark-white.png" width="588" height="147" alt="Mall at Newmarket">
           <div class="tour-top"><span class="tour-step"></span><button type="button" class="tour-text-button" data-tour-action="skip">Skip tour</button></div>
           <h2 id="tour-title" tabindex="-1"></h2>
           <p id="tour-description"></p>

@@ -3,7 +3,7 @@ import { button, heading, icon, link, pathFor } from './ui.js';
 const storageKey = 'newmarket-guide.preferences.v1';
 const fields = {
   appearance: {label:'Navigation colour', description:'Choose the finish for the header and floating dock.', icon:'spark',
-    options:{midnight:'Midnight', light:'Light'}},
+    options:{midnight:'Old Navy', light:'Light'}},
   textSize: {label:'Text size', description:'Use larger type for easier reading.', icon:'list',
     options:{standard:'Standard', large:'Larger'}},
   motion: {label:'Motion', description:'Follow your device setting or reduce movement in the app.', icon:'layers',

@@ -1,0 +1,76 @@
+@font-face {
+  font-family: "Open Sans";
+  src: url("open-sans-400.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Open Sans";
+  src: url("open-sans-700.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Playfair Display";
+  src: url("playfair-display-700.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --brand-navy: #364a59;
+  --brand-teal: #42c0bb;
+  --brand-coral: #f2634b;
+  --brand-tan: #d5c296;
+  --brand-grey: #afb2b3;
+
+  --brand-deep: #243641;
+  --brand-ink: #192d37;
+  --brand-muted: #495e68;
+  --brand-action: #23635f;
+  --brand-mist: #e5f4f2;
+  --brand-line: #d6dedf;
+  --brand-paper: #f7f7f5;
+
+  --sans: "Open Sans", system-ui, sans-serif;
+  --display: "Playfair Display", Georgia, serif;
+  --heading-ink: var(--brand-deep);
+  --heading-soft: var(--brand-navy);
+  --heading-on-dark: #fffaf0;
+  --heading-shadow: 0 1px #ffffffc2, 0 .1em .26em #364a5933;
+  --heading-shadow-dark: 0 1px 2px #111f28a6, 0 .12em .3em #111f2866;
+  --heading-shadow-photo: 0 1px 2px #101d28cc, 0 .12em .34em #101d289e;
+
+  --brand-arches: url("/public/brand/arch-pattern.webp");
+}
+
+:where(h1, h2, h3, h4) {
+  color: var(--title-color, var(--heading-ink));
+  font-family: var(--display);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -.025em;
+  text-shadow: var(--title-shadow, var(--heading-shadow));
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+:where(h1) {
+  line-height: 1.08;
+  letter-spacing: -.035em;
+}
+
+:where(h3, h4) {
+  letter-spacing: -.015em;
+}
+
+@media (forced-colors: active) {
+  :root {
+    --heading-shadow: none;
+    --heading-shadow-dark: none;
+    --heading-shadow-photo: none;
+  }
+}
