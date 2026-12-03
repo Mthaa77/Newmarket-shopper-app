@@ -27,18 +27,21 @@ const correctionLink = () => link(
 const pages = {
   privacy: {
     title: 'Privacy notice',
-    intro: 'How this independent preview handles information.',
+    intro: 'What this independent shopper demo saves and shares.',
     body: () => `
-      <h2>Information saved in this browser</h2>
-      <p>Favourite shops, saved stops, bookmarked offers, Weekend Pass codes, parking notes, display preferences and whether you’ve seen the shopper tour stay in this browser. You can clear visit data in Settings and restore display defaults separately. Browsing and saving a visit require no shopper account.</p>
+      <h2>On your device</h2>
+      <p>You can browse without a shopper account. Favourites, saved stops, bookmarked offers, parking notes and display preferences are saved in this browser. In Settings, you can clear saved visit data, including local Weekend Pass copies, or restore display defaults.</p>
       <p>${link(pathFor('settings'), 'Open Settings', 'text-link')}</p>
-      <h2>Information sent to services</h2>
-      <p>The app sends offer opens, saves, WhatsApp share taps and map taps to update aggregate campaign counters. A tagged poster or campaign link carries a placement code, which this tab remembers for the visit. Wayfinding signs count map opens by published starting point. Promotion Hub sends retailer submissions, including offer text and any uploaded cover image, for review. Approved campaign content may be shown publicly.</p>
-      <p>Weekend Passes use a random browser identifier to recognise a retry. The service records the campaign, placement, reservation expiry and redemption time. Reservation limits use a short-lived, hashed connection identifier where available.</p>
-      <p>Vercel serves the app and its API. Upstash stores campaign records and counters. Hosting and connectivity services may handle request information such as IP addresses. Opening an external link, emailing reception or choosing to share on WhatsApp takes you to a separate service.</p>
-      <h2>Questions about your information</h2>
-      <p>Contact the preview developer if you have a question or want help accessing, correcting or removing personal information related to this preview. For information held by the mall through its own channels, contact mall reception.</p>
-      <p>${appContact()}</p>`,
+      <h2>Promotions and Weekend Passes</h2>
+      <p>Interaction counts for published campaigns include offer opens, saves, share taps and map taps. A tagged link can identify the poster or campaign placement used. Wayfinding QR links record a count for the printed starting point. Sample offers on the shopper demo do not add to campaign reports or issue passes.</p>
+      <p>If you claim a Weekend Pass for a configured campaign, the app sends a random browser identifier. The service stores a pass code, a hash of that identifier, the campaign and any tagged placement, and reservation and redemption details. Clearing saved visit data removes your local copy. The service retains its own record.</p>
+      <h2>Promotion Studio</h2>
+      <p>Staff sign-in sets a session cookie. Staff accounts include a name, account ID, role and an assigned store where applicable. The Studio logs who submits or changes a promotion, who approves it and when. Submitted offer text and images are stored for review. Published offer details and covers can be seen by shoppers.</p>
+      <h2>Services used by the demo</h2>
+      <p>Vercel hosts the demo and its API. The app uses Upstash Redis to store campaign, pass and Studio records. The Getting here screen embeds Google Maps, so your browser connects to Google when the map loads. If you choose to share an offer or visit via WhatsApp, the app opens WhatsApp with the link and accompanying text.</p>
+      <p>${link('https://policies.google.com/privacy', 'Google privacy policy', 'text-link')}</p>
+      <h2>Questions about this demo</h2>
+      <p>For questions about information handled by the app, ${link('https://carterdigitals.co.za/contact', 'contact Carter Digitals', 'text-link')}. For information you supplied directly to Mall at Newmarket, contact mall reception.</p>`,
   },
   terms: {
     title: 'Use of this preview',
