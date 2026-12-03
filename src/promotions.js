@@ -2,7 +2,7 @@ import { photos } from './media.js';
 import { campaignImage } from './image-assets.js';
 import {places,findPlace} from './data.js';
 import {safe,mapHref,pathFor,link,heading,icon} from './ui.js';
-import {active,ordered,samples,today} from './campaigns.js';
+import {active,ordered,sampleOffer,samples,shopperOffers,today} from './campaigns.js';
 import { placementId, reportCsv, reportRows } from './campaign-report.js';
 import { placementPath, reportStoreName, studioPageHeading } from './studio-tools.js';
 import { wayfindingPoint } from './wayfinding-points.js';
@@ -34,7 +34,8 @@ function visitSource(id) {
 }
 
 export function track(id,event){
- if(!items.some(c=>c.id===id&&active(c)))return;
+ const campaign=items.find(c=>c.id===id);
+ if(!campaign || !active(campaign) || (mode==='live' && sampleOffer(campaign))) return;
  if(mode==='live'){
    const source=visitSource(id);
    api({action:'metric',id,event,...(source?{source:source.id}:{})},'').catch(()=>{});
@@ -60,7 +61,7 @@ export async function refresh(){
  previewDeployment=Boolean(data.isPreview);
  if(mode==='live') staff.enabled=Boolean(data.namedAccounts);
  if(mode==='preview'){metrics=JSON.parse(localStorage.getItem('newmarket.preview.metrics')||'{}');const stored=JSON.parse(localStorage.getItem(draftKey)||'null');inbox=Array.isArray(stored)?stored:samples();items=inbox.filter(c=>c.status==='approved'&&c.start<=today());}
- else items=data.items||[];
+ else items=shopperOffers(data.items || []);
  }catch{mode='error';items=[];}
 }
 export async function initialisePromotions() {
@@ -74,7 +75,7 @@ async function restoreMarketing() {
  const [,activity]=await Promise.all([reloadStudio(),loadReport(today())]);
  report=week=activity;
 }
-function card(c){return `<a class="campaign-card" href="${pathFor('promotion',c.id)}"><img loading="lazy" src="${safe(img(c))}" alt=""><div><small>${safe(findPlace(c.store)?.name)} · ${c.preview||previewDeployment?'Preview':safe(c.period)}</small><h3>${safe(c.title)}</h3><span>Until ${displayDate(c.end)}　↗</span></div></a>`;}
+function card(c){return `<a class="campaign-card" href="${pathFor('promotion',c.id)}"><img loading="lazy" src="${safe(img(c))}" alt=""><div><small>${safe(findPlace(c.store)?.name)} · ${sampleOffer(c)?'Demo offer':c.preview||previewDeployment?'Preview':safe(c.period)}</small><h3>${safe(c.title)}</h3><span>Until ${displayDate(c.end)}　↗</span></div></a>`;}
 export function heroPromotions() {
  return live().slice(0, 2).map(campaign => ({
    title: campaign.title,
@@ -108,7 +109,7 @@ export function catalogue(period,group){
    results = `${featured ? `<article class="offer-feature">
      <img src="${safe(img(featured))}" alt="" width="640" height="420">
      <div><p class="eyebrow">Featured offer · ${safe(findPlace(featured.store)?.name)}</p><h2>${safe(featured.title)}</h2>
-     <p>${featured.preview || previewDeployment ? 'Preview campaign · ' : ''}Until ${displayDate(featured.end)}</p>
+     <p>${sampleOffer(featured) ? 'Demo offer · ' : featured.preview || previewDeployment ? 'Preview campaign · ' : ''}Until ${displayDate(featured.end)}</p>
      ${link(pathFor('promotion',featured.id),'View offer','pill primary')}</div></article>` : ''}
      ${remaining.length ? `<p class="offer-count">${remaining.length} ${featured ? 'more' : 'current'} ${remaining.length===1?'offer':'offers'}</p>
      <div class="campaign-grid offer-gallery">${remaining.map(card).join('')}</div>` : ''}`;
@@ -130,9 +131,9 @@ export function detail(id,state){
  const source=visitSource(id);
  const point=wayfindingPoint(source?.point);
  const sharePath=source?placementPath({campaign:c.id,id:source.id}):'/p/'+c.id;
- const url=new URL(mode==='live'?sharePath:pathFor('promotion',id),location.href);
+ const url=new URL(mode==='live'&&!sampleOffer(c)?sharePath:pathFor('promotion',id),location.href);
  const directions=point?pathFor('navigate','from',point.id,store.id):mapHref(store);
- return `<article class="campaign-detail"><img src="${safe(img(c))}" alt=""><div><small>${c.preview||previewDeployment?'Preview campaign · ':''}${safe(store.name)} · ${safe(c.period)}</small><h1>${safe(c.title)}</h1><p>${on?'Valid':'Offer ended'} · ${displayDate(c.start)} – ${displayDate(c.end)}</p><p>${safe(c.terms)}</p><div class="detail-actions">${on?act(id,'bookmark',state.bookmarks.includes(id)?'Remove saved offer':'Save offer'):''}${pill(directions,'Find this store')}${pill(pathFor('support'),'Get help with this offer')}${act(store.id,'stop',state.wander.includes(store.id)?'Open My Visit':'Add store to My Visit')}${link('https://wa.me/?text='+encodeURIComponent(c.title+' · '+store.name+' · until '+displayDate(c.end)+' '+url),'Share on WhatsApp','pill','target="_blank" rel="noopener noreferrer"')}</div></div></article>` + (mode === 'live' ? passPanel(c, on) : '');
+ return `<article class="campaign-detail"><img src="${safe(img(c))}" alt=""><div><small>${sampleOffer(c)?'Demo offer · ':c.preview||previewDeployment?'Preview campaign · ':''}${safe(store.name)} · ${safe(c.period)}</small><h1>${safe(c.title)}</h1><p>${on?'Valid':'Offer ended'} · ${displayDate(c.start)} – ${displayDate(c.end)}</p><p>${safe(c.terms)}</p><div class="detail-actions">${on?act(id,'bookmark',state.bookmarks.includes(id)?'Remove saved offer':'Save offer'):''}${pill(directions,'Find this store')}${pill(pathFor('support'),'Get help with this offer')}${act(store.id,'stop',state.wander.includes(store.id)?'Open My Visit':'Add store to My Visit')}${link('https://wa.me/?text='+encodeURIComponent(c.title+' · '+store.name+' · until '+displayDate(c.end)+' '+url),'Share on WhatsApp','pill','target="_blank" rel="noopener noreferrer"')}</div></div></article>` + (mode === 'live' && !sampleOffer(c) ? passPanel(c, on) : '');
 }
 export function saved(state){return '<h2>Saved offers</h2>'+ (state.bookmarks.length?state.bookmarks.map(id=>{const c=items.find(x=>x.id===id);return c?pill(pathFor('promotion',id),safe(c.title)+(active(c)?'':' · Ended')):act(id,'bookmark','Remove unavailable offer');}).join(' '):'<p>Save an offer and it’ll be here when you’re ready to shop.</p>');}
 export function matches(q){const query=q?.toLowerCase().trim();return query?live().filter(c=>(c.title+' '+findPlace(c.store)?.name).toLowerCase().includes(query)).map(c=>pill(pathFor('promotion',c.id),safe(c.title))).join(' '):'';}

@@ -1,3 +1,5 @@
+import { today } from './campaigns.js';
+import { isPublicHoliday } from './public-holidays.js';
 import { tenantRecords } from './tenants.js';
 import { googleDirections, mallLocation } from './mall-location.js';
 
@@ -90,6 +92,7 @@ export const tradingHours = [
   {days:'Sunday & public holidays',hours:'09:00–15:00'},
 ];
 export function todayHours(date = new Date()) {
+  if (isPublicHoliday(today(date))) return tradingHours[2].hours;
   const day = new Intl.DateTimeFormat('en-GB',{weekday:'short',timeZone:'Africa/Johannesburg'}).format(date);
   return tradingHours[day === 'Sat' ? 1 : day === 'Sun' ? 2 : 0].hours;
 }

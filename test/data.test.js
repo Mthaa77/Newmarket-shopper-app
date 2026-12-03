@@ -43,6 +43,13 @@ test('standard centre schedule follows the Johannesburg local day', () => {
   assert.equal(todayHours(new Date('2026-11-29T22:01:00Z')),'09:00–18:00');
 });
 
+test('public and observed holidays use holiday hours in Johannesburg', () => {
+  assert.equal(todayHours(new Date('2026-12-24T22:00:00Z')),'09:00–15:00');
+  assert.equal(todayHours(new Date('2026-12-25T22:00:00Z')),'09:00–15:00');
+  assert.equal(todayHours(new Date('2027-03-22T09:00:00Z')),'09:00–15:00');
+  assert.equal(todayHours(new Date('2027-03-29T09:00:00Z')),'09:00–15:00');
+});
+
 test('unknown routes and special characters resolve safely', () => {
   assert.equal(exploreView('constructor'),null);
   assert.equal(directoryView('shop','<unknown>'),null);

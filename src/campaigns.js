@@ -7,3 +7,9 @@ export function samples(day = today()){
   end.setUTCDate(end.getUTCDate()+6);
   return [['mugg-and-bean','Make time for lunch','dining'],['food-lovers-market','Fresh picks for your basket','groceries'],['seattle-coffee-company','Your next coffee stop','coffee']].map(([store,title,cover],i)=>({id:'preview-'+i,store,title,cover,terms:'Illustrative campaign for the shopper preview. No retailer discount is available.',start:day,end:today(end),period:i===1?'Monthly':'Weekly',status:'approved',featured:i===0,preview:true}));
 }
+
+// Public sample offers live only in the shopper UI and never enter the campaign store.
+export const sampleOffer = offer => Boolean(offer?.preview && /^preview-[0-2]$/.test(offer.id));
+export function shopperOffers(items, day = today()) {
+  return items.some(offer => active(offer, day)) ? items : [...items, ...samples(day)];
+}
