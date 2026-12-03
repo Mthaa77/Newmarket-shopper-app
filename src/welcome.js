@@ -1,6 +1,5 @@
 import { photos } from './media.js';
 import { preferenceOptions } from './settings.js';
-import { welcomeArtwork } from './welcome-artwork.js';
 import { icon } from './ui.js';
 
 const entryKey = 'newmarket-guide.welcome.v1';
@@ -27,7 +26,6 @@ export function welcomeView() {
     <main id="main" class="welcome" tabindex="-1" aria-labelledby="welcome-title">
       <div class="welcome-visual">
         <img src="${photos.entrance.url}" alt="" width="1000" height="569" fetchpriority="high">
-        ${welcomeArtwork()}
       </div>
       <div class="welcome-panel">
         <div class="welcome-panel-top">
