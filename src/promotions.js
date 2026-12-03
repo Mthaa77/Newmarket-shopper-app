@@ -214,9 +214,26 @@ async function mutate(b) {
  await refresh();
  return {id:campaign.id};
 }
-async function coverPhoto(file){
- if(!file?.size)return ''; if(file.size>8000000)throw Error('Choose an image below 8 MB');
- const image=await createImageBitmap(file);const canvas=document.createElement('canvas');const scale=Math.min(1,800/image.width,800/image.height);canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);image.close();return canvas.toDataURL('image/jpeg',.7);
+async function coverPhoto(file) {
+ if (!file?.size) return '';
+ if (file.size > 8000000) throw Error('Choose an image below 8 MB.');
+ let image;
+ try { image = await createImageBitmap(file); }
+ catch { throw Error('Choose a JPG, PNG or WebP image that your browser can open.'); }
+ try {
+   const canvas = document.createElement('canvas');
+   const scale = Math.min(1, 800 / Math.max(image.width, image.height));
+   canvas.width = Math.max(1, Math.round(image.width * scale));
+   canvas.height = Math.max(1, Math.round(image.height * scale));
+   canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+   for (const quality of [.72, .58, .42]) {
+     const jpeg = canvas.toDataURL('image/jpeg', quality);
+     if (jpeg.startsWith('data:image/jpeg;base64,') && jpeg.length <= 300000) return jpeg;
+   }
+   throw Error('Choose a smaller image for this promotion.');
+ } finally {
+   image.close();
+ }
 }
 export async function handleForm(form,route){
  const b=Object.fromEntries(new FormData(form));

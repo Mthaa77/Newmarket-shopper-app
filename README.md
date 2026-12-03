@@ -90,3 +90,16 @@ Proposed ownership for Newmarket to confirm before launch:
 | App maintainer | Own the deployment checklist and release notes. Configure uptime checks for the public app, `/api/directory` and `/api/campaigns`, and agree where runtime alerts go. |
 
 For rollback, record the prior Ready deployment before promoting a release. In Vercel, roll back or reassign the production alias to that deployment, then check the homepage, directory and public campaign API. Redis records are independent of deployment rollbacks. Restore data separately from an approved backup after checking the effect on live campaigns and vouchers. An older deployment can use legacy staff permissions, so check its auth behaviour before reverting after named access is live.
+
+For a first production release with named accounts, set `PROMOTION_NAMED_ACCOUNTS=1`.
+If the production account has not been created through the Studio bootstrap endpoint,
+set the production-only `PROMOTION_INITIAL_STAFF` value to a JSON object with `id`,
+`name`, and `codeHash` (the hexadecimal SHA-256 digest of a privately generated
+32-byte base64url access code). The production build creates and audits the named
+marketing account in Redis if that ID is absent. Builds never overwrite or
+reactivate an existing account. Remove this provisioning variable after confirming
+the first production sign-in. Preview builds ignore it.
+
+Shopper responses contain an image URL for an uploaded cover. The JPEG is fetched
+separately from the campaign image route. Draft images remain in the authenticated
+Studio response until the campaign is approved and reaches its start date.

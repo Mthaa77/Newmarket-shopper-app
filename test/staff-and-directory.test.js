@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import studio from '../api/studio.js';
 import campaigns from '../api/campaigns.js';
 import directory from '../api/directory.js';
 import passes from '../api/passes.js';
+import preview from '../api/preview.js';
 import { today } from '../src/campaigns.js';
 import { findPlace, tradingHours } from '../src/data.js';
 import { applyDirectory, readDirectoryUpdate } from '../src/directory-content.js';
@@ -39,7 +41,8 @@ test('directory revisions preserve store IDs and suppress unverified pins', () =
 async function request(handler, { body, query = {}, cookie, key } = {}) {
   const res = {
     code: 200, headers: {}, setHeader(name, value) { this.headers[name] = value; },
-    status(code) { this.code = code; return this; }, json(data) { this.data = data; }, end() {},
+    status(code) { this.code = code; return this; }, json(data) { this.data = data; }, send(data) { this.data = data; },
+    redirect(code, location) { this.code = code; this.location = location; }, end() {},
   };
   await handler({ body, query, method: body ? 'POST' : 'GET', headers: { cookie, authorization: key && 'Bearer ' + key } }, res);
   return res;
@@ -80,10 +83,15 @@ test('named staff enforce role and store scope, audit changes and redeem with a 
   const retailer = await signIn('retailer', await issue('retailer',store));
   const other = await signIn('other-retailer', await issue('other-retailer','dis-chem'));
   const day = today();
-  const offer = { action:'submit', store, title:'Studio integration offer', terms:'Valid today', period:'Weekly', start:day, end:day, cover:'shop' };
+  const jpeg = await readFile(new URL('../public/brand/newmarket-preview.jpg', import.meta.url));
+  const photo = 'data:image/jpeg;base64,' + jpeg.toString('base64');
+  const offer = { photo, action:'submit', store, title:'Studio integration offer', terms:'Valid today', period:'Weekly', start:day, end:day, cover:'shop' };
   assert.equal((await request(campaigns,{ cookie:other, body:offer })).code,403);
   assert.equal((await request(campaigns,{ key:variables.PROMOTION_ADMIN_KEY, query:{studio:'1'} })).code,401);
+  assert.equal((await request(campaigns,{ cookie:retailer, body:{ ...offer, photo:'data:image/jpeg;base64,aGVsbG8=' } })).code,400);
   const { data:{ id } } = await request(campaigns,{ cookie:retailer, body:offer });
+  const imageQuery = { id, image:'1' };
+  assert.equal((await request(preview,{ query:imageQuery })).code,302);
   assert.equal((await request(campaigns,{ cookie:retailer, body:{action:'approve',id} })).code,403);
   assert.equal((await request(campaigns,{ cookie:marketing, body:{action:'approve',id} })).code,200);
   assert.equal((await request(campaigns,{ cookie:marketing, body:{...offer, action:'edit', id, store:'dis-chem', terms:'Changed', title:'Updated headline'} })).code,200);
@@ -91,6 +99,13 @@ test('named staff enforce role and store scope, audit changes and redeem with a 
   assert.equal(published.store,store);
   assert.equal(published.terms,offer.terms);
   assert.equal(published.title,'Updated headline');
+  assert.equal(published.photo,undefined);
+  assert.equal(published.imageUrl,'/api/preview?id=' + id + '&image=1');
+  const image = await request(preview,{ query:imageQuery });
+  assert.equal(image.headers['Content-Type'],'image/jpeg');
+  assert.equal(image.headers['X-Content-Type-Options'],'nosniff');
+  assert.deepEqual(image.data,jpeg);
+  assert.equal((await request(campaigns,{ cookie:marketing, query:{studio:'1'} })).data.items[0].photo,photo);
   const update = { ...latest, action:'directory', revision:'' };
   assert.equal((await request(studio,{ cookie:retailer, body:update })).code,403);
   assert.equal((await request(studio,{ cookie:marketing, body:update })).code,200);

@@ -4,6 +4,7 @@ import {findPlace} from '../src/data.js';
 import {promotionStorage} from '../lib/promotion-storage.js';
 import {createPlacement, readReport, recordActivity} from '../lib/campaign-attribution.js';
 import {readCampaignForm, seedDemoCampaign} from '../lib/campaign-forms.js';
+import { campaignImagePath, campaignJpeg } from '../lib/campaign-image.js';
 import { auditEntry, auditKey, namedAccounts, studioActor } from '../lib/studio-access.js';
 
 const saveNamedCampaign = `
@@ -44,7 +45,11 @@ export default async function handler(req,res){
  const counts=req.query.studio?await redis('HGETALL',key+':metrics'):[];
  const metrics={};for(let i=0;i<counts.length;i+=2)metrics[counts[i]]=Number(counts[i+1]);
  const day=today();
- return res.json({mode,metrics,items:req.query.studio?rows:rows.filter(c=>c.status==='approved'&&c.start<=day),...(isPreview?{isPreview}: {}),...(named?{namedAccounts:true}:{})});
+ const items = req.query.studio ? rows : rows.filter(c => c.status === 'approved' && c.start <= day)
+   .map(({ photo, ...record }) => ({
+     ...record, ...(campaignJpeg(photo) ? { imageUrl: campaignImagePath(record.id) } : {}),
+   }));
+ return res.json({mode,metrics,items,...(isPreview?{isPreview}: {}),...(named?{namedAccounts:true}:{})});
  }
  if(req.method!=='POST')return res.status(405).end();
  const b=req.body||{};
@@ -73,8 +78,8 @@ export default async function handler(req,res){
  const {fields,error}=readCampaignForm(b);
  if(error)return res.status(400).json({error});
  const c={photo:'',...fields,id:randomUUID(),status:'submitted',featured:false};
- await save(c,'','submit');
- return res.json({ok:true,id:c.id});
+ const created=await save(c,'','submit');
+ return created?res.json({ok:true,id:c.id}):res.status(409).json({error:'Campaign changed. Refresh and retry.'});
  }
  if(typeof b.id!=='string')return res.status(400).json({error:'Choose a campaign.'});
  const previous=await redis('HGET',key,b.id);
@@ -90,6 +95,7 @@ export default async function handler(req,res){
  }
  const statuses={approve:'approved',withdraw:'withdrawn',feature:'approved'};
  if(!Object.hasOwn(statuses,b.action))return res.status(400).end();
+ if(typeof b.id!=='string')return res.status(400).json({error:'Choose a campaign.'});
  const previous=await redis('HGET',key,b.id);
  if(!previous)return res.status(404).end();
  const c=JSON.parse(previous); if(b.action==='feature'&&!active(c))return res.status(400).json({error:'Feature a live campaign'});

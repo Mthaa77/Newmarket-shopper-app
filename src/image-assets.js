@@ -16,7 +16,7 @@ const categoryPhotos = {
 };
 
 export const categoryImage = key => Object.hasOwn(categoryPhotos, key) ? categoryPhotos[key] : exterior;
-export const campaignImage = campaign => campaign.photo || categoryImage(campaign.cover);
+export const campaignImage = campaign => campaign.photo || campaign.imageUrl || categoryImage(campaign.cover);
 
 const tenantPhotos = {
   'checkers-hyper': {url:'/public/media/checkers-directory.webp', label:'Mall directory image'},

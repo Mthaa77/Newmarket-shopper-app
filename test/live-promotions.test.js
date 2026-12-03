@@ -33,11 +33,17 @@ test('live campaigns need complete storage configuration and publish across requ
     delete process.env[name];
   }
   assert.deepEqual((await request(campaigns)).body, { mode: 'preview' });
+  process.env.VERCEL_ENV = 'production';
+  assert.equal((await request(campaigns)).statusCode, 503);
+  delete process.env.VERCEL_ENV;
   process.env.KV_REST_API_URL = 'https://redis.test';
   assert.equal((await request(campaigns)).statusCode, 503);
   process.env.PROMOTIONS_PREVIEW_FIXTURES = '1';
   process.env.VERCEL_ENV = 'preview';
   assert.deepEqual((await request(campaigns)).body, { mode: 'preview' });
+  process.env.VERCEL_ENV = 'production';
+  assert.equal((await request(campaigns)).statusCode, 503);
+  delete process.env.VERCEL_ENV;
   process.env.VERCEL_ENV = 'production';
   assert.equal((await request(campaigns)).statusCode, 503);
 
