@@ -49,7 +49,7 @@ export async function signOutAccount() {
 }
 
 export function staffLogin(id, submit) {
-  return `<form id="${id}" class="campaign-form hub-form">
+  return `<form id="${id}" method="post" class="campaign-form hub-form">
     <label>Staff account ID<input name="id" autocomplete="username" maxlength="80" required></label>
     <label>Personal access code<input type="password" name="code" autocomplete="current-password" maxlength="43" required></label>
     <button class="pill primary">${submit}</button>

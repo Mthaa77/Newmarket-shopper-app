@@ -797,9 +797,10 @@ app.addEventListener('input',event => {
 });
 app.addEventListener('submit',async event => {
   const form = event.target;
+  const formId = form.getAttribute('id');
   const studioForms = ['campaign-submit','studio-login','invite','studio-placement','studio-report','studio-sign','pass-settings','pass-staff-key','retailer-login','directory-select','directory-update','staff-issue','staff-disable'];
   const passForms = ['pass-claim','pass-status','pass-staff-login','pass-redeem'];
-  if (studioForms.includes(form.dataset.studioForm || form.id) || passForms.includes(form.id)) {
+  if (studioForms.includes(form.dataset.studioForm || formId) || passForms.includes(formId)) {
     event.preventDefault();
     const submit = form.querySelector('button');
     if (submit.disabled) return;
@@ -807,16 +808,16 @@ app.addEventListener('submit',async event => {
     const route = parseRoute();
     try {
       let message;
-      if (form.id === 'pass-claim') {
+      if (formId === 'pass-claim') {
         const pass = await promos.claimWeekendPass(route[1]);
         if (!state.bookmarks.includes(pass.campaign)) {
           state.bookmarks.push(pass.campaign);
           save('Offer saved to My Visit');
         }
         message = pass.redeemedAt ? 'This pass was already redeemed' : 'Weekend Pass reserved';
-      } else if (form.id === 'pass-status') {
+      } else if (formId === 'pass-status') {
         message = await refreshPass(route[1]);
-      } else if (passForms.includes(form.id)) {
+      } else if (passForms.includes(formId)) {
         app.querySelector('.pass-receipt')?.remove();
         message = await staffForm(form,route[1]);
       } else {
@@ -834,17 +835,17 @@ app.addEventListener('submit',async event => {
     } catch (error) {
       if (form.isConnected) {
         toast(error.message);
-        if (error.status === 401 && form.id === 'pass-redeem') render();
+        if (error.status === 401 && formId === 'pass-redeem') render();
       }
     } finally {
       submit.disabled = false;
     }
     return;
   }
-  if (!['parking-form','overview-search'].includes(form.id)) return;
+  if (!['parking-form','overview-search'].includes(formId)) return;
   event.preventDefault();
   const data = new FormData(form);
-  if (form.id === 'overview-search') {
+  if (formId === 'overview-search') {
     const query = String(data.get('query') ?? '').trim().slice(0,100);
     openPath(query ? pathFor('search',query) : pathFor('search'));
     return;

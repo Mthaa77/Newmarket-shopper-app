@@ -220,7 +220,7 @@ async function coverPhoto(file){
 }
 export async function handleForm(form,route){
  const b=Object.fromEntries(new FormData(form));
- const name=form.dataset.studioForm || form.id;
+ const name=form.dataset.studioForm || form.getAttribute('id');
  if(name==='directory-select') return {message:'Listing opened',to:studioPath('directory',b.id)};
  if(name==='directory-update'){
    const {record}=await studioRequest({...b,action:'directory'});
@@ -247,19 +247,19 @@ export async function handleForm(form,route){
    inbox=data.items;metrics=data.metrics;admin=b.key;report=week=activity;
    return 'Promotion Hub opened';
  }
- if(form.id==='pass-settings'){
+ if(name==='pass-settings'){
    await passRequest({ action:'settings', campaign:b.campaign, limit:Number(b.limit) }, admin);
    await reloadStudio();
    await refresh();
    if (staff.enabled) await loadAdmin();
    return 'Voucher limit saved';
  }
- if(form.id==='pass-staff-key'){
+ if(name==='pass-staff-key'){
    const { staffKey }=await passRequest({ action:'staff-key', store:b.store }, admin);
    issuedStaffKey={ store:b.store, key:staffKey };
    return 'New staff key issued';
  }
- if(form.id==='studio-placement'){
+ if(name==='studio-placement'){
    const {campaign,...fields}=b;
    const {placement}=await api({...fields,id:campaign,action:'placement'});
    latestPlacement=placement;
@@ -268,7 +268,7 @@ export async function handleForm(form,route){
    const message='Tracked link and QR code created';
    return route[2] && route[2]!==campaign ? {message,to:studioPath('links',campaign)} : message;
  }
- if(form.id==='studio-report'){
+ if(name==='studio-report'){
    report=await loadReport(b.end);
    chosenCampaign=b.campaign;
    if(report.ends===today())week=report;
@@ -276,11 +276,11 @@ export async function handleForm(form,route){
    if (route[2] && route[2]!==b.campaign) return {message,to:b.campaign?studioPath('reports',b.campaign):studioPath('reports')};
    return message;
  }
- if(form.id==='studio-sign'){
+ if(name==='studio-sign'){
    signPoint=wayfindingPoint(b.point)?.id||'';
    return 'Wayfinding QR code ready';
  }
- if (form.id==='invite') {
+ if (name==='invite') {
    const token=mode==='live'?(await api({action:'invite',store:b.store})).token:'preview';
    invitation={store:b.store,url:new URL(pathFor('submit-promotion',b.store,token),location.href).href};
    return 'Retailer link created';

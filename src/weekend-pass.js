@@ -127,7 +127,7 @@ export function staffView(store, scanned) {
       : staffLogin('pass-staff-login', 'Open redemption'));
   }
   if (!staff.enabled && !staffKey(store)) {
-    return title + `<form id="pass-staff-login" class="campaign-form"><label>Store staff key<input name="secret" type="password" autocomplete="off" required></label><button class="pill primary">Open redemption</button></form>`;
+    return title + `<form id="pass-staff-login" method="post" class="campaign-form"><label>Store staff key<input name="secret" type="password" autocomplete="off" required></label><button class="pill primary">Open redemption</button></form>`;
   }
   const supportsScan = Boolean(window.BarcodeDetector && navigator.mediaDevices?.getUserMedia);
   return title + `<section class="pass-panel pass-counter">
@@ -145,7 +145,7 @@ export function staffView(store, scanned) {
 
 export async function staffForm(form, store) {
   const values = Object.fromEntries(new FormData(form));
-  if (form.id === 'pass-staff-login') {
+  if (form.getAttribute('id') === 'pass-staff-login') {
     if (staff.enabled) {
       await signInStaff(values.id, values.code);
       if (staff.account?.role !== 'retailer' || staff.account.store !== store) {

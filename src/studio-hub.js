@@ -234,7 +234,7 @@ export function studioHub({ tab='overview', selected, mode, admin, previewDeploy
     return hubShell(retailerHome(staff.account),tab,environment,true);
   }
   if (mode === 'loading' || mode === 'error' || (mode === 'live' && !admin)) {
-    const body = mode === 'live' ? (staff.enabled ? staffLogin('studio-login','Sign in') : `<form id="studio-login" class="campaign-form hub-form"><label>Marketing access key<input required type="password" name="key" autocomplete="current-password"></label><button class="pill primary">Open hub</button></form>`)
+    const body = mode === 'live' ? (staff.enabled ? staffLogin('studio-login','Sign in') : `<form id="studio-login" method="post" class="campaign-form hub-form"><label>Marketing access key<input required type="password" name="key" autocomplete="current-password"></label><button class="pill primary">Open hub</button></form>`)
       : mode === 'loading' ? '<p role="status">Connecting to campaign storage…</p>'
       : '<p>Campaign storage is temporarily unavailable.</p><button type="button" class="pill" data-action="retry-studio">Try again</button>';
     return hubShell(`<div class="hub-login">${studioPageHeading('Promotion Hub','Manage tenant offers for Mall at Newmarket.')}
