@@ -409,3 +409,12 @@
   .hub-shell :is(.hub-nav-link,.hub-stat,.hub-campaign-row a,.pill) { transition: background-color 160ms ease,color 160ms ease,transform 160ms ease; }
   .hub-shell .pill:active { transform: translateY(1px); }
 }
+
+.studio-hours { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.studio-hours legend { font-weight: 700; margin-bottom: 8px; }
+.studio-admin-list { list-style: none; margin: 0; padding: 0; }
+.studio-admin-list li { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid #dbe5e9; }
+.studio-admin-list li:last-child { border-bottom: 0; }
+.studio-admin-list strong, .studio-admin-list small { display: block; overflow-wrap: anywhere; }
+.studio-admin-list time, .studio-admin-list small { color: #455b6b; font-size: .85rem; }
+.hub-form-note { font-size: .85rem; color: #455b6b; }

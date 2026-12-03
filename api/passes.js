@@ -4,6 +4,7 @@ import { findPlace } from '../src/data.js';
 import { passCode } from '../src/pass-format.js';
 import { pathFor } from '../src/ui.js';
 import { promotionStorage } from '../lib/promotion-storage.js';
+import { namedAccounts, studioActor } from '../lib/studio-access.js';
 import { requestOrigin } from '../lib/request-origin.js';
 import {
   bearer, claimPass, confirmPass, issueStaffKey, passStatus, publicPass, setPassLimit,
@@ -58,14 +59,28 @@ export default async function handler(req, res) {
       return response(res, await claimPass(storage, body, isIP(address || '') ? address : ''));
     }
     if (body.action === 'status') return response(res, await passStatus(storage, body));
+    const named = namedAccounts();
+    if (named && req.headers['sec-fetch-site'] && !['same-origin','none'].includes(req.headers['sec-fetch-site'])) {
+      return res.status(403).json({ error: 'Use the Newmarket app to submit this request.' });
+    }
+    const actor = named ? await studioActor(req, storage) : null;
     if (body.action === 'settings' || body.action === 'staff-key') {
-      if (!verifiedKey(secret, storage.adminKey)) return res.status(403).json({ error: 'Marketing key required.' });
-      if (body.action === 'settings') return response(res, await setPassLimit(storage, body));
+      if (named ? actor?.role !== 'marketing' : !verifiedKey(secret, storage.adminKey)) return res.status(403).json({ error: 'Marketing access required.' });
+      if (body.action === 'settings') return response(res, await setPassLimit(storage, body, Date.now(), actor));
+      if (named) return res.status(403).json({ error: 'Issue a named retailer account in Staff access.' });
       if (!findPlace(body.store)) return response(res, ['invalid']);
       const staffKey = await issueStaffKey(storage, body.store);
       return res.json({ staffKey });
     }
     if (!findPlace(body.store)) return response(res, ['invalid']);
+    if (named) {
+      if (actor?.role !== 'retailer' || actor.store !== body.store) {
+        return res.status(401).json({ error: 'Sign in with your retailer account for this store.' });
+      }
+      if (body.action === 'staff-login') return response(res, ['ok']);
+      if (body.action === 'redeem') return response(res, await confirmPass(storage, body, '', Date.now(), actor));
+      return response(res, ['invalid']);
+    }
     if (body.action === 'staff-login') {
       return response(res, [await staffAuthorized(storage, body.store, secret) ? 'ok' : 'unauthorized']);
     }

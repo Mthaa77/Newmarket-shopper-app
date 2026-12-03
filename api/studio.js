@@ -1,0 +1,86 @@
+import { findPlace } from '../src/data.js';
+import { readDirectoryUpdate } from '../src/directory-content.js';
+import { promotionStorage } from '../lib/promotion-storage.js';
+import {
+  accountId, accountKey, accountSecret, auditEntry, auditKey, closeSession, hashAccountSecret,
+  namedAccounts, openSession, publicAccount, studioActor,
+} from '../lib/studio-access.js';
+import { bearer, verifiedKey } from '../lib/weekend-passes.js';
+
+const saveWithAudit = `
+  local previous = redis.call('HGET', KEYS[1], ARGV[1]) or ''
+  if previous ~= ARGV[2] then return 0 end
+  redis.call('HSET', KEYS[1], ARGV[1], ARGV[3])
+  redis.call('LPUSH', KEYS[2], ARGV[4])
+  redis.call('LTRIM', KEYS[2], 0, 1999)
+  return 1
+`;
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const storage = promotionStorage();
+  if (storage.mode !== 'live' || !namedAccounts()) return res.status(404).json({ error: 'Named staff access is unavailable.' });
+  const { redis, key } = storage;
+  const accounts = accountKey(key);
+  try {
+    if (req.method === 'GET') {
+      const actor = await studioActor(req, storage);
+      if (req.query.session) return res.json({ account: actor ? publicAccount(actor) : null });
+      if (actor?.role !== 'marketing') return res.status(403).json({ error: 'Marketing access required.' });
+      const [rawAccounts, rawAudit] = await Promise.all([
+        redis('HVALS', accounts), redis('LRANGE', auditKey(key), 0, 49),
+      ]);
+      return res.json({ accounts: rawAccounts.map(raw => publicAccount(JSON.parse(raw))), audit: rawAudit.map(JSON.parse) });
+    }
+    if (req.method !== 'POST') return res.status(405).end();
+    if (req.headers['sec-fetch-site'] && !['same-origin', 'none'].includes(req.headers['sec-fetch-site'])) return res.status(403).end();
+    if (typeof req.body !== 'object' || !req.body || Array.isArray(req.body)) return res.status(400).end();
+    const body = req.body;
+    if (body.action === 'login') {
+      const account = await openSession(req, res, storage, body.id, body.code);
+      return account ? res.json({ account }) : res.status(401).json({ error: 'Check your account ID and personal access code.' });
+    }
+    if (body.action === 'logout') {
+      await closeSession(req, res, storage);
+      return res.json({ ok: true });
+    }
+    const actor = await studioActor(req, storage);
+    const bootstrap = body.action === 'bootstrap' && verifiedKey(bearer(req), process.env.PROMOTION_BOOTSTRAP_KEY);
+    if (body.action === 'bootstrap' ? !bootstrap : actor?.role !== 'marketing') return res.status(403).json({ error: 'Marketing access required.' });
+    if (body.action === 'directory') {
+      const record = readDirectoryUpdate(body);
+      if (!record) return res.status(400).json({ error: 'Check the listing and hours. Use HH:MM–HH:MM or Closed.' });
+      const directory = key + ':directory';
+      const previous = await redis('HGET', directory, body.id) || '';
+      const revision = previous ? JSON.parse(previous).revision : '';
+      if (body.revision !== revision) return res.status(409).json({ error: 'The listing changed. Refresh the page before editing again.' });
+      record.revision = accountSecret();
+      const saved = await redis('EVAL', saveWithAudit, 2, directory, auditKey(key),
+        body.id, previous, JSON.stringify(record), auditEntry(actor, 'directory.update', body.id));
+      return saved ? res.json({ record }) : res.status(409).json({ error: 'The listing changed. Refresh the page before editing again.' });
+    }
+    if (!['issue', 'disable', 'bootstrap'].includes(body.action) || !accountId(body.id)) return res.status(400).json({ error: 'Enter a valid account ID.' });
+    const previous = await redis('HGET', accounts, body.id) || '';
+    let record = previous ? JSON.parse(previous) : null;
+    let code;
+    if (body.action === 'disable') {
+      if (!record || body.id === actor?.id) return res.status(400).json({ error: 'You can only disable another existing account.' });
+      record = { ...record, active: false, codeHash: '' };
+    } else {
+      const role = bootstrap ? 'marketing' : body.role;
+      const name = typeof body.name === 'string' ? body.name.trim() : '';
+      if (!name || name.length > 80 || !['marketing', 'retailer'].includes(role) ||
+          (role === 'retailer' && !findPlace(body.store))) return res.status(400).json({ error: 'Check the name, role and retailer.' });
+      if (body.id === actor?.id) return res.status(400).json({ error: 'Ask another marketing account holder to reissue your access.' });
+      code = accountSecret();
+      record = { id: body.id, name, role, store: role === 'retailer' ? body.store : '', active: true, codeHash: hashAccountSecret(code) };
+    }
+    const target = bootstrap ? actor || { id: 'bootstrap', name: 'Setup administrator' } : actor;
+    const saved = await redis('EVAL', saveWithAudit, 2, accounts, auditKey(key), body.id, previous,
+      JSON.stringify(record), auditEntry(target, 'staff.' + body.action, body.id));
+    return saved ? res.json({ account: publicAccount(record), ...(code ? { code } : {}) })
+      : res.status(409).json({ error: 'Account changed. Refresh and retry.' });
+  } catch {
+    return res.status(503).json({ error: 'Studio service unavailable.' });
+  }
+}

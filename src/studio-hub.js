@@ -3,6 +3,7 @@ import { places, findPlace } from './data.js';
 import { campaignImage, categoryImage } from './image-assets.js';
 import { icon, link, pathFor, safe } from './ui.js';
 import { placementView, reportView, signView, studioPageHeading } from './studio-tools.js';
+import { accountView, auditView, directoryView, retailerHome, staff, staffLogin } from './studio-admin.js';
 import { passStudio } from './weekend-pass.js';
 
 const sections = [
@@ -29,15 +30,19 @@ const storeList = () => [...places].sort((a,b) => a.name.localeCompare(b.name));
 const number = value => Number(value).toLocaleString('en-ZA');
 
 function hubShell(content, current, preview, unlocked) {
-  const sidebar = unlocked ? `<nav class="hub-nav" aria-label="Promotion Hub sections">${sections.map(([route,glyph,title]) =>
+  const tabs = staff.enabled ? [
+    ...sections.filter(([route]) => route !== 'retailers'),
+    ['directory','list','Directory & hours'], ['access','info','Staff access'], ['activity','clock','Activity'],
+  ] : sections;
+  const sidebar = unlocked && staff.account?.role !== 'retailer' ? `<nav class="hub-nav" aria-label="Promotion Hub sections">${tabs.map(([route,glyph,title]) =>
     link(route === 'overview' ? studioPath() : studioPath(route),icon(glyph)+`<span>${title}</span>`,'hub-nav-link',
       current === route ? 'aria-current="page"' : '')).join('')}</nav>` : '';
   return `<div class="hub-shell${sidebar ? ' hub-with-nav' : ''}">
     <header class="hub-top"><div class="hub-top-inner">
       ${link(studioPath(),'<img src="/public/brand/wordmark-navy.png" width="147" height="37" alt="Mall at Newmarket">','hub-wordmark')}
       <div class="hub-top-actions">${preview ? `<span class="hub-environment">${preview}</span>` : ''}
-        ${link(pathFor('home'),'Shopper app '+icon('arrow'),'hub-exit')}
-        ${unlocked && preview !== 'Device preview' ? '<button type="button" class="hub-lock" data-action="lock-studio">Lock hub</button>' : ''}</div>
+        ${link(pathFor('promotions'),'Shopper offers '+icon('arrow'),'hub-exit')}
+        ${unlocked && preview !== 'Device preview' ? '<button type="button" class="hub-lock" data-action="lock-studio">Sign out</button>' : ''}</div>
     </div></header>${sidebar}
     <main class="hub-main" id="main" tabindex="-1">${content}</main>
   </div>`;
@@ -93,7 +98,7 @@ function overview({ campaigns, week, demoEnabled }) {
       ${link(studioPath('campaigns'),'View campaigns '+arrow(),'hub-text-link')}</div></div>
       ${campaigns.length ? `<ul class="hub-campaign-list">${queueRows(orderedInbox(campaigns).slice(0,5))}</ul>` : `<div class="hub-empty">
         <span class="hub-empty-icon">${icon('calendar')}</span><h3>Your campaign queue is empty</h3>
-        <p>Create your first offer or invite a retailer to submit one.</p>${link(studioPath('retailers'),'Invite a retailer','pill')}</div>`}</section>
+        <p>Create your first offer or invite a retailer to submit one.</p>${link(studioPath(staff.enabled ? 'access' : 'retailers'),staff.enabled ? 'Manage retailer access' : 'Invite a retailer','pill')}</div>`}</section>
       <section class="hub-panel"><div class="hub-panel-head"><h2>Launch checklist</h2></div>
       <ul class="hub-checklist">${checklist.map(([title,detail,href,done]) =>
         `<li>${link(href,`<span class="hub-check-mark${done ? ' is-done' : ''}" aria-label="${done ? 'Complete' : 'Incomplete'}">${done ? icon('check') : ''}</span>
@@ -112,7 +117,7 @@ function campaignsView(campaigns, selected) {
       <ul class="hub-campaign-list">${queueRows(orderedInbox(campaigns))}</ul>
       <div class="hub-empty" data-hub-no-campaigns hidden><span class="hub-empty-icon">${icon('tag')}</span>
         <h3>${campaigns.length ? 'No matching campaigns' : 'No campaigns yet'}</h3><p>${campaigns.length ? 'Try a different search or status.' : 'Create a campaign or invite a retailer to submit an offer.'}</p>
-        ${campaigns.length ? '' : link(studioPath('retailers'),'Invite a retailer','pill')}</div>
+        ${campaigns.length ? '' : link(studioPath(staff.enabled ? 'access' : 'retailers'),staff.enabled ? 'Manage retailer access' : 'Invite a retailer','pill')}</div>
     </section>`;
 }
 
@@ -136,14 +141,14 @@ function campaignView(c) {
   const pass = c.passLimit ? number(c.passLimit) + ' vouchers' : 'Standard offer';
   const actions = [
     c.status === 'submitted' ? action(c.id,'approve','Approve campaign','pill primary') : '',
-    c.status === 'submitted' ? link(studioPath('edit',c.id),'Edit submission','pill') : '',
+    c.status === 'submitted' || (approved && staff.enabled) ? link(studioPath('edit',c.id),approved ? 'Edit headline and cover' : 'Edit submission','pill') : '',
     active(c) ? link(pathFor('promotion',c.id),'View shopper offer '+icon('arrow'),'pill primary') : '',
     active(c) && !c.featured ? action(c.id,'feature','Feature on Home') : '',
     c.status !== 'withdrawn' ? action(c.id,'withdraw','Withdraw','pill hub-danger') : '',
   ].join('');
   const next = [
     approved && ['Campaign links','Create or view trackable links',studioPath('links',c.id)],
-    c.status !== 'withdrawn' && ['Weekend Pass','Set quantity or issue a staff key',studioPath('passes',c.id)],
+    c.status !== 'withdrawn' && ['Weekend Pass','Set available vouchers',studioPath('passes',c.id)],
     ['Weekly report','View campaign activity and export CSV',studioPath('reports',c.id)],
   ].filter(Boolean);
   return `${link(studioPath('campaigns'),icon('back')+' Campaigns','hub-text-link hub-back')}
@@ -164,21 +169,22 @@ function campaignView(c) {
 const option = (value,label,selected) => `<option value="${safe(value)}"${value === selected ? ' selected' : ''}>${safe(label)}</option>`;
 export function campaignComposer(campaign, store = '') {
   const draft = campaign || {};
+  const published = draft.status === 'approved';
   const fixed = Boolean(store);
   const storeOptions = fixed ? [findPlace(store)] : storeList();
   const title = fixed ? 'Submit a retailer offer' : campaign ? 'Edit campaign' : 'Create campaign';
-  const subtitle = fixed ? tenant(store) : 'Set the offer details for marketing review.';
+  const subtitle = fixed ? tenant(store) : published ? 'Update the public headline and cover. The offer terms and dates are fixed after approval.' : 'Set the offer details for marketing review.';
   return studioPageHeading(title,subtitle,fixed ? '' : link(studioPath('campaigns'),'Back to campaigns','pill'))+
     `<div class="hub-detail-grid hub-composer"><section class="hub-panel">
       <form class="campaign-form hub-form" id="campaign-submit">
-        <label>Store<select name="store" ${fixed ? 'disabled' : 'required'}>${fixed ? '' : '<option value="">Choose a store</option>'}
+        <label>Store<select name="store" ${fixed || published ? 'disabled' : 'required'}>${fixed ? '' : '<option value="">Choose a store</option>'}
           ${storeOptions.map(p=>option(p.id,p.name,fixed ? store : draft.store)).join('')}</select></label>
         <label>Offer headline<input required name="title" maxlength="100" placeholder="e.g. Weekend lunch offer" value="${safe(draft.title)}"></label>
-        <label class="hub-span">Terms and how to use the offer<textarea required name="terms" maxlength="1200" rows="4" aria-describedby="campaign-terms-help">${safe(draft.terms)}</textarea>
+        <label class="hub-span">Terms and how to use the offer<textarea required name="terms" ${published ? 'readonly' : ''} maxlength="1200" rows="4" aria-describedby="campaign-terms-help">${safe(draft.terms)}</textarea>
           <small id="campaign-terms-help">Include where to redeem and any exclusions or stock limits.</small></label>
-        <label>Starts<input type="date" required name="start" value="${draft.start || today()}"></label>
-        <label>Ends<input type="date" required name="end" min="${draft.start || today()}" value="${draft.end || ''}"></label>
-        <label>Campaign type<select name="period">${['Weekly','Monthly'].map(x=>option(x,x,draft.period)).join('')}</select></label>
+        <label>Starts<input type="date" required name="start" ${published ? 'readonly' : ''} value="${draft.start || today()}"></label>
+        <label>Ends<input type="date" required name="end" ${published ? 'readonly' : ''} min="${draft.start || today()}" value="${draft.end || ''}"></label>
+        <label>Campaign type<select name="period" ${published ? 'disabled' : ''}>${['Weekly','Monthly'].map(x=>option(x,x,draft.period)).join('')}</select></label>
         <label>Default cover<select name="cover">${covers.map(key=>option(key,(key === 'dining' || key === 'coffee' ? 'Café' : key === 'shop' || key === 'groceries' ? 'Mall exterior' : 'Mall interior')+' · '+key,draft.cover || 'shop')).join('')}</select></label>
         <label class="hub-span">Retailer cover photo <small>Optional</small><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
         ${draft.photo ? '<label class="hub-checkbox hub-span"><input name="clearPhoto" type="checkbox"> Use the default cover</label>' : ''}
@@ -224,8 +230,11 @@ export function studioHub({ tab='overview', selected, mode, admin, previewDeploy
   reportSelection, latestPlacement, signPoint, issuedStaffKey, invitation }) {
   const demoEnabled = mode === 'live' && previewDeployment;
   const environment = mode === 'preview' ? 'Device preview' : previewDeployment ? 'Shared preview' : '';
+  if (mode === 'live' && staff.account?.role === 'retailer') {
+    return hubShell(retailerHome(staff.account),tab,environment,true);
+  }
   if (mode === 'loading' || mode === 'error' || (mode === 'live' && !admin)) {
-    const body = mode === 'live' ? `<form id="studio-login" class="campaign-form hub-form"><label>Marketing access key<input required type="password" name="key" autocomplete="current-password"></label><button class="pill primary">Open hub</button></form>`
+    const body = mode === 'live' ? (staff.enabled ? staffLogin('studio-login','Sign in') : `<form id="studio-login" method="post" class="campaign-form hub-form"><label>Marketing access key<input required type="password" name="key" autocomplete="current-password"></label><button class="pill primary">Open hub</button></form>`)
       : mode === 'loading' ? '<p role="status">Connecting to campaign storage…</p>'
       : '<p>Campaign storage is temporarily unavailable.</p><button type="button" class="pill" data-action="retry-studio">Try again</button>';
     return hubShell(`<div class="hub-login">${studioPageHeading('Promotion Hub','Manage tenant offers for Mall at Newmarket.')}
@@ -237,13 +246,17 @@ export function studioHub({ tab='overview', selected, mode, admin, previewDeploy
     overview: () => overview({campaigns,week,demoEnabled}),
     campaigns: () => current ? campaignView(current) : campaignsView(campaigns,selected),
     new: () => campaignComposer(),
-    edit: () => current?.status === 'submitted' ? campaignComposer(current) : campaignsView(campaigns),
+    edit: () => current && (current.status === 'submitted' || (staff.enabled && current.status === 'approved')) ? campaignComposer(current) : campaignsView(campaigns),
     links: () => placementView(campaigns,{ report, latestPlacement, selected, shared:mode === 'live' }),
-    passes: () => studioPageHeading('Weekend Pass','Set voucher availability and give till staff access to confirm redemptions.')+
-      (mode === 'live' ? passStudio(campaigns,issuedStaffKey,selected) : '<p class="hub-panel">Weekend Passes use shared preview storage.</p>'),
+    passes: () => studioPageHeading('Weekend Pass','Set voucher availability and prepare the till team for redemptions.')+
+      (mode === 'live' ? passStudio(campaigns,issuedStaffKey,selected,staff.enabled) : '<p class="hub-panel">Weekend Passes use shared preview storage.</p>'),
     reports: () => reportView(campaigns,report,reportSelection ?? chosenCampaign),
     wayfinding: () => signView(report,signPoint,mode === 'live'),
-    retailers: () => retailerInvites(invitation),
+    ...(staff.enabled ? {
+      directory: () => directoryView(selected),
+      access: accountView,
+      activity: () => auditView(campaigns),
+    } : { retailers: () => retailerInvites(invitation) }),
   };
   const view = Object.hasOwn(views,tab) ? views[tab] : views.overview;
   return hubShell(view(),Object.hasOwn(views,path) ? path : 'overview',environment,true);

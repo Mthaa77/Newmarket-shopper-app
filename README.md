@@ -59,3 +59,47 @@ Create a campaign with the participating store, dates and terms. In Promotion Hu
 A shopper claims on the offer page and has up to 10 minutes to show the code. Johannesburg midnight at the end of the campaign caps the final hold. A staff member must explicitly confirm redemption. Retries return the same receipt, and another attempt on an already-used code is shown as already redeemed. Expired holds release capacity automatically for subsequent claims. The weekly report and CSV show claims and staff-confirmed redemptions by placement.
 
 Run `TEST_REDIS_REST_URL=<local Redis REST bridge URL> npm test` to include the live concurrency and lifecycle integration tests. The bridge accepts Redis command arrays over HTTP and returns an Upstash-compatible result object. Use a disposable Redis database for this test.
+
+## Staff accounts, directory and launch handover
+
+The current Promotion Studio supports a named-account rollout. Use a preview deployment with a separate Redis database where possible. If you reuse the project database, give the preview its own `PROMOTIONS_PREVIEW_NAMESPACE` so it cannot share campaign, account, directory, audit or voucher records with production.
+
+1. Set `PROMOTION_NAMED_ACCOUNTS=1` and a randomly generated `PROMOTION_BOOTSTRAP_KEY` in the preview scope. Configure Redis and a separate `PROMOTION_ADMIN_KEY` as described above. The admin key is still needed by the service configuration. Named mode rejects shared marketing keys, legacy retailer invite tokens and shared till keys.
+2. Deploy the upgrade branch as a Vercel Preview. Set `STUDIO_URL` to that deployment's URL, then create the first marketing account with a unique ID. Use the existing authenticated preview access mechanism if the preview is protected.
+
+   ```sh
+   read -rs -p 'Preview bootstrap key: ' STUDIO_BOOTSTRAP_KEY
+   curl --fail-with-body --silent --show-error "$STUDIO_URL/api/studio" \
+     -H "Authorization: Bearer $STUDIO_BOOTSTRAP_KEY" \
+     -H 'Content-Type: application/json' \
+     --data '{"action":"bootstrap","id":"marketing-lead","name":"Marketing Lead"}'
+   unset STUDIO_BOOTSTRAP_KEY
+   ```
+
+3. Give the returned personal access code privately to the account holder. After confirming access, remove the bootstrap key from the environment and redeploy. Use **Staff access** in the Studio to issue individual retailer and marketing accounts. Reissuing or disabling an account invalidates its existing sessions. Keep at least two named marketing accounts so either can recover access for the other. Retailer accounts can submit and redeem for their assigned store. Marketing can edit listings, manage campaigns and review activity.
+4. In **Directory & hours**, edit an existing listing by its stable ID or update centre hours. A unit change suppresses the app's route and pin for that store until a verified map update is released. The reference map artwork can still show historical labels. The activity screen displays the latest 50 changes. The service retains up to 2,000 recent audit events in Redis. Set an agreed export process if longer retention is required.
+5. Run `npm test`, `npm run build` and the Redis integration suite before promoting. On a physical iPhone and Android phone, open Promotions, change filters, save an offer, open its map and test the 2D fallback. Walk each proposed entrance-to-store route before printing signs. Have each participating retailer run a test claim, scan or enter the code, confirm at the till, and verify repeat attempts show it was already redeemed. Record which devices, entrances, units and retailers signed off.
+
+Proposed ownership for Newmarket to confirm before launch:
+
+| Owner | Responsibility |
+|---|---|
+| Newmarket marketing | Verify tenant listings, trading hours, campaign terms and approvals. Provision staff access. |
+| Tenant leads | Verify store-specific details and confirm till redemption is ready. |
+| Newmarket IT | Own or approve the Vercel and Redis accounts, production domain, access control, data retention and restore arrangements. |
+| App maintainer | Own the deployment checklist and release notes. Configure uptime checks for the public app, `/api/directory` and `/api/campaigns`, and agree where runtime alerts go. |
+
+For rollback, record the prior Ready deployment before promoting a release. In Vercel, roll back or reassign the production alias to that deployment, then check the homepage, directory and public campaign API. Redis records are independent of deployment rollbacks. Restore data separately from an approved backup after checking the effect on live campaigns and vouchers. An older deployment can use legacy staff permissions, so check its auth behaviour before reverting after named access is live.
+
+For a first production release with named accounts, set `PROMOTION_NAMED_ACCOUNTS=1`.
+If the production account has not been created through the Studio bootstrap endpoint,
+set the production-only `PROMOTION_INITIAL_STAFF` value to a JSON object with `id`,
+`name`, and `codeHash` (the hexadecimal SHA-256 digest of a privately generated
+32-byte base64url access code). The production build creates and audits the named
+marketing account in Redis if that ID is absent. Builds never overwrite or
+reactivate an existing account. Remove this provisioning variable after confirming
+the first production sign-in. Preview builds ignore it.
+
+Shopper responses contain an image URL for an uploaded cover. The JPEG is fetched
+separately from the campaign image route. Draft images remain in the authenticated
+Studio response until the campaign is approved and reaches its start date.

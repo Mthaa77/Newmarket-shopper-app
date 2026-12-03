@@ -158,14 +158,15 @@ export function searchView(query = '') {
 }
 export function placeView(place,state) {
   const saved = state.wander.includes(place.id);
-  const phones = place.phone.split(' / ');
+  const phones = place.phone.split(/\s*\/\s*/).filter(Boolean);
+  const storeHours = place.hours?.some(Boolean) ? `<dl class="store-hours">${tradingHours.map(({days}, index) => place.hours[index] ? `<div><dt>${safe(days)}</dt><dd>${safe(place.hours[index])}</dd></div>` : '').join('')}</dl>` : '';
   const photo = tenantImage(place.id);
   const visual = photo ? `<div class="detail-visual"><img class="media" src="${photo.url}" alt="${safe(photo.label)}" fetchpriority="high"><span class="image-note">${safe(photo.label)}</span></div>` : '';
   return `<article class="detail">${visual}
     <div class="detail-copy">${heading(safe(place.name),safe(placeLocation(place)),safe(place.category))}
       <p>${safe(place.description)}.</p>
       <div class="detail-actions">${link(mapHref(place),`${icon('map')} View shop location`,'pill primary')}${button('wander',`${icon(saved ? 'check' : 'pin')} ${saved ? 'Pinned to My Visit' : 'Pin to My Visit'}`,'pill',`data-id="${place.id}" aria-pressed="${saved}"`)}</div>
-      <div class="rows">${phones.map(phone => row('tel:'+phone.replace(/[^0-9+]/g,''),'phone',phone,'Published store number')).join('')}${row(pathFor('service','guest-services'),'info','Ask mall reception','Confirm store-specific hours and facilities')}</div>
+      <div class="rows">${phones.map(phone => row('tel:'+phone.replace(/[^0-9+]/g,''),'phone',phone,'Published store number')).join('')}${row(pathFor('service','guest-services'),'info','Ask mall reception','Confirm store-specific hours and facilities')}</div>${storeHours}
     </div></article>`;
 }
 export function commuteView(state) {

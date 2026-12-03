@@ -5,8 +5,10 @@ import {findPlace} from '../src/data.js';
 import {promotionStorage} from '../lib/promotion-storage.js';
 import {findPlacement} from '../lib/campaign-attribution.js';
 import {requestOrigin} from '../lib/request-origin.js';
+import {campaignImagePath, campaignJpeg} from '../lib/campaign-image.js';
 export default async function handler(req,res){
- const id=String(req.query.id||'');
+ if(req.method!=='GET')return res.status(405).end();
+ const id=typeof req.query.id==='string'?req.query.id:'';
  if(!/^[a-f0-9-]{36}$/.test(id))return res.status(404).end();
  res.setHeader('Cache-Control','no-store');
  const storage=promotionStorage();
@@ -16,12 +18,18 @@ export default async function handler(req,res){
  try{
  const c=JSON.parse(await redis('HGET',key,id));
  if(!c||c.status!=='approved'||c.start>today())return res.redirect(302,'/#/promotions');
- const title=c.title+' · '+findPlace(c.store).name, desc='Mall at Newmarket · '+c.start+' – '+c.end+' · '+c.terms;
+ const title=c.title+' · '+(findPlace(c.store)?.name||'Mall at Newmarket'), desc='Mall at Newmarket · '+c.start+' – '+c.end+' · '+c.terms;
  const origin=requestOrigin(req);
- if(req.query.image==='1'&&c.photo){res.setHeader('Content-Type','image/jpeg');return res.send(Buffer.from(c.photo.split(',')[1],'base64'));}
+ const photo=campaignJpeg(c.photo);
+ if(req.query.image==='1'){
+   if(!photo)return res.redirect(302,categoryImage(c.cover));
+   res.setHeader('Content-Type','image/jpeg');
+   res.setHeader('X-Content-Type-Options','nosniff');
+   return res.send(photo);
+ }
  const placement=await findPlacement(storage,req.query.s,id);
  const target='/#/promotion/'+id+(placement?'/'+placement.id+(placement.point?'/'+placement.point:''):'');
- const image=c.photo?origin+'/api/preview?id='+id+'&image=1':origin+categoryImage(c.cover);
+ const image=origin+(photo?campaignImagePath(id):categoryImage(c.cover));
  res.setHeader('Content-Type','text/html; charset=utf-8');return res.send(`<!doctype html><html lang="en"><head><title>${safe(title)}</title><meta property="og:title" content="${safe(title)}"><meta property="og:description" content="${safe(desc)}"><meta property="og:image" content="${safe(image)}"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><a href="${safe(target)}">View ${safe(title)}</a><script>location.replace(${JSON.stringify(target)})</script></body></html>`);
  }catch{return res.status(503).send('Promotion temporarily unavailable');}
 }
