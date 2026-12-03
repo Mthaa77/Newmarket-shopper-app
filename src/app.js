@@ -43,6 +43,7 @@ let revealObserver;
 let renderedPath;
 let pendingNavigation;
 let enteringWelcome = false;
+let refreshAfterWelcome = false;
 let awaitingWelcome = !location.hash && !hasEnteredApp();
 
 function readState() {
@@ -262,7 +263,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
   const pageContent = document.getElementById('main');
   if (renderedPath !== location.hash) {
     renderedPath = location.hash;
-    pageContent.classList.add('route-enter');
+    if (!enteringWelcome) pageContent.classList.add('route-enter');
   }
   observeReveals(pageContent);
   if (page === 'home' && !enteringWelcome) shopperTour.maybeShow();
@@ -278,6 +279,7 @@ async function enterShopperApp(welcome) {
     awaitingWelcome = false;
     rememberAppEntry();
     history.replaceState(history.state,'',pathFor('home'));
+    refreshAfterWelcome = false;
     render({scroll:0,focus:enteringWelcome ? '' : 'main'});
     entered = true;
     return true;
@@ -291,9 +293,11 @@ async function enterShopperApp(welcome) {
   enteringWelcome = true;
   app.inert = true;
   try {
-    await playWelcomeTransition(welcome, revealHome);
+    await playWelcomeTransition(revealHome);
   } finally {
     app.inert = false;
+    if (refreshAfterWelcome && entered && location.hash === pathFor('home')) render({scroll:0});
+    refreshAfterWelcome = false;
     enteringWelcome = false;
     if (entered && location.hash === pathFor('home')) {
       app.querySelector('#main')?.focus({preventScroll:true});
@@ -866,4 +870,10 @@ document.querySelector('.skip').addEventListener('click',event => {
 });
 render({scroll:0});
 
-promos.initialisePromotions().then(()=>{if(!app.querySelector('form :focus, dialog[open]'))render();});
+promos.initialisePromotions().then(() => {
+  if (enteringWelcome) {
+    refreshAfterWelcome = true;
+    return;
+  }
+  if (!app.querySelector('form :focus, dialog[open]')) render();
+});

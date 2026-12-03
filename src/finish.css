@@ -245,14 +245,14 @@ button,input,select,textarea {font-family:inherit}
   --chrome-border: #a8ddd153;
   --dock-offset: calc(12px + env(safe-area-inset-bottom));
 }
-:root[data-appearance="light"] {
+:root[data-navigation-colour="light"] {
   --chrome: #fff;
   --chrome-end: var(--brand-mist);
   --chrome-ink: var(--brand-ink);
-  --chrome-muted: var(--brand-muted);
-  --chrome-active: var(--brand-action);
+  --chrome-muted: #495e68;
+  --chrome-active: #23635f;
   --chrome-active-ink: #fff;
-  --chrome-border: var(--brand-line);
+  --chrome-border: #d6dedf;
 }
 :root[data-text-size="large"] {font-size:112.5%;}
 body {padding-bottom:calc(83px + var(--dock-offset));}
@@ -277,12 +277,12 @@ body:has(.mall-menu[open],.photo-dialog[open]) {overflow:hidden;}
   gap:8px;
 }
 .app-header .header-label {color:var(--chrome-ink);font-size:clamp(.91rem,.85rem + .25vw,1.06rem);text-shadow:var(--heading-shadow-dark);}
-[data-appearance="light"] .app-header .header-label {text-shadow:var(--heading-shadow);}
+[data-navigation-colour="light"] .app-header .header-label {text-shadow:0 1px #ffffffc2;}
 .brand {display:inline-flex;align-items:center;min-height:44px;}
 .brand img {width:clamp(112px,26vw,156px);height:auto;}
 .brand .brand-mark-light {display:none;}
-[data-appearance="light"] .brand .brand-mark-dark {display:none;}
-[data-appearance="light"] .brand .brand-mark-light {display:block;}
+[data-navigation-colour="light"] .brand .brand-mark-dark {display:none;}
+[data-navigation-colour="light"] .brand .brand-mark-light {display:block;}
 .app-header .icon-button {
   border:1px solid var(--chrome-border);
   background:color-mix(in srgb,var(--chrome-ink) 8%,transparent);
@@ -290,7 +290,7 @@ body:has(.mall-menu[open],.photo-dialog[open]) {overflow:hidden;}
 }
 .app-header [data-action="open-menu"] {background:var(--chrome-active);color:var(--chrome-active-ink);}
 .app-header :focus-visible,.floating-dock :focus-visible {outline-color:var(--brand-teal);outline-offset:1px;}
-[data-appearance="light"] :is(.app-header,.floating-dock) :focus-visible {outline-color:var(--brand-action);}
+[data-navigation-colour="light"] :is(.app-header,.floating-dock) :focus-visible {outline-color:#23635f;}
 :is(.bottom-nav,.place-open .bottom-nav).floating-dock {
   position:fixed;
   display:block;

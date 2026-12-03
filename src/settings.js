@@ -4,6 +4,8 @@ const storageKey = 'newmarket-guide.preferences.v1';
 const fields = {
   appearance: {label:'Appearance', description:'Choose a theme for the entire app or follow your device.', icon:'spark',
     options:{system:'Use device setting', light:'Light', dark:'Dark'}},
+  navigationColour: {label:'Navigation colour', description:'Choose the finish for the header and floating dock.', icon:'compass',
+    options:{midnight:'Old Navy', light:'Light'}},
   textSize: {label:'Text size', description:'Use larger type for easier reading.', icon:'list',
     options:{standard:'Standard', large:'Larger'}},
   motion: {label:'Motion', description:'Follow your device setting or reduce movement in the app.', icon:'layers',
@@ -13,12 +15,12 @@ const fields = {
   mapMode: {label:'Default map view', description:'Choose the view used when you open the map.', icon:'map',
     options:{'3d':'3D view','2d':'Original 2D plan'}},
 };
-const defaults = {appearance:'system', textSize:'standard', motion:'system', autoplay:'on', mapMode:'3d'};
+const defaults = {appearance:'light', navigationColour:'midnight', textSize:'standard', motion:'system', autoplay:'on', mapMode:'3d'};
 
 function readPreferences() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (saved?.appearance === 'midnight') saved.appearance = 'dark';
+    if (saved?.appearance === 'midnight') saved.appearance = 'light';
     return Object.fromEntries(Object.entries(defaults).map(([key,value]) =>
       [key,Object.hasOwn(fields[key].options,saved?.[key]) ? saved[key] : value]));
   } catch {
@@ -40,7 +42,7 @@ function applyAppearance() {
     ? (deviceTheme?.matches ? 'dark' : 'light')
     : preferences.appearance;
   document.documentElement.dataset.appearance = appearance;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', appearance === 'dark' ? '#0b151f' : '#f7f7f5');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', appearance === 'dark' ? '#080f1c' : '#f7f7f5');
 }
 
 deviceTheme?.addEventListener('change', () => {
@@ -48,8 +50,9 @@ deviceTheme?.addEventListener('change', () => {
 });
 
 export function applyPreferences() {
-  const { textSize, motion } = preferences;
+  const { navigationColour, textSize, motion } = preferences;
   Object.assign(document.documentElement.dataset, { textSize, motion });
+  document.documentElement.setAttribute('data-navigation-colour', navigationColour);
   applyAppearance();
 }
 export function writePreference(key, value) {

@@ -47,40 +47,29 @@ export function welcomeView() {
     </main>`;
 }
 
-export async function playWelcomeTransition(welcome, revealHome) {
+export async function playWelcomeTransition(revealHome) {
   const scene = document.createElement('div');
   scene.className = 'welcome-transition';
   scene.setAttribute('aria-hidden', 'true');
   scene.innerHTML = `
-    <img class="welcome-transition-photo" src="${photos.entrance.url}" alt="">
-    <div class="welcome-transition-grade"></div>
-    <div class="welcome-transition-light"></div>
-    <div class="welcome-transition-frame"></div>
     <div class="welcome-transition-mark">
       <img src="${wordmark}" width="588" height="147" alt="">
       <span></span>
     </div>`;
-  welcome.classList.add('welcome-entering');
   document.body.append(scene);
 
   try {
     await scene.animate(
-      [{opacity:0}, {opacity:.14, offset:.18}, {opacity:1}],
-      {duration:840, easing:'ease-out', fill:'forwards'},
+      [{ opacity: 0 }, { opacity: 1 }],
+      { duration: 280, easing: 'cubic-bezier(.32,0,.28,1)', fill: 'forwards' },
     ).finished.catch(() => {});
 
     if (!revealHome()) return;
     await scene.animate(
-      [
-        {opacity:1, clipPath:'inset(0)'},
-        {opacity:1, clipPath:'inset(0)', offset:.51, easing:'cubic-bezier(.55,.05,.25,1)'},
-        {opacity:.75, clipPath:'inset(0 0 27% 0)', offset:.78},
-        {opacity:0, clipPath:'inset(0 0 100% 0)'},
-      ],
-      {duration:1800, fill:'forwards'},
+      [{ opacity: 1 }, { opacity: 1, offset: .18 }, { opacity: 0 }],
+      { duration: 580, easing: 'ease-in-out', fill: 'forwards' },
     ).finished.catch(() => {});
   } finally {
     scene.remove();
-    welcome.classList.remove('welcome-entering');
   }
 }

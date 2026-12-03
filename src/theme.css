@@ -1,44 +1,43 @@
 :is(.provenance-identity, .hub-wordmark) .wordmark-on-dark { display: none; }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-appearance]) { --paper: #0b151f; }
-}
-
 :root[data-appearance="dark"] {
   color-scheme: dark;
-  --paper: #0b151f;
-  --surface: #132430;
-  --soft: #1c3541;
-  --ink: #edf6f5;
-  --muted: #afc5cc;
-  --line: #36515e;
-  --primary: #275563;
+  --paper: #080f1c;
+  --surface: #111f31;
+  --soft: #1b3346;
+  --ink: #f0f6fc;
+  --muted: #b4c8dc;
+  --line: #31495f;
+  --primary: #27435d;
   --brand-paper: var(--paper);
   --brand-muted: var(--muted);
   --brand-line: var(--line);
-  --brand-action: #9ddfd3;
-  --heading-ink: #f2faf8;
-  --heading-soft: #d5eeeb;
+  --brand-action: #a7e5dc;
+  --heading-ink: #f6f9fc;
+  --heading-soft: #dbeaf9;
   --heading-shadow: 0 .1em .3em #0007;
-  --chrome: #182e3b;
-  --chrome-end: #101f2b;
-  --chrome-muted: #c3d9de;
-  --chrome-active: #b7eee1;
-  --chrome-active-ink: #103238;
-  --chrome-border: #4474788c;
-  --night-raised: #192d3b;
-  --night-input: #10202b;
-  --night-accent: #a5e9da;
-  --night-accent-ink: #0e302f;
-  --night-hover: #23414e;
-  --night-gradient: linear-gradient(145deg, #1b3442, var(--surface) 74%);
+  --night-raised: #172a3e;
+  --night-input: #0d1929;
+  --night-accent: #acece0;
+  --night-accent-ink: #0d3036;
+  --night-hover: #233c52;
+  --night-gradient: linear-gradient(145deg, #1a3249, var(--surface) 74%);
   --shadow: 0 12px 32px -18px #000c;
   --shadow-raised: 0 20px 46px -21px #000e;
   --floating-shadow: 0 8px 28px #01070da0;
 }
 
+:root[data-appearance="dark"][data-navigation-colour="midnight"] {
+  --chrome: #162b40;
+  --chrome-end: #0d1a2c;
+  --chrome-muted: #c8ddee;
+  --chrome-active: #bcefe5;
+  --chrome-active-ink: #10343c;
+  --chrome-border: #4d708a9c;
+}
+
 [data-appearance="dark"] body {
-  background: radial-gradient(ellipse at 48% -12%, #1e424b 0, transparent 640px), var(--paper);
+  background: radial-gradient(ellipse at 34% -14%, #234b65 0, transparent 680px), var(--paper);
 }
 
 [data-appearance="dark"] :focus-visible { outline-color: var(--night-accent); }
@@ -48,7 +47,7 @@
 [data-appearance="dark"] :is(.provenance-identity, .hub-wordmark) .wordmark-on-light { display: none; }
 [data-appearance="dark"] :is(.provenance-identity, .hub-wordmark) .wordmark-on-dark { display: block; }
 [data-appearance="dark"] .welcome-panel {
-  background: radial-gradient(ellipse at 9% 14%, #294a55, #142731 53%, #0b1823 100%);
+  background: radial-gradient(ellipse at 9% 14%, #274961, #13263b 53%, #091727 100%);
 }
 
 [data-appearance="dark"] :is(.visit-tile, .overview-tile, .mall-gallery figure, .heritage-panel, .planner-panel, .offer-feature) {
@@ -205,3 +204,19 @@
   color: var(--night-accent);
 }
 [data-appearance="dark"] .dot[aria-current="true"]::after { background: var(--night-accent); }
+
+[data-appearance="dark"] :is(.offer-filters, .settings-panel, .hub-panel) {
+  background: linear-gradient(155deg, var(--night-raised), var(--surface) 68%);
+}
+
+[data-appearance="dark"] :is(.section-heading, .page-heading) h2 {
+  text-shadow: 0 .14em .36em #04091190;
+}
+
+[data-appearance="dark"] :is(.preview-disclosure, .settings-icon, .menu-glyph) {
+  border: 1px solid var(--line);
+}
+
+[data-appearance="dark"] :is(.pill, .chip):focus-visible {
+  outline-offset: 4px;
+}
