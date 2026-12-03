@@ -1,9 +1,8 @@
 import { tenantRecords } from './tenants.js';
+import { googleDirections, mallLocation } from './mall-location.js';
 
 export const mall = {
-  name:'Mall at Newmarket',
-  area:'Newmarket Park, Alberton',
-  address:'Corner of Heidelberg Road and Ring Road East, Newmarket Park, Alberton',
+  ...mallLocation,
   phone:'011 907 1000',
   tel:'+27119071000',
   email:'reception@mallatnewmarket.co.za',
@@ -11,7 +10,7 @@ export const mall = {
   directory:'https://www.mallatnewmarket.co.za/newmarket-mall-store-directory',
   property:'https://moolmangroup.co.za/portfolio/mall-at-newmarket/',
   map:'https://www.mallatnewmarket.co.za/images/Building%20Layout%20-%20MALL%20AT%20NEWMARKET.pdf',
-  directions:'https://www.google.com/maps/search/?api=1&query=Mall+at+Newmarket+Alberton',
+  directions:googleDirections(),
 };
 
 export const groups = {

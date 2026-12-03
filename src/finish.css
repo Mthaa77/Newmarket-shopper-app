@@ -445,24 +445,7 @@ body:has(.mall-menu[open],.photo-dialog[open]) {overflow:hidden;}
 
 
 /* Wayfinding */
-.wayfinding-intro {
-  display:flex;
-  justify-content:space-between;
-  align-items:end;
-  gap:1rem;
-  flex-wrap:wrap;
-  padding:clamp(16px,3vw,34px);
-  margin-bottom:clamp(14px,2vw,24px);
-  border:1px solid #cce2de;
-  border-radius:26px;
-  background:linear-gradient(135deg,#fff 5%,#edf9f6 63%,#e4f1fb);
-  box-shadow:var(--shadow);
-}
-.wayfinding-intro .page-heading {margin:0;}
-.wayfinding-intro .page-heading h1 {font-size:clamp(2rem,5vw,4.2rem);margin:0;}
-.wayfinding-intro .page-heading p {margin:.65rem 0 0;}
-.wayfinding-links {display:flex;flex-wrap:wrap;gap:8px;}
-.wayfinding-links svg,.map-toolbar-actions svg {width:17px;}
+.map-toolbar-actions svg {width:17px;}
 .page-navigate .map-layout {gap:clamp(12px,2vw,24px);}
 .page-navigate .map-sheet {
   padding:clamp(14px,2vw,23px);
@@ -521,7 +504,6 @@ body:has(.mall-menu[open],.photo-dialog[open]) {overflow:hidden;}
 }
 @media(max-width:460px) {
   .map-model {height:clamp(455px,72dvh,590px);border-radius:15px;}
-  .wayfinding-links .pill {min-height:41px;font-size:.83rem;}
 }
 @media(prefers-reduced-motion:no-preference) {
   .map-model iframe {transition:opacity 260ms var(--ease-out);}

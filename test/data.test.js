@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { experiences, findMatches, findPlace, groups, mall, offers, placeLocation, places, todayHours } from '../src/data.js';
 import { initialMap, listedMarkers, mapResults, mapView } from '../src/map.js';
+import { mapArrivalView } from '../src/map-arrival.js';
+import { googleDirections, googleMapEmbed } from '../src/mall-location.js';
 import { directoryView, eventView, exploreView, searchResults, transportView } from '../src/views.js';
 import { pathFor, safe } from '../src/ui.js';
 
@@ -74,4 +76,22 @@ test('map trace stays on the supplied artwork and omits the historical unit 59 t
   assert(points.every(([x,y]) => x >= 0 && x <= artwork.width && y >= 0 && y <= artwork.height));
   assert(Object.keys(shopPins).length > 30);
   assert.equal(shopPins['mr-price-home'],undefined);
+});
+
+test('arrival directions reach the same mall for each travel mode', () => {
+  const embed = new URL(googleMapEmbed);
+  assert.equal(embed.hostname,'www.google.com');
+  assert.equal(embed.searchParams.get('output'),'embed');
+  for (const mode of ['driving','walking','transit']) {
+    const route = new URL(googleDirections(mode));
+    assert.equal(route.pathname,'/maps/dir/');
+    assert.equal(route.searchParams.get('api'),'1');
+    assert.equal(route.searchParams.get('destination'),embed.searchParams.get('q'));
+    assert.equal(route.searchParams.get('travelmode'),mode);
+    assert.equal(route.searchParams.get('origin'),null);
+  }
+  assert.equal(new URL(googleDirections('unsupported')).searchParams.get('travelmode'),'driving');
+  assert.match(mapArrivalView('walking'),/<iframe[^>]*title="Google Maps location of Mall at Newmarket in Alberton"/);
+  assert.match(mapArrivalView('walking'),/value="walking" checked/);
+  assert.doesNotMatch(mapView(initialMap()),/map-google-frame/);
 });

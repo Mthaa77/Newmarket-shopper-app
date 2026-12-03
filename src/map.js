@@ -1,10 +1,11 @@
 import { amenities, findMatches, findPlace, mall, placeLocation, places } from './data.js';
-import { button, empty, heading, icon, iconButton, link, pathFor, placeHref, safe, searchInput } from './ui.js';
+import { button, empty, icon, iconButton, link, pathFor, placeHref, safe, searchInput } from './ui.js';
 import { mallImage } from './media.js';
 import { modelPath, updateMapModel } from './map-model.js';
 import { entrancePins, featuredPins, planPoint, shopPins } from './map-layout.js';
 import { drawMapCamera, focusMapPoint, resetMapCamera } from './map-camera.js';
 import { wayfindingPoint } from './wayfinding-points.js';
+import { mapOverview } from './map-arrival.js';
 
 export function initialMap(mode,id,view = '3d',target = '') {
   const amenity = mode === 'amenity' && amenities.some(item => item.id === id) ? id : '';
@@ -62,9 +63,9 @@ export function mapResults(state) {
       ${button('reset-map-filter','Search another store','text-link')}</div>`;
   }
   const items = listedMarkers(state);
-  const shown = items.slice(0, state.query.trim() ? items.length : 8);
+  const shown = state.query.trim() ? items : items.filter(place => featuredPins.has(place.id)).slice(0,5);
   if (!shown.length) return empty('No matching shops','Try another name or shop number.');
-  return `${state.query ? `<p class="result-count">${items.length} matching ${items.length === 1 ? 'listing' : 'listings'}</p>` : '<p class="result-count">Browse shop numbers</p>'}
+  return `${state.query ? `<p class="result-count">${items.length} matching ${items.length === 1 ? 'listing' : 'listings'}</p>` : '<p class="result-count">Popular stores</p>'}
     <div class="map-list">${shown.map(item => button('marker',`<span class="row-icon">${icon('pin')}</span><span>${safe(item.name)}<small>${safe(placeLocation(item))}</small></span>${icon('right')}`,'locator-row',`data-id="${item.id}"`)).join('')}</div>`;
 }
 function onMapDetail(state) {
@@ -81,11 +82,15 @@ function filterButtons() {
   return `<div class="map-layers" role="group" aria-label="Map markers">${[['shops','Shops'],['access','Entrances'],['none','Hide markers']].map(([key,label]) => button('map-layer',label,'map-layer',`data-layer-choice="${key}"`)).join('')}</div>`;
 }
 export function mapView(state) {
-  return `<div class="wayfinding-intro">
-    <div>${heading('Find your way around','Explore the 3D model, find a store by name or shop number, or look up an entrance.')}</div>
-    <div class="wayfinding-links">${button('map-find',icon('search') + ' Find a store','pill primary')}${link(pathFor('commute'),icon('car') + ' Plan your arrival','pill')}</div>
-  </div>
-  <div class="map-layout"><section class="map-column" aria-label="Interactive mall layout">
+  return mapOverview() + `<div class="map-layout">
+    <section class="map-sheet" aria-label="Store locator"><h2>Find a shop or facility</h2>
+      ${searchInput('map-search','Search by store or shop number',state.query)}
+      <details class="entrance-picker"><summary>Find an entrance</summary><div class="entrance-options">${entrancePins.map(pin => button('map-entrance-pin',`<b>${pin.label}</b> ${pin.name}`,'entrance-option',`data-id="${pin.id}"`)).join('')}</div></details>
+      <div class="amenity-grid">${amenities.map(item => button('amenity',`${icon(item.icon)}<span>${item.name}</span>`,'amenity',`data-id="${item.id}" aria-pressed="${item.id === state.amenity}"`)).join('')}</div>
+      <div id="map-results" aria-live="polite">${mapResults(state)}</div>
+    </section>
+    <section class="map-column" aria-label="Interactive mall layout">
+      <header class="map-interior-heading"><h2>Mall layout</h2><p>Explore the 3D model or switch to the published 2D plan.</p></header>
     <div class="map-viewer">
       <div class="map-toolbar">
         ${modeButtons()}<div class="map-toolbar-actions">
@@ -113,12 +118,7 @@ export function mapView(state) {
     </div>
     <dialog class="map-dialog" id="map-dialog" aria-label="Expanded mall map"></dialog>
   </section>
-  <section class="map-sheet" aria-label="Store locator"><h2>Find a shop or facility</h2>
-    ${searchInput('map-search','Search by store or shop number',state.query)}
-    <details class="entrance-picker"><summary>Find an entrance</summary><div class="entrance-options">${entrancePins.map(pin => button('map-entrance-pin',`<b>${pin.label}</b> ${pin.name}`,'entrance-option',`data-id="${pin.id}"`)).join('')}</div></details>
-    <div class="amenity-grid">${amenities.map(item => button('amenity',`${icon(item.icon)}<span>${item.name}</span>`,'amenity',`data-id="${item.id}" aria-pressed="${item.id === state.amenity}"`)).join('')}</div>
-    <div id="map-results" aria-live="polite">${mapResults(state)}</div>
-  </section></div>`;
+</div>`;
 }
 export function updateMap(state, {results = true} = {}) {
   if (results) {

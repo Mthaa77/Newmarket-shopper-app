@@ -1,0 +1,155 @@
+.page-navigate {
+  --wayfinding-ink: #173348;
+  --wayfinding-muted: #4d6471;
+  --wayfinding-border: #d2e3e7;
+}
+
+.map-hero {
+  display: grid;
+  align-items: center;
+  min-height: 230px;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: clamp(22px,4.4vw,58px);
+  margin-bottom: 15px;
+  border-radius: clamp(18px,2.6vw,30px);
+  color: #eff5fa;
+  background: #142e42;
+  border: 1px solid #203d52;
+  box-shadow: 0 22px 36px -26px #19394e;
+}
+
+.map-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg,#142e42 5%,#142e42fb 28%,#142e429e 58%,#142e420d 100%),
+    url('/public/media/newmarket-entrance.webp') 63% 59% / cover no-repeat;
+}
+
+.map-hero-arrival { min-height: 182px; }
+.map-hero h1 {
+  color: #fff;
+  margin: 0;
+  font-size: clamp(2.55rem,6.3vw,4.9rem);
+  line-height: 1.04;
+  letter-spacing: -.045em;
+  text-shadow: 0 3px 20px #101d2f7d;
+}
+.map-hero p { margin: .62rem 0 0; max-width: 39ch; color: #e5f1f6; }
+.map-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 17px; }
+.map-hero .pill { gap: 7px; min-height: 44px; font-size: .88rem; }
+.map-hero .map-primary { color: #16344a; background: #ace4e8; border-color: #ace4e8; }
+.map-hero .map-primary:hover { background: #c8f0f1; }
+.map-hero .map-secondary { color: #fff; background: #203d53d4; border-color: #a7bfcc; }
+.map-hero .map-secondary:hover { background: #31576d; }
+
+.map-destinations {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 5px;
+  width: min(100%,450px);
+  padding: 5px;
+  margin-bottom: clamp(15px,2vw,24px);
+  background: #eaf2f5;
+  border: 1px solid var(--wayfinding-border);
+  border-radius: 15px;
+}
+.map-destination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 43px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  color: #2b4c62;
+  font-weight: 700;
+  font-size: clamp(.78rem,1.1vw,.94rem);
+  line-height: 1.25;
+}
+.map-destination:is(:hover,[aria-current=page]) { background: #d9ecef; }
+.map-destination[aria-current=page] { background: #fff; box-shadow: 0 3px 8px #153e5322; color: #143d54; }
+.map-destination svg,.map-hero-actions svg,.map-arrival-grid svg { width: 17px; height: 17px; flex: none; }
+
+.page-navigate .map-sheet,
+.map-google,
+.map-arrival-details {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--wayfinding-border);
+  border-radius: clamp(16px,2vw,24px);
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.map-interior-heading { margin: 2px 0 10px; }
+.map-interior-heading h2,.map-google h2,.map-arrival-details h2 {
+  margin: 0;
+  line-height: 1.2;
+  font-size: clamp(1.48rem,2.4vw,2rem);
+  color: var(--wayfinding-ink);
+}
+.map-interior-heading p,.map-google-heading p,.map-arrival-note { margin: 4px 0 0; color: var(--wayfinding-muted); font-size: .88rem; }
+.map-arrival-grid {
+  display: grid;
+  grid-template-columns: minmax(255px,1fr) minmax(0,1.75fr);
+  align-items: start;
+  gap: clamp(12px,2vw,24px);
+}
+.map-arrival-details { padding: clamp(16px,2.35vw,28px); }
+.map-address { display: flex; gap: 9px; align-items: start; margin: 12px 0 18px; color: var(--wayfinding-muted); }
+.map-address svg { margin-top: 4px; color: #2b687c; }
+.map-transport { margin: 0 0 16px; padding: 0; min-width: 0; border: 0; }
+.map-transport legend { margin-bottom: 6px; color: var(--wayfinding-ink); font-size: .86rem; font-weight: 700; }
+.map-transport > div { display: flex; gap: 4px; flex-wrap: wrap; }
+.map-transport label {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px solid #bcd1da;
+  color: #24475a;
+  font-size: .82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.map-transport label:has(:checked) { background: #e1f3f6; border-color: #8cbdca; }
+.map-transport input { margin: 0; accent-color: #24596d; }
+.map-arrival-details > .pill { width: 100%; justify-content: center; gap: 8px; min-height: 46px; }
+.map-arrival-note { margin-top: 9px; }
+.map-arrival-quick { display: grid; gap: 3px; margin-top: 16px; border-top: 1px solid var(--wayfinding-border); padding-top: 9px; }
+.map-quick { display: flex; align-items: center; gap: 9px; padding: .53rem .4rem; min-height: 42px; border-radius: 8px; color: #25516a; font-weight: 700; font-size: .88rem; }
+.map-quick:hover { background: #eaf4f6; }
+
+.map-google { overflow: hidden; padding: clamp(10px,1.4vw,18px); }
+.map-google-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px; padding: 4px 4px 13px; }
+.map-google-heading .pill { gap: 7px; font-size: .82rem; min-height: 42px; }
+.map-google-frame {
+  width: 100%;
+  height: clamp(315px,40vw,510px);
+  display: block;
+  background: #e8eef0;
+  border: 1px solid var(--wayfinding-border);
+  border-radius: 15px;
+}
+
+@media (min-width:960px) {
+  .page-navigate .map-sheet { grid-area: 1 / 2; }
+  .page-navigate .map-column { grid-area: 1 / 1; }
+}
+@media (max-width:810px) {
+  .map-arrival-grid { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width:500px) {
+  .map-hero { min-height: 200px; }
+  .map-hero-arrival { min-height: 151px; }
+  .map-hero::before {
+    background-image: linear-gradient(95deg,#142e42ff 3%,#142e42d9 63%,#142e4280 100%),url('/public/media/newmarket-entrance.webp');
+  }
+  .map-google-heading .pill { padding: 7px 10px; }
+}

@@ -5,6 +5,8 @@ import * as promos from './promotions.js';
 import { applyCampaignFilter, updateCampaignPreview } from './studio-hub.js';
 import { findPlace, groups, mall, parking } from './data.js';
 import { initialMap, mapView, updateMap } from './map.js';
+import { mapArrivalView } from './map-arrival.js';
+import { googleDirections } from './mall-location.js';
 import { connectMapCamera, focusMapPoint, operateMapCamera, resetMapCamera } from './map-camera.js';
 import { connectMapModel } from './map-model.js';
 import { entrancePins, shopPins } from './map-layout.js';
@@ -150,6 +152,10 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
     case 'directory': content = views.directoryView(id,option); break;
     case 'place': content = place && views.placeView(place,state)+promos.shelf(place.id); break;
     case 'navigate':
+      if (id === 'arrival') {
+        content = mapArrivalView(current.mapTravel);
+        break;
+      }
       activeMap = current.map ?? initialMap(id,option,preferences.mapMode,context);
       current.map = activeMap;
       if (id === 'from' && context === 'sign' && !current.counted) current.counted = promos.trackMapEntry(option);
@@ -211,7 +217,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
   document.body.classList.toggle('place-open',Boolean(place));
   animateDock(app,previousDock);
   connectMenu(app.querySelector('#mall-menu'));
-  if (page === 'navigate') {
+  if (page === 'navigate' && id !== 'arrival') {
     connectMapCamera(activeMap);
     updateMap(activeMap,{results:false});
     closeMapModel = connectMapModel(activeMap,(entrance,place) => {
@@ -724,7 +730,7 @@ app.addEventListener('click',async event => {
   else if (action === 'favourite') toggleSaved('favourites',id);
   else if (action === 'wander') toggleSaved('wander',id);
   else if (action === 'share') sharePlace(id);
-  else if (action === 'map-find') app.querySelector('#map-search').focus();
+  else if (action === 'map-find') app.querySelector('#map-search')?.focus();
   else if (action === 'map-model-jump') app.querySelector('#map-model').scrollIntoView({behavior:reduceMotion()?'instant':'smooth',block:'start'});
   else if (mapActions.includes(action) && parseRoute()[0] === 'navigate') mapAction(action,el);
   else if (action === 'clear-parking') {
@@ -749,6 +755,11 @@ function resetCarouselOverrides() {
 }
 app.addEventListener('change', event => {
   const select = event.target;
+  if (select.name === 'map-travel') {
+    current.mapTravel = select.value;
+    document.getElementById('map-direction-link').href = googleDirections(select.value);
+    return;
+  }
   if (select.id === 'hub-campaign-status') {
     applyCampaignFilter(app);
     return;
