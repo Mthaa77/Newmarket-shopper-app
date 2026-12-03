@@ -1,0 +1,207 @@
+:is(.provenance-identity, .hub-wordmark) .wordmark-on-dark { display: none; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance]) { --paper: #0b151f; }
+}
+
+:root[data-appearance="dark"] {
+  color-scheme: dark;
+  --paper: #0b151f;
+  --surface: #132430;
+  --soft: #1c3541;
+  --ink: #edf6f5;
+  --muted: #afc5cc;
+  --line: #36515e;
+  --primary: #275563;
+  --brand-paper: var(--paper);
+  --brand-muted: var(--muted);
+  --brand-line: var(--line);
+  --brand-action: #9ddfd3;
+  --heading-ink: #f2faf8;
+  --heading-soft: #d5eeeb;
+  --heading-shadow: 0 .1em .3em #0007;
+  --chrome: #182e3b;
+  --chrome-end: #101f2b;
+  --chrome-muted: #c3d9de;
+  --chrome-active: #b7eee1;
+  --chrome-active-ink: #103238;
+  --chrome-border: #4474788c;
+  --night-raised: #192d3b;
+  --night-input: #10202b;
+  --night-accent: #a5e9da;
+  --night-accent-ink: #0e302f;
+  --night-hover: #23414e;
+  --night-gradient: linear-gradient(145deg, #1b3442, var(--surface) 74%);
+  --shadow: 0 12px 32px -18px #000c;
+  --shadow-raised: 0 20px 46px -21px #000e;
+  --floating-shadow: 0 8px 28px #01070da0;
+}
+
+[data-appearance="dark"] body {
+  background: radial-gradient(ellipse at 48% -12%, #1e424b 0, transparent 640px), var(--paper);
+}
+
+[data-appearance="dark"] :focus-visible { outline-color: var(--night-accent); }
+[data-appearance="dark"] a:where(.text-link) { text-decoration-color: #7baaa6; }
+[data-appearance="dark"] .trust-content .text-link { color: var(--night-accent); }
+
+[data-appearance="dark"] :is(.provenance-identity, .hub-wordmark) .wordmark-on-light { display: none; }
+[data-appearance="dark"] :is(.provenance-identity, .hub-wordmark) .wordmark-on-dark { display: block; }
+[data-appearance="dark"] .welcome-panel {
+  background: radial-gradient(ellipse at 9% 14%, #294a55, #142731 53%, #0b1823 100%);
+}
+
+[data-appearance="dark"] :is(.visit-tile, .overview-tile, .mall-gallery figure, .heritage-panel, .planner-panel, .offer-feature) {
+  background: var(--night-gradient);
+  border-color: var(--line);
+}
+
+[data-appearance="dark"] :is(
+  .plan-stop, .explore-category, .menu-group, .settings-panel, .campaign-form,
+  .studio-panel, .page-studio .studio-row, .offer-filters, .offer-empty, .pass-panel
+) {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+[data-appearance="dark"] :is(.mall-menu, .share-dialog, .photo-dialog, .detail-dock) {
+  background: var(--night-raised);
+  color: var(--ink);
+}
+
+[data-appearance="dark"] :is(
+  .heritage-panel dl div, .explore-offers, .page-explore .explore-tabs, .plan-stop-icon,
+  .visit-icon, .shortcut-icon, .planner-icon, .settings-icon, .menu-glyph, .directions
+) {
+  background: var(--soft);
+  color: var(--night-accent);
+}
+
+[data-appearance="dark"] :is(.plan-stop, .explore-category, .menu-link, .icon-button):hover {
+  background: var(--night-hover);
+  border-color: var(--line);
+}
+
+[data-appearance="dark"] :is(.visit-tile, .overview-tile) > svg { color: var(--night-accent); }
+[data-appearance="dark"] .accordions details > div { background: var(--night-raised); }
+
+[data-appearance="dark"] :is(
+  .settings-row select, .campaign-form input:not([type="checkbox"]), .campaign-form textarea,
+  .campaign-form select, .studio-share-kit input, .form-card input, .form-card select, .share-dialog input
+) {
+  background: var(--night-input);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+[data-appearance="dark"] .overview-search {
+  background: var(--night-input);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+[data-appearance="dark"] :is(
+  .pill.primary, .offer-filters [aria-current], .page-explore .explore-tabs a.selected, .chip.active,
+  .chip[aria-pressed="true"], .map-toggle[aria-pressed="true"], .map-layer[aria-pressed="true"]
+) {
+  background: var(--night-accent);
+  border-color: var(--night-accent);
+  color: var(--night-accent-ink);
+}
+
+[data-appearance="dark"] :is(.pill.primary:hover, .pill.primary:focus-visible) { background: #c3f3e9; }
+[data-appearance="dark"] .pill.outline-light:hover { background: var(--soft); }
+[data-appearance="dark"] .location-panel { background: linear-gradient(127deg, #15303c, #204852); }
+[data-appearance="dark"] .toast { background: #1a3947; border: 1px solid var(--line); }
+[data-appearance="dark"] .pass-code { color: var(--night-accent); }
+[data-appearance="dark"] .pass-receipt { background: #1a3b32; color: #bcebd6; }
+[data-appearance="dark"] .pass-receipt-used { background: #453421; color: #f5dab8; }
+[data-appearance="dark"] .pass-voucher img { background: white; border-radius: 8px; }
+
+[data-appearance="dark"] .page-navigate {
+  --wayfinding-ink: var(--heading-ink);
+  --wayfinding-muted: var(--muted);
+  --wayfinding-border: var(--line);
+}
+
+[data-appearance="dark"] :is(.page-navigate .map-sheet, .page-navigate .map-viewer, .map-google, .map-arrival-details) {
+  background: var(--night-gradient);
+  border-color: var(--line);
+}
+
+[data-appearance="dark"] :is(
+  .map-model, .map-model-message, .map-dialog, .map-destinations, .map-modes, .map-layer,
+  .locator-selected, .entrance-picker, .amenity, .map-camera-controls .icon-button, .map-active-pin
+) {
+  background: var(--night-raised);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+[data-appearance="dark"] :is(.map-toggle, .map-destination, .map-transport label, .map-quick) {
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+[data-appearance="dark"] :is(
+  .map-destination:hover, .map-destination[aria-current="page"], .map-transport label:has(:checked),
+  .map-quick:hover, .amenity[aria-pressed="true"], .page-navigate .locator-row:hover, .entrance-option:hover,
+  .map-hud-link:hover
+) {
+  background: var(--night-hover);
+  color: var(--night-accent);
+}
+
+[data-appearance="dark"] .map-address svg { color: var(--night-accent); }
+[data-appearance="dark"] .map-transport input { accent-color: var(--night-accent); }
+[data-appearance="dark"] .map-camera-controls .icon-button:not(:disabled):hover { color: var(--night-accent-ink); }
+[data-appearance="dark"] .map-active-pin > span { background: var(--soft); }
+
+[data-appearance="dark"] .hub-shell {
+  --hub-bg: var(--paper);
+  --hub-navy: var(--heading-ink);
+  --hub-text: var(--ink);
+  --hub-muted: var(--muted);
+  --hub-border: var(--line);
+}
+
+[data-appearance="dark"] :is(.hub-top, .hub-nav, .hub-panel, .hub-shell .studio-panel, .hub-stats, .hub-shell .hub-qr) {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+[data-appearance="dark"] :is(
+  .hub-exit, .hub-lock, .hub-text-link, .hub-row-arrow, .studio-admin-list time,
+  .studio-admin-list small, .hub-form-note, .hub-checklist :is(a,button) > svg:last-child
+) { color: var(--night-accent); }
+
+[data-appearance="dark"] :is(.hub-nav-link, .hub-check-mark, .hub-status) {
+  color: var(--muted);
+  border-color: var(--line);
+}
+
+[data-appearance="dark"] :is(
+  .hub-nav-link:is(:hover,[aria-current="page"]), .hub-stat:hover, .hub-empty, .hub-checklist :is(a,button):hover,
+  .hub-check-mark, .hub-campaign-row a:hover, .hub-status, .hub-shell .studio-report thead, .hub-list-action[aria-pressed="true"]
+) { background: var(--soft); }
+
+[data-appearance="dark"] .hub-shell .pill:not(.primary):not(.hub-outline) { border-color: var(--line); }
+[data-appearance="dark"] .hub-shell .pill.primary:not(.hub-hero .pill) {
+  background: var(--night-accent);
+  border-color: var(--night-accent);
+  color: var(--night-accent-ink);
+}
+
+[data-appearance="dark"] :is(.hub-status[data-status="live"], .hub-check-mark.is-done) { background: #1a3b32; color: #bcebd6; }
+[data-appearance="dark"] .hub-status[data-status="submitted"] { background: #453421; color: #f5dab8; }
+[data-appearance="dark"] .hub-status[data-status="scheduled"] { background: #243e57; color: #d3e8ff; }
+[data-appearance="dark"] .hub-shell .hub-danger { color: #ffb2a9; }
+[data-appearance="dark"] .hub-shell .hub-featured { color: #bcebd6; }
+[data-appearance="dark"] .studio-admin-list li { border-color: var(--line); }
+[data-appearance="dark"] .hub-report-metrics span { background: var(--soft); }
+
+[data-appearance="dark"] .spotlight-play {
+  background: var(--soft);
+  color: var(--night-accent);
+}
+[data-appearance="dark"] .dot[aria-current="true"]::after { background: var(--night-accent); }

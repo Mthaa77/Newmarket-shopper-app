@@ -231,3 +231,75 @@ body:has(.welcome) { padding-bottom: 0; background: var(--brand-deep); }
     to { opacity: 1; transform: none; }
   }
 }
+
+.welcome-panel-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .7rem;
+}
+
+.welcome-theme {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: .6rem .2rem;
+  gap: .25rem;
+  border: 1px solid #d5e9e43d;
+  border-radius: 999px;
+  background: #11263066;
+  color: #e2f3ef;
+}
+
+.welcome-theme > svg { width: .85rem; height: .85rem; color: #d5c296; }
+.welcome-theme select {
+  min-height: 40px;
+  padding: .2rem .4rem .2rem .1rem;
+  border: 0;
+  border-radius: inherit;
+  color: inherit;
+  background: transparent;
+  color-scheme: dark;
+  font-size: .75rem;
+}
+.welcome-theme select:focus-visible { outline-color: #bcf0df; }
+
+.welcome-visual { isolation: isolate; }
+.welcome-visual::after {
+  z-index: 1;
+  background: linear-gradient(100deg, #0d2530c7, #122d3494 48%, #142d3870),
+    linear-gradient(0deg, #10252ae3 2%, transparent 58%);
+}
+
+.welcome-artwork {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  margin: auto;
+  width: min(96%, 860px);
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 0 20px #070e14a0);
+}
+
+@media (max-width: 720px) {
+  .welcome-artwork { width: 100%; transform: scale(1.03); }
+  .welcome-visual::after { background: linear-gradient(0deg, #10252ade 0%, #13242d69 52%, #1e33388c); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .welcome-arch-depth {
+    animation: welcome-arch-reveal 1.65s ease-out both;
+  }
+
+  :root:not([data-motion="reduced"]) :is(.welcome-arch-highlight, .welcome-route-trace) {
+    stroke-dasharray: 1;
+    animation: welcome-stroke-reveal 2.3s .24s ease-in-out both;
+  }
+
+  :root:not([data-motion="reduced"]) .welcome-route-trace { animation-delay: 1.05s; }
+  :root:not([data-motion="reduced"]) .welcome-route-destination { animation: welcome-arch-reveal .65s 2.7s ease-out both; }
+
+  @keyframes welcome-arch-reveal { from { opacity: .06; } to { opacity: 1; } }
+  @keyframes welcome-stroke-reveal { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+}

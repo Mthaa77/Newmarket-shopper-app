@@ -39,7 +39,7 @@ function hubShell(content, current, preview, unlocked) {
       current === route ? 'aria-current="page"' : '')).join('')}</nav>` : '';
   return `<div class="hub-shell${sidebar ? ' hub-with-nav' : ''}">
     <header class="hub-top"><div class="hub-top-inner">
-      ${link(studioPath(),'<img src="/public/brand/wordmark-navy.png" width="147" height="37" alt="Mall at Newmarket">','hub-wordmark')}
+      ${link(studioPath(),'<img class="wordmark-on-light" src="/public/brand/wordmark-navy.png" width="147" height="37" alt="Mall at Newmarket"><img class="wordmark-on-dark" src="/public/brand/wordmark-white.png" width="147" height="37" alt="Mall at Newmarket">','hub-wordmark')}
       <div class="hub-top-actions">${preview ? `<span class="hub-environment">${preview}</span>` : ''}
         ${link(pathFor('promotions'),'Shopper offers '+icon('arrow'),'hub-exit')}
         ${unlocked && preview !== 'Device preview' ? '<button type="button" class="hub-lock" data-action="lock-studio">Sign out</button>' : ''}</div>

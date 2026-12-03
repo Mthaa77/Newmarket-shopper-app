@@ -90,7 +90,8 @@ export function trustView(page) {
 export function trustFooter() {
   return `<footer class="provenance">
     <div class="provenance-identity">
-      <img src="public/brand/wordmark-navy.png" width="588" height="147" loading="lazy" alt="Mall at Newmarket">
+      <img class="wordmark-on-light" src="public/brand/wordmark-navy.png" width="588" height="147" loading="lazy" alt="Mall at Newmarket">
+      <img class="wordmark-on-dark" src="public/brand/wordmark-white.png" width="588" height="147" loading="lazy" alt="Mall at Newmarket">
       <span>Independent preview by Carter Digitals and Sihle Makama</span>
     </div>
     <nav aria-label="Privacy and visitor support">

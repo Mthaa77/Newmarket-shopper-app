@@ -33,6 +33,8 @@
   body.night #card, body.night #hint, body.night #results, body.night #drawer{
     background:rgba(15,23,39,.86); color:#e4efed;
   }
+  body.night .brand-block{background:rgba(15,23,39,.86);--title-color:var(--heading-on-dark);--title-shadow:var(--heading-shadow-dark)}
+  body.night .brand-block img{content:url('../brand/wordmark-white.png')}
   body.night #search::placeholder{color:#b5cbc9}
   body.night .seg button{color:#9fb0c8}
   body.night .seg button.active{background:var(--brand-action); color:#fff}
@@ -1738,6 +1740,14 @@ function toast(msg){
 }
 
 /* ---------- toolbar ---------- */
+const mapTheme = matchMedia('(prefers-color-scheme: dark)');
+function followMapTheme() {
+  if (state.night === mapTheme.matches) return;
+  collectNightTints();
+  setNight(mapTheme.matches);
+}
+BOOT_HOOKS.push(followMapTheme);
+mapTheme.addEventListener('change', followMapTheme);
 tbNight.onclick=()=>{ collectNightTints(); setNight(!state.night); };
 tbTraffic.onclick=()=>{
   state.traffic=!state.traffic; carGroup.visible=state.traffic;

@@ -2,8 +2,8 @@ import { button, heading, icon, link, pathFor } from './ui.js';
 
 const storageKey = 'newmarket-guide.preferences.v1';
 const fields = {
-  appearance: {label:'Navigation colour', description:'Choose the finish for the header and floating dock.', icon:'spark',
-    options:{midnight:'Old Navy', light:'Light'}},
+  appearance: {label:'Appearance', description:'Choose a theme for the entire app or follow your device.', icon:'spark',
+    options:{system:'Use device setting', light:'Light', dark:'Dark'}},
   textSize: {label:'Text size', description:'Use larger type for easier reading.', icon:'list',
     options:{standard:'Standard', large:'Larger'}},
   motion: {label:'Motion', description:'Follow your device setting or reduce movement in the app.', icon:'layers',
@@ -13,11 +13,12 @@ const fields = {
   mapMode: {label:'Default map view', description:'Choose the view used when you open the map.', icon:'map',
     options:{'3d':'3D view','2d':'Original 2D plan'}},
 };
-const defaults = {appearance:'midnight', textSize:'standard', motion:'system', autoplay:'on', mapMode:'3d'};
+const defaults = {appearance:'system', textSize:'standard', motion:'system', autoplay:'on', mapMode:'3d'};
 
 function readPreferences() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (saved?.appearance === 'midnight') saved.appearance = 'dark';
     return Object.fromEntries(Object.entries(defaults).map(([key,value]) =>
       [key,Object.hasOwn(fields[key].options,saved?.[key]) ? saved[key] : value]));
   } catch {
@@ -32,9 +33,24 @@ export function reduceMotion() {
 export function autoplayEnabled() {
   return preferences.autoplay === 'on' && !reduceMotion();
 }
+const deviceTheme = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+
+function applyAppearance() {
+  const appearance = preferences.appearance === 'system'
+    ? (deviceTheme?.matches ? 'dark' : 'light')
+    : preferences.appearance;
+  document.documentElement.dataset.appearance = appearance;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', appearance === 'dark' ? '#0b151f' : '#f7f7f5');
+}
+
+deviceTheme?.addEventListener('change', () => {
+  if (preferences.appearance === 'system') applyAppearance();
+});
+
 export function applyPreferences() {
-  const {appearance,textSize,motion} = preferences;
-  Object.assign(document.documentElement.dataset,{appearance,textSize,motion});
+  const { textSize, motion } = preferences;
+  Object.assign(document.documentElement.dataset, { textSize, motion });
+  applyAppearance();
 }
 export function writePreference(key, value) {
   if (key === null) Object.assign(preferences, defaults);
@@ -51,6 +67,11 @@ export function writePreference(key, value) {
   }
 }
 
+export function preferenceOptions(key) {
+  return Object.entries(fields[key].options).map(([value,label]) =>
+    `<option value="${value}"${preferences[key] === value ? ' selected' : ''}>${label}</option>`).join('');
+}
+
 export function settingsView() {
   return `${heading('Settings','Choose how Newmarket looks and works on this device.')}
     <section class="settings-panel" aria-label="App preferences">
@@ -58,7 +79,7 @@ export function settingsView() {
         <span class="settings-icon">${icon(field.icon)}</span>
         <span class="settings-copy"><strong>${field.label}</strong><small>${field.description}</small></span>
         <select data-preference="${key}" aria-label="${field.label}">
-          ${Object.entries(field.options).map(([value,label]) => `<option value="${value}"${preferences[key] === value ? ' selected' : ''}>${label}</option>`).join('')}
+          ${preferenceOptions(key)}
         </select>
       </label>`).join('')}
     </section>

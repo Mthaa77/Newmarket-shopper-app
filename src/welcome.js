@@ -1,4 +1,6 @@
 import { photos } from './media.js';
+import { preferenceOptions } from './settings.js';
+import { welcomeArtwork } from './welcome-artwork.js';
 import { icon } from './ui.js';
 
 const entryKey = 'newmarket-guide.welcome.v1';
@@ -25,9 +27,16 @@ export function welcomeView() {
     <main id="main" class="welcome" tabindex="-1" aria-labelledby="welcome-title">
       <div class="welcome-visual">
         <img src="${photos.entrance.url}" alt="" width="1000" height="569" fetchpriority="high">
+        ${welcomeArtwork()}
       </div>
       <div class="welcome-panel">
-        <img class="welcome-wordmark" src="${wordmark}" alt="Mall at Newmarket" width="588" height="147">
+        <div class="welcome-panel-top">
+          <img class="welcome-wordmark" src="${wordmark}" alt="Mall at Newmarket" width="588" height="147">
+          <label class="welcome-theme">
+            ${icon('spark')}
+            <select data-preference="appearance" aria-label="Appearance">${preferenceOptions('appearance')}</select>
+          </label>
+        </div>
         <div class="welcome-copy">
           <p class="welcome-location">${icon('pin')} Alberton, Gauteng</p>
           <h1 id="welcome-title">Welcome to <span>Newmarket</span></h1>
