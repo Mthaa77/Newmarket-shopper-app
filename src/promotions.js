@@ -1,3 +1,4 @@
+import { photos } from './media.js';
 import { campaignImage } from './image-assets.js';
 import {places,findPlace} from './data.js';
 import {safe,mapHref,pathFor,link,heading,icon} from './ui.js';
@@ -6,10 +7,12 @@ import { placementId, reportCsv, reportRows } from './campaign-report.js';
 import { placementPath, reportStoreName, studioPageHeading } from './studio-tools.js';
 import { wayfindingPoint } from './wayfinding-points.js';
 import { claimFromPage, passPanel, passRequest } from './weekend-pass.js';
+import { refreshDirectory, refreshStaff, signInStaff, signOutAccount, staff, staffLogin, studioRequest, loadAdmin } from './studio-admin.js';
 import { campaignComposer, studioHub, studioPath } from './studio-hub.js';
 let items=[],mode='loading',admin='',inbox=[];
 let metrics={};
 let previewDeployment = false;
+const marketing = () => admin || staff.account?.role === 'marketing';
 let issuedStaffKey;
 let report, week, invitation, chosenCampaign = '', latestPlacement, signPoint = '';
 const visitSources = new Map();
@@ -55,9 +58,21 @@ export async function refresh(){
  try{response=await fetch('/api/campaigns'); if(!response.ok&&response.status!==404)throw Error(); const data=response.status===404||response.headers.get('content-type')?.includes('text/html')?{mode:'preview'}:await response.json();
  mode=data.mode;
  previewDeployment=Boolean(data.isPreview);
+ if(mode==='live') staff.enabled=Boolean(data.namedAccounts);
  if(mode==='preview'){metrics=JSON.parse(localStorage.getItem('newmarket.preview.metrics')||'{}');const stored=JSON.parse(localStorage.getItem(draftKey)||'null');inbox=Array.isArray(stored)?stored:samples();items=inbox.filter(c=>c.status==='approved'&&c.start<=today());}
  else items=data.items||[];
  }catch{mode='error';items=[];}
+}
+export async function initialisePromotions() {
+ await Promise.all([refresh(), refreshDirectory().catch(() => {})]);
+ if (mode==='live') {
+   await refreshStaff().catch(() => {});
+   if (staff.account?.role==='marketing') await restoreMarketing().catch(() => {});
+ }
+}
+async function restoreMarketing() {
+ const [,activity]=await Promise.all([reloadStudio(),loadReport(today())]);
+ report=week=activity;
 }
 function card(c){return `<a class="campaign-card" href="${pathFor('promotion',c.id)}"><img loading="lazy" src="${safe(img(c))}" alt=""><div><small>${safe(findPlace(c.store)?.name)} · ${c.preview||previewDeployment?'Preview':safe(c.period)}</small><h3>${safe(c.title)}</h3><span>Until ${displayDate(c.end)}　↗</span></div></a>`;}
 export function heroPromotions() {
@@ -75,24 +90,39 @@ export function shelf(store){
  return rows.length?`<section class="campaign-section"><header><h2>${store?'Current promotions':'This week at Newmarket'}</h2>${pill('#/promotions','View all promotions')}</header><div class="campaign-grid">${rows.map(card).join('')}</div></section>`:'';
 }
 export function catalogue(period,group){
- const rows=live().filter(c=>(!period||period==='All'||c.period===period)&&(!group||group==='all'||findPlace(c.store)?.group===group));
- const selectedPeriod = period || 'All';
- const selectedGroup = group || 'all';
+ const selectedPeriod = ['Weekly','Monthly'].includes(period) ? period : 'All';
+ const labels = {all:'All categories',dine:'Dining',shop:'Shopping',entertain:'Lifestyle',services:'Services'};
+ const selectedGroup = Object.hasOwn(labels, group) ? group : 'all';
+ const rows=live().filter(c => (selectedPeriod==='All' || c.period===selectedPeriod) &&
+   (selectedGroup==='all' || findPlace(c.store)?.group===selectedGroup));
+ const featured = selectedPeriod==='All' && selectedGroup==='all' ? rows.find(c => c.featured) : null;
+ const remaining = rows.filter(c => c !== featured);
  const filterLink = (href, label, selected) => link(href, label, 'pill', selected ? 'aria-current="true"' : '');
  const periods = ['All','Weekly','Monthly'].map(value =>
    filterLink(pathFor('promotions',value,selectedGroup),value,value===selectedPeriod));
- const categories = Object.entries({all:'All categories',dine:'Dining',shop:'Shopping',entertain:'Lifestyle',services:'Services'}).map(([value,label]) =>
+ const categories = Object.entries(labels).map(([value,label]) =>
    filterLink(pathFor('promotions',selectedPeriod,value),label,value===selectedGroup));
  const filters = `<div class="offer-filters"><nav class="chips" aria-label="Promotion period">${periods.join('')}</nav><nav class="chips" aria-label="Store category">${categories.join('')}</nav></div>`;
  let results;
  if(rows.length){
-   results = `<p class="offer-count">${rows.length} current ${rows.length===1?'promotion':'promotions'}</p><div class="campaign-grid offer-gallery">${rows.map(card).join('')}</div>`;
+   results = `${featured ? `<article class="offer-feature">
+     <img src="${safe(img(featured))}" alt="" width="640" height="420">
+     <div><p class="eyebrow">Featured offer · ${safe(findPlace(featured.store)?.name)}</p><h2>${safe(featured.title)}</h2>
+     <p>${featured.preview || previewDeployment ? 'Preview campaign · ' : ''}Until ${displayDate(featured.end)}</p>
+     ${link(pathFor('promotion',featured.id),'View offer','pill primary')}</div></article>` : ''}
+     ${remaining.length ? `<p class="offer-count">${remaining.length} ${featured ? 'more' : 'current'} ${remaining.length===1?'offer':'offers'}</p>
+     <div class="campaign-grid offer-gallery">${remaining.map(card).join('')}</div>` : ''}`;
  }else{
    const message = mode==='loading'?'Loading promotions…':mode==='error'?'Promotions are temporarily unavailable.':'No current promotions in this selection.';
    const reset = mode!=='loading' && mode!=='error' && (selectedPeriod!=='All'||selectedGroup!=='all') ? pill('#/promotions','Clear filters') : '';
-   results = `<div class="offer-empty"><p>${message}</p>${reset}</div>`;
+   results = `<div class="offer-empty" role="status"><p>${message}</p>${reset || (mode==='live' ? pill(pathFor('explore'),'Explore stores') : '')}</div>`;
  }
- return heading('Promotions','Find weekly specials and monthly offers, then save your picks for your next visit.') + filters + results;
+ return `<section class="offers-hero">
+   <img src="${photos.entrance.url}" width="1000" height="569" alt="" fetchpriority="high">
+   <div><p class="eyebrow">Mall at Newmarket</p><h1>Offers worth a visit</h1>
+   <p>Browse offers from Newmarket retailers and save your favourites for your next trip.</p>
+   ${link(pathFor('wander'),'Open My Visit','pill')}</div>
+   </section>` + filters + results;
 }
 export function detail(id,state){
  const c=items.find(x=>x.id===id);if(!c)return heading(mode==='loading'?'Loading promotion…':'Promotion unavailable','')+pill('#/promotions','Browse current promotions');
@@ -108,14 +138,20 @@ export function saved(state){return '<h2>Saved offers</h2>'+ (state.bookmarks.le
 export function matches(q){const query=q?.toLowerCase().trim();return query?live().filter(c=>(c.title+' '+findPlace(c.store)?.name).toLowerCase().includes(query)).map(c=>pill(pathFor('promotion',c.id),safe(c.title))).join(' '):'';}
 export function retailerSubmission(store) {
  if (mode==='loading' || mode==='error') return heading('Retailer submission',mode==='loading'?'Loading…':'Campaign service unavailable');
+ if (staff.enabled && !staff.account) return studioPageHeading('Retailer submission','Sign in with the account issued for your store.') +
+   staffLogin('retailer-login','Sign in');
+ if (staff.enabled && (staff.account.role!=='retailer' || staff.account.store!==store)) {
+   return studioPageHeading('Retailer submission','This account does not have access to this store.') + pill(studioPath(),'Open staff workspace');
+ }
  return findPlace(store) ? campaignComposer(null,store) : studioPageHeading('Unknown store','Ask marketing for the submission link for your store.');
 }
 export function studio(tab, selected) {
- return studioHub({tab,selected,mode,admin,previewDeployment,campaigns:inbox,week,report,
+ return studioHub({tab,selected,mode,admin:marketing(),previewDeployment,campaigns:inbox,week,report,
    chosenCampaign,reportSelection:tab==='reports'&&selected ? selected : undefined,
    latestPlacement,signPoint,issuedStaffKey,invitation});
 }
-export function lockStudio() {
+export async function lockStudio() {
+ await signOutAccount();
  admin='';
  inbox=[];
  metrics={};
@@ -153,7 +189,8 @@ async function mutate(b) {
  if (mode==='live') {
    const result=await api(b);
    await refresh();
-   if (admin) await reloadStudio();
+   if (marketing()) await reloadStudio();
+   if (staff.account?.role==='marketing') await loadAdmin();
    return result;
  }
  if (mode!=='preview') throw Error('Campaign service unavailable');
@@ -183,7 +220,29 @@ async function coverPhoto(file){
 }
 export async function handleForm(form,route){
  const b=Object.fromEntries(new FormData(form));
- if(form.id==='studio-login'){
+ const name=form.dataset.studioForm || form.id;
+ if(name==='directory-select') return {message:'Listing opened',to:studioPath('directory',b.id)};
+ if(name==='directory-update'){
+   const {record}=await studioRequest({...b,action:'directory'});
+   await Promise.all([refreshDirectory(),loadAdmin()]);
+   return record ? 'Directory update published' : '';
+ }
+ if(name==='staff-issue' || name==='staff-disable'){
+   const issue=name==='staff-issue';
+   const data=await studioRequest({...b,id:b.id.trim().toLowerCase(),action:issue?'issue':'disable'});
+   staff.issued=issue?data:null;
+   await loadAdmin();
+   return issue?'Personal access code issued':'Account disabled';
+ }
+ if(name==='retailer-login' || (name==='studio-login' && staff.enabled)){
+   await signInStaff(b.id,b.code);
+   if(staff.account.role==='marketing') {
+     await restoreMarketing();
+     return name==='retailer-login'?{message:'Signed in',to:studioPath()}:'Signed in';
+   }
+   return 'Signed in';
+ }
+ if(name==='studio-login'){
    const [data,activity]=await Promise.all([api(null,b.key),loadReport(today(),b.key)]);
    inbox=data.items;metrics=data.metrics;admin=b.key;report=week=activity;
    return 'Promotion Hub opened';
@@ -192,6 +251,7 @@ export async function handleForm(form,route){
    await passRequest({ action:'settings', campaign:b.campaign, limit:Number(b.limit) }, admin);
    await reloadStudio();
    await refresh();
+   if (staff.enabled) await loadAdmin();
    return 'Voucher limit saved';
  }
  if(form.id==='pass-staff-key'){
@@ -247,8 +307,8 @@ export async function moderate(id,action) {
 }
 
 export async function refreshStudio() {
- await refresh();
- if (mode==='live' && admin) {
+ await initialisePromotions();
+ if (mode==='live' && marketing()) {
    const [,activity]=await Promise.all([reloadStudio(),loadReport(today())]);
    week=activity;
    if (report?.ends===activity.ends) report=activity;

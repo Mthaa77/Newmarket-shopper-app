@@ -657,8 +657,7 @@ app.addEventListener('click',async event => {
     return;
   }
   if (action === 'pass-signout') {
-    signOutStaff(campaignId);
-    render();
+    try { await signOutStaff(campaignId); render(); } catch (error) { toast(error.message); }
     return;
   }
   if (action === 'retry-studio' || action === 'refresh-studio') {
@@ -674,22 +673,21 @@ app.addEventListener('click',async event => {
     return;
   }
   if (action === 'lock-studio') {
-    promos.lockStudio();
-    render({focus:'main'});
+    try { await promos.lockStudio(); render({focus:'main'}); } catch (error) { toast(error.message); }
     return;
   }
   if (action === 'download-campaign-report') {
     promos.downloadReport(parseRoute()[2]);
     return;
   }
-  if (action === 'copy-studio-link') {
+  if (action === 'copy-studio-link' || action === 'copy-studio-code') {
     const input = el.closest('.studio-share-kit').querySelector('[data-share-link]');
     try {
       await navigator.clipboard.writeText(input.value);
-      toast('Link copied');
+      toast(action === 'copy-studio-code' ? 'Code copied' : 'Link copied');
     } catch {
       input.select();
-      toast('Select and copy the link');
+      toast('Select and copy the text');
     }
     return;
   }
@@ -799,9 +797,9 @@ app.addEventListener('input',event => {
 });
 app.addEventListener('submit',async event => {
   const form = event.target;
-  const studioForms = ['campaign-submit','studio-login','invite','studio-placement','studio-report','studio-sign','pass-settings','pass-staff-key'];
+  const studioForms = ['campaign-submit','studio-login','invite','studio-placement','studio-report','studio-sign','pass-settings','pass-staff-key','retailer-login','directory-select','directory-update','staff-issue','staff-disable'];
   const passForms = ['pass-claim','pass-status','pass-staff-login','pass-redeem'];
-  if (studioForms.includes(form.id) || passForms.includes(form.id)) {
+  if (studioForms.includes(form.dataset.studioForm || form.id) || passForms.includes(form.id)) {
     event.preventDefault();
     const submit = form.querySelector('button');
     if (submit.disabled) return;
@@ -867,4 +865,4 @@ document.querySelector('.skip').addEventListener('click',event => {
 });
 render({scroll:0});
 
-promos.refresh().then(()=>{if(!app.querySelector('form :focus, dialog[open]'))render();});
+promos.initialisePromotions().then(()=>{if(!app.querySelector('form :focus, dialog[open]'))render();});

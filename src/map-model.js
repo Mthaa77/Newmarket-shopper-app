@@ -12,12 +12,12 @@ const aliases = {
 };
 
 function matchesStore(entry, place) {
-  if (!place) return false;
+  if (!place || place.mapUnitChanged) return false;
   if (!['store','dining'].includes(entry.kind)) return false;
   const name = normalizeName(entry.name);
-  if (entry.kind === 'dining') return name === normalizeName(place.name);
+  if (entry.kind === 'dining') return name === normalizeName(place.referenceName || place.name);
   if (normalizeUnit(entry.unit) !== normalizeUnit(place.unit)) return false;
-  return [normalizeName(place.name), ...(aliases[place.id] ?? [])].includes(name) ||
+  return [normalizeName(place.referenceName || place.name), ...(aliases[place.id] ?? [])].includes(name) ||
     /^store \d+[a-z]?$/.test(name);
 }
 

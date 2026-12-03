@@ -1,5 +1,6 @@
 import { findPlace } from './data.js';
 import { formatPass, holdMinutes, maxPasses, passCode, readPassCode } from './pass-format.js';
+import { signInStaff, signOutAccount, staff, staffLogin } from './studio-admin.js';
 import { heading, link, pathFor, safe } from './ui.js';
 
 const passEntries = new Map();
@@ -120,7 +121,12 @@ export function staffView(store, scanned) {
   const code = typeof scanned === 'string' ? readPassCode(scanned) : '';
   const receipt = receipts.get(store);
   const title = heading('Redeem a Weekend Pass', tenant.name);
-  if (!staffKey(store)) {
+  if (staff.enabled && (staff.account?.role !== 'retailer' || staff.account.store !== store)) {
+    return title + (staff.account
+      ? '<p>This account cannot redeem vouchers for this store.</p><button type="button" class="pill" data-action="pass-signout">Sign out</button>'
+      : staffLogin('pass-staff-login', 'Open redemption'));
+  }
+  if (!staff.enabled && !staffKey(store)) {
     return title + `<form id="pass-staff-login" class="campaign-form"><label>Store staff key<input name="secret" type="password" autocomplete="off" required></label><button class="pill primary">Open redemption</button></form>`;
   }
   const supportsScan = Boolean(window.BarcodeDetector && navigator.mediaDevices?.getUserMedia);
@@ -140,6 +146,14 @@ export function staffView(store, scanned) {
 export async function staffForm(form, store) {
   const values = Object.fromEntries(new FormData(form));
   if (form.id === 'pass-staff-login') {
+    if (staff.enabled) {
+      await signInStaff(values.id, values.code);
+      if (staff.account?.role !== 'retailer' || staff.account.store !== store) {
+        await signOutAccount();
+        throw Error('This staff account is assigned to another workspace.');
+      }
+      return 'Redemption opened';
+    }
     const secret = values.secret.trim();
     await passRequest({ action: 'staff-login', store }, secret);
     staffSessions.set(store, secret);
@@ -160,12 +174,13 @@ export async function staffForm(form, store) {
     write('sessionStorage', key, '');
     return result.alreadyRedeemed ? 'Pass was already used' : 'Redemption confirmed';
   } catch (error) {
-    if (error.status === 401) signOutStaff(store);
+    if (error.status === 401) await signOutStaff(store);
     throw error;
   }
 }
 
-export function signOutStaff(store) {
+export async function signOutStaff(store) {
+  await signOutAccount();
   receipts.delete(store);
   staffSessions.delete(store);
   write('sessionStorage', 'newmarket.staff.' + store, '');
@@ -229,7 +244,7 @@ export function refreshPassTimer(root, rerender) {
   if (expiry) timer = setTimeout(rerender, Math.max(0, expiry - Date.now()));
 }
 
-export function passStudio(campaigns, issued, selected) {
+export function passStudio(campaigns, issued, selected, named) {
   const eligible = campaigns.filter(c => ['submitted','approved'].includes(c.status));
   const configured = eligible.find(c => c.id === selected) || eligible[0];
   const stores = [...new Set(eligible.filter(c => c.passLimit).map(c => c.store))];
@@ -241,7 +256,7 @@ export function passStudio(campaigns, issued, selected) {
       <label>Voucher limit<input name="limit" type="number" min="0" max="${maxPasses}" step="1" value="${configured.passLimit || 0}" required></label>
       <button class="pill primary">Save voucher limit</button>
     </form>` : `<div class="hub-empty"><h3>Create a campaign first</h3><p>Weekend Passes use the offer’s dates, terms and retailer.</p>${link(pathFor('studio','new'),'Create campaign','pill primary')}</div>`}
-    ${stores.length ? `<form id="pass-staff-key" class="campaign-form studio-fields">
+    ${named ? link(pathFor('studio','access'), 'Manage retailer accounts', 'pill') : stores.length ? `<form id="pass-staff-key" class="campaign-form studio-fields">
       <label>Redemption store<select name="store">${stores.map(store => `<option value="${safe(store)}" ${(issued?.store || configured?.store) === store ? 'selected' : ''}>${safe(findPlace(store)?.name)}</option>`).join('')}</select></label>
       <button class="pill">Issue staff key</button>
     </form><p class="muted">Issuing a key replaces the previous key for that store. Share the new key privately with authorised staff.</p>` : ''}

@@ -33,7 +33,14 @@ const unitPoints = {
   '48':[899,668,9],'45':[844,699,9],'44':[831,714,9],'43':[805,734,9],
   '4':[1047,577,9],'3':[1074,619,0],'5-7':[957,631,16],
 };
-export const shopPins = Object.fromEntries(places.filter(place => unitPoints[place.unit]).map(place => [place.id,unitPoints[place.unit]]));
+export const shopPins = Object.create(null);
+export function refreshShopPins() {
+  for (const place of places) {
+    if (!place.mapUnitChanged && Object.hasOwn(unitPoints, place.unit)) shopPins[place.id] = unitPoints[place.unit];
+    else delete shopPins[place.id];
+  }
+}
+refreshShopPins();
 export const featuredPins = new Set(['checkers-hyper','food-lovers-market','builders-warehouse','virgin-active','dis-chem','mugg-and-bean','rocomamas']);
 
 export const entrancePins = [
