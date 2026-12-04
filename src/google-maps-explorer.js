@@ -1,34 +1,13 @@
-import { arrivalGates, gateById } from './mall-location.js';
-import { insidePortalHref, syncArrivalDeckDOM } from './map-arrival.js';
+import { arrivalGates, gateById, googleMapLink, heidelbergStreetView } from './mall-location.js';
+import { insidePortalHref, renderHeidelbergStreetView, syncArrivalDeckDOM } from './map-arrival.js';
 import { icon, safe } from './ui.js';
 
 const ATTRIBUTION_ID = 'gmp_mcp_codeassist_v1_aistudio';
-const CACHE_KEY = 'newmarket.gmp.arrival.v2';
+const MAPS_TIMEOUT_MS = 10000;
 
-let quotaListenersInstalled = false;
 let configPromise;
-let bootstrapPromise;
-let activeSerial = 0;
-
-const sessionMemory = new Map();
-
-export function installMapsQuotaListeners() {
-  if (quotaListenersInstalled || typeof window === 'undefined') return;
-  quotaListenersInstalled = true;
-  window.gm_authFailure = () => {
-    window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
-  };
-  const origError = console.error;
-  console.error = (...args) => {
-    origError.apply(console, args);
-    const msg = args.map(arg => String(arg)).join(' ');
-    if (msg.includes('OverQuotaMapError') || msg.includes('QuotaExceededError')) {
-      window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
-    }
-  };
-}
-
-installMapsQuotaListeners();
+let mapsScriptPromise;
+let mapsAuthFailed = false;
 
 function isQuotaError(error) {
   const status = String(error?.status || error?.code || '');
@@ -41,82 +20,71 @@ function isQuotaError(error) {
   );
 }
 
-function readCache() {
-  try {
-    const raw = sessionStorage.getItem(CACHE_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeCache(cache) {
-  try {
-    sessionStorage.setItem(CACHE_KEY, JSON.stringify(cache));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-async function fetchMapsConfig() {
+function fetchMapsConfig() {
   if (!configPromise) {
-    configPromise = fetch('/api/maps-config', { cache: 'no-store' })
-      .then(res => (res.ok ? res.json() : { apiKey: '' }))
-      .catch(() => ({ apiKey: '' }));
+    configPromise = fetch('/api/maps-config', {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(MAPS_TIMEOUT_MS),
+    })
+      .then(async response => {
+        if (!response.ok) throw new Error('Google Maps configuration unavailable.');
+        const { apiKey } = await response.json();
+        return typeof apiKey === 'string' ? apiKey : '';
+      })
+      .catch(() => {
+        configPromise = undefined;
+        return '';
+      });
   }
   return configPromise;
 }
 
-function bootstrapGoogleMaps(apiKey) {
+function loadGoogleMaps(apiKey) {
   if (globalThis.google?.maps?.importLibrary) return Promise.resolve();
-  if (bootstrapPromise) return bootstrapPromise;
-  bootstrapPromise = new Promise((resolve) => {
-    // Official Google Maps Platform Dynamic Library Import bootstrap loader
-    // https://developers.google.com/maps/documentation/javascript/load-maps-js-api?utm_campaign=gmp_mcp_codeassist_v1_aistudio
-    ((g) => {
-      let h, a, k;
-      const p = 'The Google Maps JavaScript API';
-      const c = 'google';
-      const l = 'importLibrary';
-      const q = '__ib__';
-      const m = document;
-      const b = window;
-      b[c] = b[c] || {};
-      const d = b[c].maps || (b[c].maps = {});
-      const r = new Set();
-      const e = new URLSearchParams();
-      const u = () =>
-        h ||
-        (h = new Promise(async (f, n) => {
-          a = m.createElement('script');
-          e.set('libraries', [...r] + '');
-          for (k in g) {
-            e.set(k.replace(/[A-Z]/g, t => '_' + t[0].toLowerCase()), g[k]);
-          }
-          e.set('callback', c + '.maps.' + q);
-          a.src = `https://maps.${c}apis.com/maps/api/js?` + e;
-          d[q] = f;
-          a.onerror = () => {
-            h = undefined;
-            n(new Error(p + ' could not load.'));
-          };
-          a.nonce = m.querySelector('script[nonce]')?.nonce || '';
-          m.head.append(a);
-        }));
-      if (d[l]) {
-        resolve();
-      } else {
-        d[l] = (f, ...n) => r.add(f) && u().then(() => d[l](f, ...n));
-        resolve();
-      }
-    })({
+  if (mapsScriptPromise) return mapsScriptPromise;
+
+  const previousAuthFailure = window.gm_authFailure;
+  window.gm_authFailure = () => {
+    mapsAuthFailed = true;
+    window.dispatchEvent(new Event('newmarket-maps-auth-failure'));
+    previousAuthFailure?.();
+  };
+
+  mapsScriptPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    const params = new URLSearchParams({
       key: apiKey,
       v: 'weekly',
       language: 'en',
       region: 'ZA',
+      loading: 'async',
+      libraries: 'maps,streetView,marker,places,geometry,core',
+      callback: 'newmarketGoogleMapsReady',
     });
+    window.newmarketGoogleMapsReady = () => {
+      delete window.newmarketGoogleMapsReady;
+      resolve();
+    };
+    script.src = `https://maps.googleapis.com/maps/api/js?${params}`;
+    script.nonce = document.querySelector('script[nonce]')?.nonce || '';
+    script.onerror = () => {
+      window.gm_authFailure = previousAuthFailure;
+      delete window.newmarketGoogleMapsReady;
+      mapsScriptPromise = undefined;
+      script.remove();
+      reject(new Error('Google Maps could not load.'));
+    };
+    document.head.append(script);
   });
-  return bootstrapPromise;
+  return mapsScriptPromise;
+}
+
+function withMapsTimeout(operation) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Google Maps took too long to respond.')), MAPS_TIMEOUT_MS);
+  });
+  return Promise.race([operation, timeout]).finally(() => clearTimeout(timer));
 }
 
 function toLatLngLiteral(pos) {
@@ -133,11 +101,6 @@ function compassLabel(deg) {
 }
 
 async function resolveMallCenter(Place) {
-  const cached = sessionMemory.get('mall') || readCache().mall;
-  if (cached?.location) {
-    sessionMemory.set('mall', cached);
-    return cached;
-  }
   const request = {
     textQuery: 'Mall at Newmarket, Newmarket Park, Alberton, South Africa',
     fields: ['displayName', 'location', 'viewport', 'formattedAddress'],
@@ -160,17 +123,12 @@ async function resolveMallCenter(Place) {
     const pad = 0.0045;
     viewport = { south: location.lat - pad, west: location.lng - pad, north: location.lat + pad, east: location.lng + pad };
   }
-  const result = {
+  return {
     name: match.displayName || 'Mall at Newmarket',
     address: match.formattedAddress || 'Newmarket Park, Alberton',
     location,
     viewport,
   };
-  sessionMemory.set('mall', result);
-  const cache = readCache();
-  cache.mall = result;
-  writeCache(cache);
-  return result;
 }
 
 function expandedBounds(LatLngBounds, viewport, center) {
@@ -188,13 +146,6 @@ function expandedBounds(LatLngBounds, viewport, center) {
 }
 
 async function resolveEntranceSpot(gateId, mallData, libs) {
-  const cacheKey = `gate:${gateId}`;
-  const stored = sessionMemory.get(cacheKey) || readCache()[cacheKey];
-  if (stored?.location) {
-    sessionMemory.set(cacheKey, stored);
-    return stored;
-  }
-
   const gate = gateById(gateId);
   const { Place, LatLngBounds, StreetViewService, StreetViewSource, StreetViewPreference, spherical } = libs;
   const bounds = expandedBounds(LatLngBounds, mallData.viewport, mallData.location);
@@ -246,7 +197,7 @@ async function resolveEntranceSpot(gateId, mallData, libs) {
       const response = await sv.getPanorama({
         location,
         radius,
-        source: StreetViewSource.GOOGLE,
+        sources: [StreetViewSource.GOOGLE, StreetViewSource.OUTDOOR],
         preference: StreetViewPreference.NEAREST,
       });
       return response?.data || null;
@@ -280,7 +231,7 @@ async function resolveEntranceSpot(gateId, mallData, libs) {
     distanceMeters = Math.round(spherical.computeDistanceBetween(panoPos, mallData.location));
   }
 
-  const resolved = {
+  return {
     gateId: gate.id,
     location: anchorPos,
     panoPos,
@@ -290,52 +241,72 @@ async function resolveEntranceSpot(gateId, mallData, libs) {
     distanceMeters,
     title: anchorTitle,
   };
-  sessionMemory.set(cacheKey, resolved);
-  const cache = readCache();
-  cache[cacheKey] = resolved;
-  writeCache(cache);
-  return resolved;
 }
 
-export async function mountArrivalExplorer(root, { gateId = 'a', travelMode = 'driving', visitStops = [], onGateChanged } = {}) {
+export async function mountArrivalExplorer(root, { travelMode = 'driving', visitStops = [], onGateChanged, signal } = {}) {
   const stage = root?.querySelector('#gmp-arrival-stage');
   if (!stage) return;
 
-  const mySerial = ++activeSerial;
-  let activeGateId = gateById(gateId).id;
+  const publicViews = stage.querySelector('#gmp-public-views');
+  const liveViews = stage.querySelector('#gmp-live-views');
+  const isCurrent = () => stage.isConnected && !signal?.aborted;
+  const listeners = [];
+  let releaseMap;
+  let activeGateId = stage.dataset.selectedGate;
   let activeMode = travelMode;
+  let failed = false;
 
-  const { apiKey } = await fetchMapsConfig();
-  if (!apiKey || mySerial !== activeSerial || !stage.isConnected) return;
+  const clearLiveViews = () => {
+    for (const listener of listeners) listener.remove();
+    listeners.length = 0;
+    releaseMap?.();
+    releaseMap = undefined;
+    delete stage.__applyArrivalGate;
+    delete stage.__setArrivalMode;
+    delete stage.__setStageView;
+    delete stage.__lookStreetView;
+    liveViews.hidden = true;
+    liveViews.replaceChildren();
+    publicViews.hidden = false;
+  };
+
+  const showPublicViews = () => {
+    failed = true;
+    if (!isCurrent()) return;
+    clearLiveViews();
+    syncArrivalDeckDOM(root, stage.dataset.selectedGate, { travelMode: activeMode, visitStops });
+  };
 
   try {
-    await bootstrapGoogleMaps(apiKey);
-    const [mapsLib, streetViewLib, markerLib, placesLib, geometryLib, coreLib] = await Promise.all([
+    const apiKey = await fetchMapsConfig();
+    if (!apiKey || mapsAuthFailed || !isCurrent()) return;
+    signal?.addEventListener('abort', clearLiveViews, { once: true });
+    window.addEventListener('newmarket-maps-auth-failure', showPublicViews, { signal });
+    await withMapsTimeout(loadGoogleMaps(apiKey));
+    if (failed || !isCurrent()) return;
+    const [maps, streetView, marker, places, geometry, core] = await withMapsTimeout(Promise.all([
       google.maps.importLibrary('maps'),
       google.maps.importLibrary('streetView'),
       google.maps.importLibrary('marker'),
       google.maps.importLibrary('places'),
       google.maps.importLibrary('geometry'),
       google.maps.importLibrary('core'),
-    ]);
+    ]));
+    if (failed || !isCurrent()) return;
 
-    if (mySerial !== activeSerial || !stage.isConnected) return;
+    const libs = { ...maps, ...streetView, ...marker, ...places, ...geometry, ...core };
+    const mallData = await withMapsTimeout(resolveMallCenter(libs.Place));
+    if (!mallData?.location || failed || !isCurrent()) return;
 
-    const libs = { ...mapsLib, ...streetViewLib, ...markerLib, ...placesLib, ...geometryLib, ...coreLib };
-    const mallData = await resolveMallCenter(libs.Place);
-    if (!mallData?.location || mySerial !== activeSerial || !stage.isConnected) return;
-
-    const switcher = root.querySelector('#arrival-stage-switcher');
-    if (switcher) switcher.hidden = false;
-
-    stage.classList.add('is-upgraded');
-    stage.dataset.viewMode = stage.dataset.viewMode || 'split';
-    stage.innerHTML = `
+    activeGateId = stage.dataset.selectedGate;
+    activeMode = root.querySelector('input[name="map-travel"]:checked')?.value || travelMode;
+    liveViews.innerHTML = `
       <div class="gmp-split">
         <div class="gmp-pane gmp-map-pane">
           <div id="gmp-mall-map" class="gmp-map-canvas" role="region" aria-label="Interactive Google Map for Mall at Newmarket"></div>
           <div class="gmp-pane-bar">
-            <span id="gmp-map-caption">Tap any perimeter road or entrance pin to jump the 360° curb camera.</span>
+            <span>Choose an entrance pin or tap a nearby road to look around.</span>
+            <a class="text-link" href="${safe(googleMapLink)}" target="_blank" rel="noopener noreferrer">Open Google Maps ${icon('expand')}</a>
           </div>
         </div>
         <div class="gmp-pane gmp-pano-pane is-resolving">
@@ -347,10 +318,7 @@ export async function mountArrivalExplorer(root, { gateId = 'a', travelMode = 'd
             <span id="gmp-sv-distance" class="gmp-hud-stat">Perimeter</span>
           </div>
           <div id="gmp-street-view" class="gmp-pano-canvas" role="region" aria-label="360-degree Street View of mall entrance"></div>
-          <div id="gmp-pano-empty" class="gmp-pano-empty" hidden>
-            <strong>Roadside 360° unavailable for this exact spot</strong>
-            <p>Drag the yellow Pegman icon on the Perimeter Map onto Voortrekker, Heidelberg, or Ascot Rd to inspect nearby road views.</p>
-          </div>
+          <div id="gmp-pano-empty" class="gmp-pano-empty" hidden>${renderHeidelbergStreetView()}</div>
           <div class="gmp-pane-bar gmp-pano-bar">
             <div class="gmp-sv-controls" role="group" aria-label="Street View camera controls">
               <button type="button" class="gmp-sv-btn" data-action="sv-look" data-sv="left" aria-label="Look 55 degrees left">${icon('left')} Left</button>
@@ -359,6 +327,7 @@ export async function mountArrivalExplorer(root, { gateId = 'a', travelMode = 'd
             </div>
             <div class="gmp-pano-meta">
               <span id="gmp-pano-caption" class="gmp-pano-caption-text">Loading 360° approach…</span>
+              <a id="gmp-shared-pano-link" class="text-link" href="${safe(heidelbergStreetView.link)}" target="_blank" rel="noopener noreferrer" hidden>Open Street View ${icon('expand')}</a>
               <a id="gmp-portal-link" class="text-link" href="${safe(insidePortalHref(activeGateId, visitStops))}">Mall Map ${icon('arrow')}</a>
             </div>
           </div>
@@ -379,11 +348,10 @@ export async function mountArrivalExplorer(root, { gateId = 'a', travelMode = 'd
     if (isDark && libs.ColorScheme?.DARK) mapOptions.colorScheme = libs.ColorScheme.DARK;
     else if (libs.ColorScheme?.LIGHT) mapOptions.colorScheme = libs.ColorScheme.LIGHT;
 
-    const map = new libs.Map(stage.querySelector('#gmp-mall-map'), mapOptions);
-    const panorama = new libs.StreetViewPanorama(stage.querySelector('#gmp-street-view'), {
-      position: mallData.location,
+    const map = new libs.Map(liveViews.querySelector('#gmp-mall-map'), mapOptions);
+    const panorama = new libs.StreetViewPanorama(liveViews.querySelector('#gmp-street-view'), {
       pov: { heading: 0, pitch: 2 },
-      visible: true,
+      visible: false,
       addressControl: false,
       linksControl: true,
       panControl: true,
@@ -407,13 +375,20 @@ export async function mountArrivalExplorer(root, { gateId = 'a', travelMode = 'd
       content: centerPin.element,
       title: mallData.name,
     });
-    centerMarker.addListener('click', () => {
+    listeners.push(centerMarker.addListener('click', () => {
       infoWindow.setHeaderContent(mallData.name);
       infoWindow.setContent(mallData.address);
       infoWindow.open({ map, anchor: centerMarker, shouldFocus: false });
-    });
+    }));
 
     const gateMarkers = new Map();
+    releaseMap = () => {
+      infoWindow.close();
+      panorama.setVisible(false);
+      map.setStreetView(null);
+      centerMarker.map = null;
+      for (const marker of gateMarkers.values()) marker.map = null;
+    };
     const resolvedSpots = new Map();
     const svService = new libs.StreetViewService();
 
@@ -429,8 +404,30 @@ export async function mountArrivalExplorer(root, { gateId = 'a', travelMode = 'd
       }
     };
 
-    panorama.addListener('pov_changed', updateTelemetry);
-    panorama.addListener('position_changed', updateTelemetry);
+    listeners.push(
+      panorama.addListener('pov_changed', updateTelemetry),
+      panorama.addListener('position_changed', updateTelemetry),
+    );
+    let gateRequest = 0;
+    let roadRequest = 0;
+    let resolvingGate = false;
+    const canUpdate = () => !failed && isCurrent();
+    const emptyOverlay = stage.querySelector('#gmp-pano-empty');
+    const cameraControls = stage.querySelector('.gmp-sv-controls');
+    const sharedLink = stage.querySelector('#gmp-shared-pano-link');
+    const panoCaption = stage.querySelector('#gmp-pano-caption');
+    const setPanoramaAvailable = (available) => {
+      emptyOverlay.hidden = available;
+      sharedLink.hidden = available;
+      cameraControls.hidden = !available;
+      panorama.setVisible(available);
+      if (!available) panoCaption.textContent = 'Heidelberg Road approach · shared preview';
+    };
+
+    listeners.push(panorama.addListener('status_changed', () => {
+      if (!canUpdate() || panorama.getStatus() === libs.StreetViewStatus.OK) return;
+      setPanoramaAvailable(false);
+    }));
 
     const createGatePin = (gate, selected) => new libs.PinElement({
       glyphText: gate.label,
@@ -462,68 +459,82 @@ export async function mountArrivalExplorer(root, { gateId = 'a', travelMode = 'd
         title: `Entrance ${gate.label} · ${gate.road}`,
         zIndex: gate.id === activeGateId ? 20 : 10,
       });
-      marker.addListener('click', () => {
+      listeners.push(marker.addListener('click', () => {
         void applyGate(gate.id);
         infoWindow.setHeaderContent(`Entrance ${gate.label} · ${gate.road}`);
         infoWindow.setContent(gate.wing);
         infoWindow.open({ map, anchor: marker, shouldFocus: false });
-      });
+      }));
       gateMarkers.set(gate.id, marker);
     };
 
-    map.addListener('click', async (event) => {
+    listeners.push(map.addListener('click', async (event) => {
       const clicked = toLatLngLiteral(event?.latLng);
-      if (!clicked) return;
+      if (!clicked || resolvingGate || !canUpdate()) return;
+      const request = ++roadRequest;
       try {
-        const response = await svService.getPanorama({
+        const response = await withMapsTimeout(svService.getPanorama({
           location: clicked,
           radius: 90,
-          source: libs.StreetViewSource.GOOGLE,
+          sources: [libs.StreetViewSource.GOOGLE, libs.StreetViewSource.OUTDOOR],
           preference: libs.StreetViewPreference.NEAREST,
-        });
+        }));
         const data = response?.data;
-        if (!data?.location?.pano || mySerial !== activeSerial || !stage.isConnected) return;
+        if (!data?.location?.pano || request !== roadRequest || !canUpdate()) return;
         const pos = toLatLngLiteral(data.location.latLng) || clicked;
         let heading = 0;
         if (libs.spherical?.computeHeading) {
           heading = Math.round((libs.spherical.computeHeading(pos, mallData.location) + 360) % 360);
         }
-        const emptyOverlay = stage.querySelector('#gmp-pano-empty');
-        if (emptyOverlay) emptyOverlay.hidden = true;
         panorama.setPano(data.location.pano);
         panorama.setPov({ heading, pitch: 2 });
-        panorama.setVisible(true);
+        setPanoramaAvailable(true);
         const captionEl = stage.querySelector('#gmp-pano-caption');
         if (captionEl) {
           captionEl.textContent = `${data.location.description || 'Perimeter road'} · Facing centre (${heading}°)`;
         }
         updateTelemetry();
       } catch (error) {
-        if (isQuotaError(error)) window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+        if (request !== roadRequest || !canUpdate()) return;
+        if (isQuotaError(error)) showPublicViews();
+        else if (error?.code === 'ZERO_RESULTS') {
+          const caption = stage.querySelector('#gmp-pano-caption');
+          if (caption) caption.textContent = 'No roadside imagery near that point. Try another spot.';
+        }
       }
-    });
+    }));
 
     const applyGate = async (nextGateId) => {
+      const request = ++gateRequest;
+      roadRequest++;
+      resolvingGate = true;
       activeGateId = gateById(nextGateId).id;
       const gate = gateById(activeGateId);
       const captionEl = stage.querySelector('#gmp-pano-caption');
-      const emptyOverlay = stage.querySelector('#gmp-pano-empty');
-      const panoPane = stage.querySelector('.gmp-pano-pane');
+      const panoPane = liveViews.querySelector('.gmp-pano-pane');
 
       syncArrivalDeckDOM(root, gate.id, {
         travelMode: activeMode,
         visitStops,
         spotLocation: resolvedSpots.get(gate.id)?.location || null,
       });
+      onGateChanged?.(gate.id);
       if (panoPane) panoPane.classList.add('is-resolving');
       if (captionEl) captionEl.textContent = `Loading ${gate.road}…`;
 
       let spot = resolvedSpots.get(gate.id);
-      if (!spot) {
-        spot = await resolveEntranceSpot(gate.id, mallData, libs);
-        resolvedSpots.set(gate.id, spot);
+      try {
+        if (!spot) {
+          spot = await withMapsTimeout(resolveEntranceSpot(gate.id, mallData, libs));
+          if (!canUpdate()) return;
+          resolvedSpots.set(gate.id, spot);
+        }
+      } catch {
+        if (request === gateRequest && canUpdate()) showPublicViews();
+        return;
       }
-      if (mySerial !== activeSerial || !stage.isConnected) return;
+      if (request !== gateRequest || !canUpdate()) return;
+      resolvingGate = false;
       if (panoPane) panoPane.classList.remove('is-resolving');
 
       syncArrivalDeckDOM(root, gate.id, {
@@ -539,20 +550,22 @@ export async function mountArrivalExplorer(root, { gateId = 'a', travelMode = 'd
       if (map.getZoom() < 16) map.setZoom(16);
 
       if (spot.panoId) {
-        if (emptyOverlay) emptyOverlay.hidden = true;
         panorama.setPano(spot.panoId);
         panorama.setPov({ heading: spot.heading || 0, pitch: 2 });
         panorama.setZoom?.(0.8);
-        panorama.setVisible(true);
+        setPanoramaAvailable(true);
         if (captionEl) {
-          captionEl.textContent = `${gate.road} · Facing ${gate.wing.split('&')[0].trim()} (${spot.heading}°)`;
+          captionEl.textContent = `${spot.description} · Nearby roadside view`;
         }
       } else {
-        if (emptyOverlay) emptyOverlay.hidden = false;
-        if (captionEl) captionEl.textContent = `Roadside 360° unavailable near Entrance ${gate.label}`;
+        setPanoramaAvailable(false);
       }
       updateTelemetry();
-      onGateChanged?.(gate.id);
+      if (liveViews.hidden) {
+        publicViews.hidden = true;
+        liveViews.hidden = false;
+        stage.__setStageView(stage.dataset.viewMode);
+      }
     };
 
     stage.__applyArrivalGate = applyGate;
@@ -569,6 +582,7 @@ export async function mountArrivalExplorer(root, { gateId = 'a', travelMode = 'd
       const normalized = ['split', 'streetview', 'map'].includes(viewMode) ? viewMode : 'split';
       stage.dataset.viewMode = normalized;
       requestAnimationFrame(() => {
+        if (!canUpdate()) return;
         if (globalThis.google?.maps?.event?.trigger) {
           globalThis.google.maps.event.trigger(map, 'resize');
           globalThis.google.maps.event.trigger(panorama, 'resize');
@@ -590,6 +604,7 @@ export async function mountArrivalExplorer(root, { gateId = 'a', travelMode = 'd
       });
     };
     stage.__lookStreetView = (action) => {
+      if (!['left', 'right', 'reset'].includes(action) || cameraControls.hidden) return;
       const spot = resolvedSpots.get(activeGateId);
       if (action === 'reset' && spot) {
         if (spot.panoId) panorama.setPano(spot.panoId);
@@ -605,28 +620,29 @@ export async function mountArrivalExplorer(root, { gateId = 'a', travelMode = 'd
       });
     };
 
+    // Keep the shared preview on screen while the first entrance resolves.
     await applyGate(activeGateId);
+    if (!canUpdate()) return;
 
     // Pre-populate remaining perimeter gate markers sequentially without disrupting active selection.
     for (const item of arrivalGates) {
-      if (mySerial !== activeSerial || !stage.isConnected) return;
+      if (!canUpdate()) return;
       if (resolvedSpots.has(item.id)) continue;
       try {
         const spot = await resolveEntranceSpot(item.id, mallData, libs);
-        if (mySerial !== activeSerial || !stage.isConnected) return;
+        if (!canUpdate()) return;
+        if (resolvedSpots.has(item.id)) continue;
         resolvedSpots.set(item.id, spot);
         ensureGateMarker(item, spot);
       } catch (error) {
         if (isQuotaError(error)) {
-          window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+          showPublicViews();
           break;
         }
       }
     }
-  } catch (error) {
-    if (isQuotaError(error)) {
-      window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
-    }
+  } catch {
+    showPublicViews();
   }
 }
 
@@ -660,5 +676,7 @@ export function controlStreetView(root, command) {
 
 export function updateArrivalTravelMode(root, mode) {
   const stage = root?.querySelector('#gmp-arrival-stage');
-  stage?.__setArrivalMode?.(mode);
+  if (!stage?.__setArrivalMode) return false;
+  stage.__setArrivalMode(mode);
+  return true;
 }

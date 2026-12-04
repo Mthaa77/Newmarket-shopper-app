@@ -1,7 +1,7 @@
 import { mall, parking } from './data.js';
 import {
   arrivalGates, gateById, googleDirections, googleMapEmbed,
-  googleMapLink, smartDirectionsTarget, travelModes,
+  googleMapLink, heidelbergStreetView, smartDirectionsTarget, travelModes,
 } from './mall-location.js';
 import { gateWalkPreview, rideshareNote } from './mall-experience.js';
 import { nearestEntranceForStops, parkingForEntrance } from './map-layout.js';
@@ -11,6 +11,12 @@ const external = (url, caption, className, attrs = '') =>
   link(safe(url), caption, className, `target="_blank" rel="noopener noreferrer" ${attrs}`);
 
 const travelIcons = { driving: 'car', walking: 'route', transit: 'compass' };
+
+export function renderHeidelbergStreetView() {
+  return `<iframe class="gmp-pano-canvas" title="360-degree Street View from Heidelberg Road near Mall at Newmarket"
+    src="${safe(heidelbergStreetView.embed)}" width="700" height="440" loading="lazy" allowfullscreen
+    referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+}
 
 export function insidePortalHref(gateId, visitStops = []) {
   const gate = gateById(gateId);
@@ -58,6 +64,9 @@ export function syncArrivalDeckDOM(root, gateId, { travelMode = 'driving', visit
 
   const titleEl = root.querySelector('#map-arrival-title');
   if (titleEl) titleEl.textContent = `Entrance ${gate.label} · ${gate.road}`;
+
+  const routeTitle = root.querySelector('#arrival-route-title');
+  if (routeTitle) routeTitle.textContent = `Navigate to Entrance ${gate.label}`;
 
   const hudGate = root.querySelector('#gmp-sv-gate');
   if (hudGate) hudGate.textContent = `Gate ${gate.label}`;
@@ -112,10 +121,10 @@ export function syncArrivalDeckDOM(root, gateId, { travelMode = 'driving', visit
 export function mapOverview(arrival = false) {
   return `<header class="map-hero${arrival ? ' map-hero-arrival' : ''}">
     <div class="map-hero-content">
-      ${arrival ? `<p class="map-hero-kicker">Curb-to-counter wayfinding · Alberton</p>` : ''}
-      <h1>${arrival ? 'Arrive at the right entrance' : 'Find your way'}</h1>
+      ${arrival ? `<p class="map-hero-kicker">Mall at Newmarket · Alberton</p>` : ''}
+      <h1>${arrival ? 'Explore the arrival in 360°' : 'Find your way'}</h1>
       <p>${arrival
-        ? 'Preview perimeter roads in 360° Street View, match your gate to My Visit, and walk straight inside.'
+        ? 'Look around before you leave, choose an entrance, and plan your walk to the shops.'
         : 'Find a shop, preview your entrance in 360°, or plan your route to Newmarket.'}</p>
       <div class="map-hero-actions">
         ${arrival
@@ -141,49 +150,69 @@ export function mapArrivalView(mode = 'driving', { gate = '', visitStops = [], c
 
   return mapOverview(true) + `
   <div class="arrival-experience">
-    <section class="arrival-theater" aria-labelledby="map-arrival-title">
-      <div class="arrival-dock-head">
-        <div>
-          <p class="eyebrow">Perimeter entrances</p>
-          <h2 id="map-arrival-title">Entrance ${safe(activeGate.label)} · ${safe(activeGate.road)}</h2>
-          <p id="gmp-subtitle-gate" class="arrival-dock-subtitle">${safe(activeGate.wing)}</p>
-        </div>
-        ${smartSuggestion ? `<a class="arrival-smart-pick" href="${pathFor('navigate', 'arrival', smartSuggestion.entrance.id)}">
-          <span class="arrival-smart-label">Smart-Gate Pick · ${visitStops.length} ${visitStops.length === 1 ? 'stop' : 'stops'}</span>
-          <strong>Entrance ${safe(smartSuggestion.entrance.label)} · ${safe(smartSuggestion.entrance.name)}</strong>
-        </a>` : `<p class="arrival-dock-address">${icon('pin')}<span>${safe(mall.address)}</span></p>`}
-      </div>
-
-      <div class="arrival-gate-strip" role="group" aria-label="Choose entrance for 360-degree preview and directions">
-        ${arrivalGates.map(item => {
-          const isMatch = smartSuggestion?.entrance?.id === item.id;
-          const isActive = item.id === activeGate.id;
-          return button(
-            'arrival-gate',
-            `<span class="arrival-gate-letter">${safe(item.label)}</span>
-             <span class="arrival-gate-copy">
-               <strong>${safe(item.road)}</strong>
-               <small>${safe(item.curbsideTag)}${isMatch ? ' · Best' : ''}</small>
-             </span>`,
-            `arrival-gate-pill${isActive ? ' is-active' : ''}${isMatch ? ' is-smart-match' : ''}`,
-            `data-id="${safe(item.id)}" aria-pressed="${isActive}"`,
-          );
-        }).join('')}
-      </div>
-
+    <section class="arrival-theater" aria-labelledby="arrival-view-title">
       <div class="arrival-theater-head">
-        <div class="arrival-view-switch" role="group" aria-label="Stage view layout" hidden id="arrival-stage-switcher">
-          ${button('arrival-stage-mode', 'Split View', 'arrival-switch-btn is-active', 'data-mode="split" aria-pressed="true"')}
-          ${button('arrival-stage-mode', '360° Focus', 'arrival-switch-btn', 'data-mode="streetview" aria-pressed="false"')}
-          ${button('arrival-stage-mode', 'Perimeter Map', 'arrival-switch-btn', 'data-mode="map" aria-pressed="false"')}
+        <div>
+          <h2 id="arrival-view-title">Explore outside the mall</h2>
+          <p>Drag the image to look around, or use the map to orient yourself.</p>
         </div>
-        ${external(googleMapLink, `Google Maps ${icon('expand')}`, 'text-link arrival-maps-inline')}
+        <div id="arrival-stage-switcher" class="arrival-view-switch" role="group" aria-label="Map and Street View layout">
+          ${button('arrival-stage-mode', 'Street View', 'arrival-switch-btn is-active', 'data-mode="streetview" aria-pressed="true" aria-controls="gmp-arrival-stage"')}
+          ${button('arrival-stage-mode', 'Map', 'arrival-switch-btn', 'data-mode="map" aria-pressed="false" aria-controls="gmp-arrival-stage"')}
+          ${button('arrival-stage-mode', 'Both', 'arrival-switch-btn', 'data-mode="split" aria-pressed="false" aria-controls="gmp-arrival-stage"')}
+        </div>
       </div>
 
-      <div id="gmp-arrival-stage" class="gmp-arrival-stage" data-selected-gate="${safe(activeGate.id)}" data-view-mode="split">
-        <iframe class="map-google-frame" title="Google Maps location of Mall at Newmarket in Alberton"
-          src="${safe(googleMapEmbed)}" width="700" height="440" loading="lazy" allowfullscreen
-          referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <div id="gmp-arrival-stage" class="gmp-arrival-stage" data-selected-gate="${safe(activeGate.id)}" data-view-mode="streetview">
+        <div id="gmp-public-views" class="gmp-split">
+          <div class="gmp-pane gmp-map-pane">
+            <iframe class="gmp-map-canvas" title="Google Maps location of Mall at Newmarket in Alberton"
+              src="${safe(googleMapEmbed)}" width="700" height="440" loading="lazy" allowfullscreen
+              referrerpolicy="strict-origin-when-cross-origin"></iframe>
+            <div class="gmp-pane-bar">
+              <span>Mall at Newmarket · Alberton</span>
+              ${external(googleMapLink, `Open Google Maps ${icon('expand')}`, 'text-link')}
+            </div>
+          </div>
+          <div class="gmp-pane gmp-pano-pane">
+            ${renderHeidelbergStreetView()}
+            <div class="gmp-pane-bar">
+              <span>Heidelberg Road approach · shared preview for all entrances</span>
+              ${external(heidelbergStreetView.link, `Open Street View ${icon('expand')}`, 'text-link')}
+            </div>
+          </div>
+        </div>
+        <div id="gmp-live-views" hidden></div>
+      </div>
+      <div class="arrival-gate-dock">
+        <div class="arrival-dock-head">
+          <div>
+            <p class="eyebrow">Choose an entrance</p>
+            <h2 id="map-arrival-title">Entrance ${safe(activeGate.label)} · ${safe(activeGate.road)}</h2>
+            <p id="gmp-subtitle-gate" class="arrival-dock-subtitle">${safe(activeGate.wing)}</p>
+          </div>
+          ${smartSuggestion ? `<a class="arrival-smart-pick" href="${pathFor('navigate', 'arrival', smartSuggestion.entrance.id)}">
+            <span class="arrival-smart-label">Smart-Gate Pick · ${visitStops.length} ${visitStops.length === 1 ? 'stop' : 'stops'}</span>
+            <strong>Entrance ${safe(smartSuggestion.entrance.label)} · ${safe(smartSuggestion.entrance.name)}</strong>
+          </a>` : `<p class="arrival-dock-address">${icon('pin')}<span>${safe(mall.address)}</span></p>`}
+        </div>
+
+        <div class="arrival-gate-strip" role="group" aria-label="Choose an entrance for directions and the indoor route">
+          ${arrivalGates.map(item => {
+            const isMatch = smartSuggestion?.entrance?.id === item.id;
+            const isActive = item.id === activeGate.id;
+            return button(
+              'arrival-gate',
+              `<span class="arrival-gate-letter">${safe(item.label)}</span>
+               <span class="arrival-gate-copy">
+                 <strong>${safe(item.road)}</strong>
+                 <small>${safe(item.curbsideTag)}${isMatch ? ' · Best' : ''}</small>
+               </span>`,
+              `arrival-gate-pill${isActive ? ' is-active' : ''}${isMatch ? ' is-smart-match' : ''}`,
+              `data-id="${safe(item.id)}" aria-pressed="${isActive}"`,
+            );
+          }).join('')}
+        </div>
       </div>
     </section>
 
@@ -191,7 +220,7 @@ export function mapArrivalView(mode = 'driving', { gate = '', visitStops = [], c
       <section class="arrival-deck-card" aria-label="Directions and inside walk preview">
         <div class="arrival-deck-header">
           <p class="eyebrow">Route &amp; indoor walk</p>
-          <h3>Navigate to Entrance ${safe(activeGate.label)}</h3>
+          <h3 id="arrival-route-title">Navigate to Entrance ${safe(activeGate.label)}</h3>
         </div>
         <fieldset class="map-transport">
           <legend>Travel mode</legend>
@@ -205,7 +234,7 @@ export function mapArrivalView(mode = 'driving', { gate = '', visitStops = [], c
           ${external(googleDirections(mode, smartDirectionsTarget(activeGate.id)), `${icon('route')} Get directions to Entrance ${safe(activeGate.label)}`, 'pill primary', 'id="map-direction-link"')}
           ${link(insideHref, `${icon('map')} Step onto Mall Map at Entrance ${safe(activeGate.label)}`, 'pill', 'id="arrival-step-inside"')}
         </div>
-        <p class="map-arrival-note">Smart-Gate routing aims turn-by-turn navigation directly at your selected approach road.</p>
+        <p class="map-arrival-note">Directions use the selected approach road. Follow the mall’s entrance signs on arrival.</p>
 
         <div class="arrival-deck-divider">
           <h4 id="arrival-walk-title">${visitStops.length ? `Inside walk from Entrance ${safe(activeGate.label)} to My Visit` : `Closest anchors from Entrance ${safe(activeGate.label)}`}</h4>

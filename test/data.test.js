@@ -255,6 +255,9 @@ test('arrival view renders Smart-Gate Entrance A-E selector, coordinate directio
   assert.match(arrivalHtml, /Entrance C · Ascot Road/);
   assert.match(arrivalHtml, /id="gmp-arrival-stage"/);
   assert.match(arrivalHtml, /id="arrival-stage-switcher"/);
+  assert.match(arrivalHtml, /data-view-mode="streetview"/);
+  assert.match(arrivalHtml, /<iframe[^>]+title="360-degree Street View from Heidelberg Road/);
+  assert.match(arrivalHtml, /shared preview for all entrances/);
   assert.match(arrivalHtml, /Step onto Mall Map at Entrance C/);
   assert.match(arrivalHtml, /Copy pickup point/);
   assert.match(arrivalHtml, /Inside walk from Entrance C to My Visit/);

@@ -12,7 +12,7 @@ npm run build
 npm run dev
 ```
 
-Open http://localhost:4173. The Vercel deployment builds with `npm run build` and serves `dist/`. Hash routes support direct links on static hosting.
+Open http://localhost:3000. The Vercel deployment builds with `npm run build` and serves `dist/`. Hash routes support direct links on static hosting.
 
 ## Directory and visitor information
 
@@ -21,6 +21,8 @@ The directory adapts 71 mall and associated listings from the supplied November 
 The locator matches by store name, category or shop number. The interactive 3D experience uses the supplied Mall at Newmarket HTML scene, with locally bundled Three.js r160 and OrbitControls. It includes a top-down camera, entrance route previews, a tour and model controls. The in-app store locator and scene synchronise confirmed matches between the current directory and reference geometry. The original 2048 × 1446 plan stays available in 2D and when WebGL is unavailable. Historical labels, building heights and walking routes are reference information. The map links to the centre-published layout and the arrival page links to external road directions.
 
 ## Preview features
+
+The arrival page includes a shared Heidelberg Road Street View panorama and a Google map. Both work without app credentials. To enable the enhanced, gate-linked map and panorama, set `GOOGLE_MAPS_BROWSER_KEY` on Vercel or in the local server environment. Restrict this browser key to the approved website referrers and to Maps JavaScript API and Places API (New). The page keeps the shared preview when the enhanced service fails or is unavailable.
 
 Offers, notification content, profile and rewards are demonstrations. Favourites, the Wander List and a parking note persist on the device. Shopper imagery uses real Newmarket photography and published retailer imagery. Listings without a verified image use text-led cards. The home gallery links each scene to a shopper task. It includes a looping carousel, thumbnail navigation and a full-photo viewer. Settings at #/settings store navigation colour, text size, reduced motion, autoplay and the default map view in the current browser. The wordmark is a prototype design. No server, live parking, authentication or indoor positioning backend is required.
 

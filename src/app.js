@@ -6,7 +6,7 @@ import { applyCampaignFilter, updateCampaignPreview } from './studio-hub.js';
 import { findPlace, groups, localTimeSAST, mall, parking } from './data.js';
 import { initialMap, mapView, updateMap } from './map.js';
 import { mapArrivalView, syncArrivalDeckDOM } from './map-arrival.js';
-import { gateById, googleDirections, smartDirectionsTarget } from './mall-location.js';
+import { gateById } from './mall-location.js';
 import { controlStreetView, mountArrivalExplorer, setArrivalStageView, switchArrivalGate, updateArrivalTravelMode } from './google-maps-explorer.js';
 import { connectMapCamera, focusMapPoint, operateMapCamera, resetMapCamera } from './map-camera.js';
 import { connectMapModel } from './map-model.js';
@@ -37,6 +37,7 @@ const entries = new Map();
 let current;
 let activeMap;
 let closeMapModel;
+let arrivalExplorer;
 let toastTimer;
 let scrollFrame;
 let serial = 0;
@@ -49,17 +50,6 @@ let pendingNavigation;
 let enteringWelcome = false;
 let refreshAfterWelcome = false;
 let awaitingWelcome = !location.hash && !hasEnteredApp();
-
-function showMapsQuotaBanner() {
-  if (document.getElementById('gmp-quota-banner')) return;
-  const banner = document.createElement('div');
-  banner.id = 'gmp-quota-banner';
-  banner.className = 'gmp-quota-banner';
-  banner.setAttribute('role', 'alert');
-  banner.innerHTML = `<span>Google Maps Platform quota reached. If you are the app owner, visit <a href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors" target="_blank" rel="noopener noreferrer">maps developer site</a> for instructions to update your account.</span>`;
-  document.body.prepend(banner);
-}
-window.addEventListener('gmp-quota-exceeded', showMapsQuotaBanner);
 
 function readCarPhoto() {
   try {
@@ -151,6 +141,8 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
   stopGallery?.();
   closeMapModel?.();
   closeMapModel = undefined;
+  arrivalExplorer?.abort();
+  arrivalExplorer = undefined;
   revealObserver?.disconnect();
   if (awaitingWelcome && !location.hash) {
     if (!app.querySelector('.welcome')) {
@@ -267,9 +259,9 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
   animateDock(app,previousDock);
   connectMenu(app.querySelector('#mall-menu'));
   if (page === 'navigate' && id === 'arrival') {
-    const requestedGate = option && ['a','b','c','d','e'].includes(option) ? option : (current.arrivalGate || '');
+    arrivalExplorer = new AbortController();
     void mountArrivalExplorer(app, {
-      gateId: requestedGate || undefined,
+      signal: arrivalExplorer.signal,
       travelMode: current.mapTravel || 'driving',
       visitStops: state.wander,
       onGateChanged: resolvedGateId => {
@@ -995,10 +987,10 @@ app.addEventListener('change', event => {
   const select = event.target;
   if (select.name === 'map-travel') {
     current.mapTravel = select.value;
-    const gate = current.arrivalGate || app.querySelector('#gmp-arrival-stage')?.dataset.selectedGate;
-    const dirLink = document.getElementById('map-direction-link');
-    if (dirLink) dirLink.href = googleDirections(select.value, smartDirectionsTarget(gate));
-    updateArrivalTravelMode(app, select.value);
+    if (!updateArrivalTravelMode(app, select.value)) {
+      const gate = app.querySelector('#gmp-arrival-stage')?.dataset.selectedGate;
+      syncArrivalDeckDOM(app, gate, { travelMode: select.value, visitStops: state.wander });
+    }
     return;
   }
   if (select.id === 'hub-campaign-status') {

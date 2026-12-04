@@ -97,3 +97,11 @@ export function googleDirections(mode = 'driving', target = destination) {
 
 export const googleMapLink = 'https://www.google.com/maps/search/?' + new URLSearchParams({ api: '1', query: destination });
 export const googleMapEmbed = 'https://www.google.com/maps?' + new URLSearchParams({ q: destination, z: '16', output: 'embed' });
+
+// Public Street View embed shared from Google Maps at the Heidelberg Road approach.
+export const heidelbergStreetView = {
+  embed: 'https://www.google.com/maps/embed?pb=!4v1796408780303!6m8!1m7!1sPmi_ZkK9ieTH96OfwEZ37w!2m2!1d-26.27944560971258!2d28.12542381069305!3f71.07131242659416!4f0!5f0.7820865974627469',
+  link: 'https://www.google.com/maps/@?' + new URLSearchParams({
+    api: '1', map_action: 'pano', viewpoint: '-26.2794456,28.1254238', pano: 'Pmi_ZkK9ieTH96OfwEZ37w', heading: '71',
+  }),
+};

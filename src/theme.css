@@ -346,8 +346,7 @@
 }
 [data-appearance="dark"] .arrival-smart-label,
 [data-appearance="dark"] .arrival-dock-address svg,
-[data-appearance="dark"] .arrival-maps-inline,
-[data-appearance="dark"] .gmp-pano-bar .text-link {
+[data-appearance="dark"] .gmp-pane-bar .text-link {
   color: var(--night-accent);
 }
 [data-appearance="dark"] .arrival-gate-pill {
@@ -409,7 +408,7 @@
   color: var(--night-accent);
 }
 [data-appearance="dark"] :is(
-  .arrival-theater-head h3, .arrival-deck-header h3, .arrival-deck-divider h4,
+  .arrival-theater-head h2, .arrival-deck-header h3, .arrival-deck-divider h4,
   .arrival-walk-copy strong, .arrival-walk-metric strong, .arrival-gate-note strong,
   .arrival-info-block > strong, .map-transport legend
 ) {

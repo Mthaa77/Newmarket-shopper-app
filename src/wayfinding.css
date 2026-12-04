@@ -102,11 +102,11 @@
   font-size: clamp(1.38rem,2.2vw,1.88rem);
   color: var(--wayfinding-ink);
 }
-.arrival-theater-head h3 {
+.arrival-theater-head h2 {
   margin: 0;
   line-height: 1.24;
   font-family: var(--sans);
-  font-size: clamp(1.04rem,1.45vw,1.22rem);
+  font-size: clamp(1.2rem,2vw,1.55rem);
   color: var(--wayfinding-ink);
 }
 .map-interior-heading p,
@@ -247,18 +247,14 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px 16px;
-  margin: 14px 0 12px;
+  margin-bottom: 14px;
 }
 
-.arrival-maps-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: .84rem;
-  font-weight: 700;
-  white-space: nowrap;
+.arrival-gate-dock {
+  margin-top: clamp(18px, 3vw, 30px);
+  padding-top: clamp(15px, 2.5vw, 24px);
+  border-top: 1px solid var(--wayfinding-border);
 }
-.arrival-maps-inline svg { width: 15px; height: 15px; }
 
 .arrival-view-switch {
   display: inline-flex;
@@ -269,8 +265,6 @@
   border-radius: 11px;
   background: #eff5f7;
 }
-.arrival-view-switch[hidden] { display: none; }
-
 .arrival-switch-btn {
   min-height: 40px;
   padding: 6px 12px;
@@ -291,16 +285,32 @@
   box-shadow: 0 2px 6px #142b411a;
 }
 
-.map-google-frame {
-  width: 100%;
-  height: clamp(340px, 44vw, 520px);
+.gmp-arrival-stage { position: relative; }
+.gmp-arrival-stage [hidden] { display: none; }
+
+.gmp-pane iframe {
   display: block;
-  background: #e8eef0;
-  border: 1px solid var(--wayfinding-border);
-  border-radius: 15px;
+  border: 0;
+  color-scheme: light;
 }
 
-.gmp-arrival-stage { position: relative; }
+#gmp-public-views .gmp-pano-pane {
+  background: #193d56 url('/public/media/newmarket-entrance.webp') center / cover no-repeat;
+}
+
+.gmp-pane-bar .text-link {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  font-weight: 700;
+}
+
+.arrival-theater :is(button, a, iframe):focus-visible {
+  outline: 2px solid var(--wayfinding-ink);
+  outline-offset: 3px;
+}
+
+.gmp-pane > iframe:focus-visible { outline-offset: -3px; }
 
 .gmp-split {
   display: grid;
@@ -328,7 +338,7 @@
   grid-template-rows: minmax(340px, 1fr) auto;
   overflow: hidden;
   border: 1px solid var(--wayfinding-border);
-  border-radius: 15px;
+  border-radius: clamp(13px, 2vw, 20px);
   background: #e8eef0;
 }
 
@@ -417,16 +427,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
   flex: 1 1 220px;
   min-width: 0;
 }
 
 .gmp-pano-caption-text {
-  flex: 1 1 auto;
+  flex: 1 1 160px;
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .gmp-pano-bar .text-link {
@@ -440,16 +448,11 @@
 .gmp-pano-bar .text-link svg { width: 14px; height: 14px; }
 
 .gmp-pano-empty {
-  position: absolute;
-  inset: 0 0 60px;
-  display: grid;
-  place-content: center;
-  padding: 20px;
-  text-align: center;
-  background: rgba(16, 43, 66, 0.88);
-  color: #f4fbff;
+  grid-area: 1 / 1;
+  z-index: 1;
 }
-.gmp-pano-empty p { margin: 6px 0 0; font-size: .84rem; color: #dbe8ee; max-width: 34ch; }
+.gmp-pano-pane .gmp-pano-canvas { grid-area: 1 / 1; }
+.gmp-pano-pane:has(.gmp-pano-empty:not([hidden])) .gmp-pano-hud { display: none; }
 
 /* Two-Column Command Deck Beneath Theater */
 .arrival-command-deck {
@@ -704,27 +707,6 @@
 .home-gate-card strong { font-size: .92rem; line-height: 1.2; }
 .home-gate-card small { font-size: .74rem; color: #d5e6ed; line-height: 1.3; }
 
-/* Quota Banner */
-.gmp-quota-banner {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  padding: 10px 16px;
-  border-bottom: 1px solid #e6c675;
-  background: #fff8e6;
-  color: #573604;
-  font-size: .84rem;
-  line-height: 1.4;
-  text-align: center;
-  box-shadow: 0 4px 12px -8px #0004;
-}
-.gmp-quota-banner a {
-  color: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
 @media (min-width:960px) {
   .page-navigate .map-sheet { grid-area: 1 / 2; }
   .page-navigate .map-column { grid-area: 1 / 1; }
@@ -738,6 +720,7 @@
   .gmp-split {
     grid-template-columns: minmax(0, 1fr);
   }
+  .gmp-pano-pane { grid-row: 1; }
   .arrival-command-deck {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -777,9 +760,6 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .arrival-maps-inline {
-    display: none;
-  }
   .arrival-switch-btn {
     min-height: 40px;
     padding: 5px 6px;
@@ -789,7 +769,9 @@
     grid-template-rows: minmax(255px, 1fr) auto;
   }
   .gmp-map-canvas,
-  .gmp-pano-canvas {
+  .gmp-pano-canvas,
+  .gmp-arrival-stage[data-view-mode="streetview"] .gmp-pano-canvas,
+  .gmp-arrival-stage[data-view-mode="map"] .gmp-map-canvas {
     min-height: 255px;
     height: clamp(255px, 44svh, 340px);
   }

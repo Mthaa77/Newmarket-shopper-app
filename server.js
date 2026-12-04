@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import campaignsHandler from './api/campaigns.js';
 import directoryHandler from './api/directory.js';
+import mapsConfigHandler from './api/maps-config.js';
 import passesHandler from './api/passes.js';
 import previewHandler from './api/preview.js';
 import studioHandler from './api/studio.js';
@@ -36,10 +37,7 @@ app.all('/api/passes', invoke(passesHandler));
 app.all('/api/preview', invoke(previewHandler));
 app.all('/api/studio', invoke(studioHandler));
 app.all('/api/wayfinding', invoke(wayfindingHandler));
-app.get('/api/maps-config', (_req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  res.json({ apiKey: process.env.VITE_GOOGLE_MAPS_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '' });
-});
+app.all('/api/maps-config', invoke(mapsConfigHandler));
 
 app.get('/p/:id', (req, res, next) => invoke(previewHandler, { id: req.params.id })(req, res, next));
 app.get('/map/:point', (req, res, next) => invoke(wayfindingHandler, { point: req.params.point })(req, res, next));
