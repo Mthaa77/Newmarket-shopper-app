@@ -61,13 +61,13 @@ export async function playWelcomeTransition(revealHome) {
   try {
     await scene.animate(
       [{ opacity: 0 }, { opacity: 1 }],
-      { duration: 280, easing: 'cubic-bezier(.32,0,.28,1)', fill: 'forwards' },
+      { duration: 360, easing: 'cubic-bezier(.32,0,.28,1)', fill: 'forwards' },
     ).finished.catch(() => {});
 
     if (!revealHome()) return;
     await scene.animate(
-      [{ opacity: 1 }, { opacity: 1, offset: .18 }, { opacity: 0 }],
-      { duration: 580, easing: 'ease-in-out', fill: 'forwards' },
+      [{ opacity: 1 }, { opacity: 1, offset: .42 }, { opacity: 0 }],
+      { duration: 1100, easing: 'cubic-bezier(.42,0,.22,1)', fill: 'forwards' },
     ).finished.catch(() => {});
   } finally {
     scene.remove();

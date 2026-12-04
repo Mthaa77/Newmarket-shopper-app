@@ -148,6 +148,21 @@ body:has(.welcome) { padding-bottom: 0; background: var(--brand-deep); }
     radial-gradient(ellipse at 50% 41%, #24424f 0%, transparent 58%),
     linear-gradient(155deg, #142530, #0a1520 74%);
   pointer-events: none;
+  overflow: hidden;
+}
+
+.welcome-transition::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -30%;
+  background: radial-gradient(ellipse at center, #81c8c02b, #3d688522 32%, transparent 62%);
+  animation: welcome-halo 1.2s ease-out both;
+}
+
+@keyframes welcome-halo {
+  from { opacity: 0; transform: scale(.8); }
+  55%, to { opacity: 1; transform: scale(1); }
 }
 
 .welcome-transition-mark {
@@ -155,7 +170,7 @@ body:has(.welcome) { padding-bottom: 0; background: var(--brand-deep); }
   justify-items: center;
   gap: clamp(1rem, 2.8vh, 1.65rem);
   width: min(64vw, 24rem);
-  animation: welcome-mark-settle .59s cubic-bezier(.18,.65,.3,1) both;
+  animation: welcome-mark-settle .72s cubic-bezier(.18,.65,.3,1) both;
 }
 
 .welcome-transition-mark img {
@@ -169,11 +184,11 @@ body:has(.welcome) { padding-bottom: 0; background: var(--brand-deep); }
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--brand-tan), #8cd9cb, transparent);
   box-shadow: 0 0 16px #86dbcc44;
-  animation: welcome-line-settle .54s .06s cubic-bezier(.18,.65,.3,1) both;
+  animation: welcome-line-settle .68s .12s cubic-bezier(.18,.65,.3,1) both;
 }
 
 @keyframes welcome-mark-settle {
-  from { opacity: .35; transform: translateY(8px); }
+  from { opacity: .35; transform: translateY(8px) scale(.98); }
   to { opacity: 1; transform: none; }
 }
 
