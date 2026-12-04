@@ -6,6 +6,8 @@ import { categoryImage, tenantImage } from './image-assets.js';
 import { galleryView } from './gallery.js';
 
 const browse = group => pathFor('explore',group);
+import { googleDirections } from './mall-location.js';
+
 const directory = (group, category = '') => pathFor('directory', ...[group,category].filter(Boolean));
 const pile = (items, cls = 'card-grid') => `<div class="${cls}">${items.map(place => placeCard(place)).join('')}</div>`;
 export function carousel(id, items, template, panelLabel, controls = '') {
@@ -140,6 +142,7 @@ export function directoryView(group, category) {
   if (!Object.hasOwn(groups,group) || (category && !Object.hasOwn(config.categories,category))) return null;
   return `${heading(safe(category || (group === 'shop' ? 'Store directory' : group === 'dine' ? 'Dining directory' : group === 'services' ? 'Services directory' : 'Lifestyle directory')), '',`Explore · ${config.name}`)}
     ${searchInput('directory-search','Search this directory')}
+    <p class="muted">Listings checked 4 December 2026. ${external(mall.directory,'Official mall directory')}</p>
     <nav class="chips" aria-label="Categories">${[['','All places'], ...Object.keys(config.categories).map(key => [key,key])].map(([key,name]) => link(directory(group,key),safe(name),`chip ${key === (category || '') ? 'active' : ''}`,key === (category || '') ? 'aria-current="page"' : '')).join('')}</nav>
     <div id="directory-results" aria-live="polite">${directoryResults(group,category,'')}</div>`;
 }
@@ -160,12 +163,15 @@ export function placeView(place,state) {
   const saved = state.wander.includes(place.id);
   const phones = place.phone.split(/\s*\/\s*/).filter(Boolean);
   const storeHours = place.hours?.some(Boolean) ? `<dl class="store-hours">${tradingHours.map(({days}, index) => place.hours[index] ? `<div><dt>${safe(days)}</dt><dd>${safe(place.hours[index])}</dd></div>` : '').join('')}</dl>` : '';
+  const locationAction = place.destination
+    ? external(googleDirections('driving', place.destination), `${icon('map')} Get directions`, 'pill primary')
+    : link(mapHref(place), `${icon('map')} View shop location`, 'pill primary');
   const photo = tenantImage(place.id);
   const visual = photo ? `<div class="detail-visual"><img class="media" src="${photo.url}" alt="${safe(photo.label)}" fetchpriority="high"><span class="image-note">${safe(photo.label)}</span></div>` : '';
   return `<article class="detail">${visual}
     <div class="detail-copy">${heading(safe(place.name),safe(placeLocation(place)),safe(place.category))}
       <p>${safe(place.description)}.</p>
-      <div class="detail-actions">${link(mapHref(place),`${icon('map')} View shop location`,'pill primary')}${button('wander',`${icon(saved ? 'check' : 'pin')} ${saved ? 'Pinned to My Visit' : 'Pin to My Visit'}`,'pill',`data-id="${place.id}" aria-pressed="${saved}"`)}</div>
+      <div class="detail-actions">${locationAction}${button('wander',`${icon(saved ? 'check' : 'pin')} ${saved ? 'Pinned to My Visit' : 'Pin to My Visit'}`,'pill',`data-id="${place.id}" aria-pressed="${saved}"`)}</div>
       <div class="rows">${phones.map(phone => row('tel:'+phone.replace(/[^0-9+]/g,''),'phone',phone,'Published store number')).join('')}${row(pathFor('service','guest-services'),'info','Ask mall reception','Confirm store-specific hours and facilities')}</div>${storeHours}
     </div></article>`;
 }

@@ -8,7 +8,7 @@ import { directoryView, eventView, exploreView, searchResults, transportView } f
 import { pathFor, safe } from '../src/ui.js';
 
 test('mall listings have unique ids and configured categories', () => {
-  assert.equal(places.length,71);
+  assert.equal(places.length,72);
   assert.equal(places.length,new Set(places.map(place => place.id)).size);
   assert(places.every(place => Object.hasOwn(groups[place.group].categories,place.category)));
   for (const [group,config] of Object.entries(groups)) {
@@ -19,7 +19,7 @@ test('mall listings have unique ids and configured categories', () => {
 });
 
 test('search handles name variants, accents, units and missing entries', () => {
-  assert.deepEqual(findMatches(places,' FOOD   LOVERS ').map(place => place.id),['food-lovers-market']);
+  assert.deepEqual(findMatches(places,' FOOD   LOVERS ').map(place => place.id).sort(),['food-lovers-market','seattle-coffee-company']);
   assert(findMatches(places,'  CAFES ').some(place => place.id === 'mugg-and-bean'));
   assert(findMatches(places,'11').some(place => place.id === 'checkers-hyper'));
   assert.match(searchResults('no such store'),/No results/);
@@ -33,6 +33,12 @@ test('store locator uses known units and directs visitors to the published layou
   assert.match(mapResults(initialMap('amenity','washroom')),/published layout/);
   assert.equal(placeLocation(findPlace('plumblink-plus')),'Shop number unavailable');
   assert.equal(placeLocation(findPlace('webuycars')),'Parking Lot Pod');
+  assert.match(searchResults('Makro'),/Standalone store/);
+  assert.match(mapResults(initialMap('place','makro')),/destination=Makro\+Alberton/);
+  assert.equal(findPlace('decathlon'),undefined);
+  assert.equal(findPlace('mr-price-home').unit,'59');
+  assert.equal(findPlace('yuppiechef').unit,'37');
+  assert.equal(placeLocation(findPlace('seattle-coffee-company')), 'At Food Lover’s Market');
   map.query = 'virgin active';
   assert.deepEqual(listedMarkers(map).map(place => place.id),['virgin-active']);
 });

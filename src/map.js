@@ -6,6 +6,7 @@ import { entrancePins, featuredPins, planPoint, shopPins } from './map-layout.js
 import { drawMapCamera, focusMapPoint, resetMapCamera } from './map-camera.js';
 import { wayfindingPoint } from './wayfinding-points.js';
 import { mapOverview } from './map-arrival.js';
+import { googleDirections } from './mall-location.js';
 
 export function initialMap(mode,id,view = '3d',target = '') {
   const amenity = mode === 'amenity' && amenities.some(item => item.id === id) ? id : '';
@@ -57,6 +58,11 @@ export function mapResults(state) {
   if (selected) {
     const start = wayfindingPoint(state.start);
     const pinned = Object.hasOwn(shopPins,selected.id);
+    if (selected.destination) {
+      return `<div class="locator-selected"><h2>${safe(selected.name)}</h2><p>${safe(placeLocation(selected))}</p>
+        <div class="detail-actions">${external(googleDirections('driving', selected.destination), 'Get directions', 'pill primary')}${link(placeHref(selected),'Store details','pill')}</div>
+        ${button('reset-map-filter','Search another store','text-link')}</div>`;
+    }
     return `<div class="locator-selected">${start ? `<p class="eyebrow">From ${safe(start.title)}</p>` : ''}<h2>${safe(selected.name)}</h2><p>${safe(placeLocation(selected))}</p>
       <p class="muted">${pinned ? 'A matching unit is marked on the Original 2D plan.' : 'Check the current mall PDF or ask reception for the shop location.'}</p>
       <div class="detail-actions">${state.mode === '3d' ? button('map-model-jump',`See on 3D map ${icon('target')}`,'pill primary map-model-jump') : pinned ? button('marker',`Centre on map ${icon('target')}`,'pill primary',`data-id="${selected.id}"`) : layoutLink()}${link(placeHref(selected),'Store details','pill')}</div>

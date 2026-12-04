@@ -7,9 +7,9 @@ export const mallLocation = {
 const destination = `${mallLocation.name}, ${mallLocation.area}, South Africa`;
 export const travelModes = { driving:'Drive', walking:'Walk', transit:'Public transport' };
 
-export function googleDirections(mode = 'driving') {
+export function googleDirections(mode = 'driving', target = destination) {
   const params = new URLSearchParams({
-    api:'1', destination,
+    api:'1', destination:target,
     travelmode:Object.hasOwn(travelModes,mode) ? mode : 'driving',
     dir_action:'navigate',
   });

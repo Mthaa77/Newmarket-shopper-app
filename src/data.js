@@ -30,7 +30,7 @@ export const groups = {
   }},
 };
 
-export const places = tenantRecords.map(([id,name,group,category,unit,phone,image,description]) => ({id,name,group,category,unit,phone,image,description}));
+export const places = tenantRecords.map(([id,name,group,category,unit,phone,image,description,destination]) => ({id,name,group,category,unit,phone,image,description,destination}));
 export const findPlace = id => places.find(place => place.id === id);
 export function placeLocation(place) {
   if (!place.unit) return 'Shop number unavailable';

@@ -509,7 +509,7 @@ const BUILDINGS = [
    poly:[[640,561],[689,554],[701,586],[653,593]]},
   {id:'b35', num:'35', name:'Store 35', cat:'Specialty store', color:C.gold, h:.75, ang:-32,
    poly:[[628,569],[641,567],[644,578],[631,580]]},
-  {id:'b37', num:'37', name:'Store 37', cat:'Specialty store', color:C.navy, h:.95, ang:-30,
+  {id:'b37', num:'37', name:'Yuppiechef', cat:'Kitchenware & homeware', color:C.navy, h:.95, ang:-30,
    poly:[[690,597],[746,589],[759,621],[704,629]]},
   {id:'b38', num:'38', name:'Store 38', cat:'Specialty store', color:C.lblue, h:.9, ang:-28,
    poly:[[752,625],[807,618],[821,651],[767,659]]},
@@ -552,15 +552,14 @@ const BUILDINGS = [
   {id:'b57', num:'57', name:'Store 57', cat:'Specialty store', color:C.green, h:1.0, ang:-32,
    poly:[[318,689],[359,683],[373,717],[333,723]]},
 
-  /* ---- Decathlon ---- */
-  {id:'b59', num:'59', name:'Unit 59', cat:'Reference footprint', color:C.lblue, h:1.25, ang:24,
+  {id:'b59', num:'59', name:'Mr Price Home', cat:'Homeware & furnishings', color:C.lblue, h:1.25, ang:24,
    poly:[[952,692],[1034,668],[1086,727],[1004,750]]}
 ];
 
 /* ---------- flat "parcel" areas drawn on the ground with dashed borders + labels ---------- */
 const PARCELS = [
-  {id:'makro', name:'makro', cat:'Planned anchor development',
-   desc:'Outlined as a development stand on the Heidelberg Road side of the precinct. The outlined site comes from the reference plan.',
+  {id:'makro', name:'Makro', cat:'Standalone store',
+   desc:'Standalone Makro on Heidelberg Road in Newmarket Park. The outline is a reference footprint.',
    shape:[[30,565],[118,565],[118,625],[30,625]], fill:'#ffffff', dash:true,
    label:{text:'makro', font:'800 30px "Open Sans"', color:'#101010', dy:2}},
   {id:'pegasus', name:'PEGASUS', cat:'Planned development stand',
@@ -850,7 +849,7 @@ function shade(hex, amt){
 
 /* --- brand roof art --- */
 const BRAND_SIZE = { checkers:[170,140], dischem:[150,84], foodlovers:[112,112], builders:[240,150],
-                     active:[115,72], wimpy:[84,44], outdoor:[86,40], decathlon:[84,52] };
+                     active:[115,72], wimpy:[84,44], outdoor:[86,40] };
 function drawBrand(ctx, brand, cx, cy, ang, b, bw, bh){
   ctx.save(); ctx.translate(cx,cy); ctx.rotate(ang*Math.PI/180);
   const [W0,H0] = BRAND_SIZE[brand];
@@ -891,10 +890,6 @@ function drawBrand(ctx, brand, cx, cy, ang, b, bw, bh){
     ctx.lineWidth=2.6; ctx.strokeRect(-40,-16,80,32);
     ctx.font='800 13px "Open Sans"'; ctx.fillText('OUTDOOR', 0, -5);
     ctx.font='700 9px "Open Sans"';  ctx.fillText('W A R E H O U S E', 0, 8);
-  } else if(brand==='decathlon'){
-    ctx.fillStyle='#fff'; ctx.fillRect(-38,-14,76,20);
-    ctx.fillStyle='#dc1f2e'; ctx.font='800 13px "Open Sans"'; ctx.fillText('DECATHLON', 0, -3);
-    ctx.fillStyle='#fff'; ctx.font='800 20px "Open Sans"'; ctx.fillText(b.num, 0, 22);
   }
   ctx.restore();
 }
