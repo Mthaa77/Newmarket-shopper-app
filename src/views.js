@@ -78,28 +78,31 @@ export function homeView(state, selected) {
   const slides = [activities[0], ...promotions, ...activities.slice(1)];
   const renderSlide = (slide, index) => `<article class="spotlight-slide">
     <img src="${safe(slide.photo)}" alt="" ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}>
-    <div class="spotlight-copy"><p>${safe(slide.label)}</p><h2>${safe(slide.title)}</h2>
+    <div class="spotlight-copy"><p class="spotlight-label">${safe(slide.label)}</p><h2>${safe(slide.title)}</h2>
       <p>${safe(slide.description)}</p>
       ${link(slide.href, safe(slide.action) + icon('arrow'), 'spotlight-action')}
     </div>
   </article>`;
   return `
-    <section class="home-spotlight" aria-labelledby="spotlight-title">
-      <div class="spotlight-heading"><h1 id="spotlight-title">Find your next reason to visit</h1>
-        ${link(pathFor('promotions'), 'See all offers ' + icon('arrow'), 'text-link')}</div>
-      ${carousel('home-spotlight', slides, renderSlide, 'Mall promotions and activities',
-        '<button type="button" class="spotlight-play" data-rotation>Pause</button>')}
-    </section>
-    <form id="overview-search" class="overview-search spotlight-search" role="search">
-      ${icon('search')}<input name="query" type="search" aria-label="Find a store, restaurant or service" placeholder="Search shops, dining and services" autocomplete="off"><button type="submit" aria-label="Search the mall">${icon('arrow')}</button>
-    </form>
-    ${state.wander.length?link('#/wander',`Continue my visit · ${state.wander.length} stops ${icon('right')}`,'pill primary'):''}
-    ${promos.shelf()}
+    <div class="home-intro">
+      <h1>Your day at Newmarket</h1>
+      <form id="overview-search" class="overview-search" role="search">
+        ${icon('search')}<input name="query" type="search" aria-label="Find a store, restaurant or service" placeholder="Search the mall" autocomplete="off"><button type="submit" aria-label="Search the mall">${icon('arrow')}</button>
+      </form>
+    </div>
     <section class="visit-strip" aria-label="Visitor essentials">
-      ${link(pathFor('hours'),`<span class="visit-icon">${icon('clock')}</span><span><small>Standard hours today</small><strong>${todayHours()}</strong>${statusBadge(centreStatus)}</span>${icon('right')}`,'visit-tile')}
-      ${link(pathFor('navigate'),`<span class="visit-icon">${icon('map')}</span><span><small>Find a shop number</small><strong>Mall layout</strong></span>${icon('right')}`,'visit-tile')}
-      ${link(pathFor('navigate', 'arrival'),`<span class="visit-icon">${icon('route')}</span><span><small>Curb-to-counter</small><strong>360° Entrances &amp; routes</strong></span>${icon('right')}`,'visit-tile')}
+      ${link(pathFor('hours'),`<span class="visit-icon">${icon('clock')}</span><span><strong>Trading hours</strong><small>${todayHours()}</small>${statusBadge(centreStatus)}</span>${icon('right')}`,'visit-tile')}
+      ${link(pathFor('navigate'),`<span class="visit-icon">${icon('map')}</span><span><strong>Mall map</strong><small>Find a shop</small></span>${icon('right')}`,'visit-tile')}
+      ${link(pathFor('navigate', 'arrival'),`<span class="visit-icon">${icon('route')}</span><span><strong>Getting here</strong><small>Directions &amp; 360°</small></span>${icon('right')}`,'visit-tile')}
     </section>
+    ${state.wander.length ? link(pathFor('wander'), `Continue my visit · ${state.wander.length} ${state.wander.length === 1 ? 'stop' : 'stops'} ${icon('right')}`, 'text-link home-resume') : ''}
+    <section class="section home-spotlight" aria-label="Mall promotions and activities">
+      ${carousel('home-spotlight', slides, renderSlide, 'Mall promotions and activities',
+        '<button type="button" class="spotlight-play" data-rotation>Pause</button>' +
+        link(pathFor('promotions'), 'All offers ' + icon('arrow'), 'text-link spotlight-offers'))}
+    </section>
+    ${section('Explore the mall',`<div class="overview-grid">${shortcuts.map(([glyph,title,copy,path]) => link(path,`<span class="shortcut-icon">${icon(glyph)}</span><div><strong>${title}</strong><small>${copy}</small></div>${icon('arrow')}`,'overview-tile')).join('')}</div>`)}
+    ${promos.shelf()}
     <section class="centre-brief-strip" aria-label="Right now at Newmarket">
       <div class="centre-brief-lead">
         <p class="eyebrow">${safe(moment.focusNote)}</p>
@@ -114,41 +117,33 @@ export function homeView(state, selected) {
         ${notices.map(item => `<div class="centre-fact"><span class="centre-fact-icon">${icon(item.icon)}</span><div><strong>${safe(item.title)}</strong><small>${safe(item.detail)}</small></div></div>`).join('')}
       </div>
     </section>
-    ${section('Explore the mall',`<div class="overview-grid">${shortcuts.map(([glyph,title,copy,path]) => link(path,`<span class="shortcut-icon">${icon(glyph)}</span><div><strong>${title}</strong><small>${copy}</small></div>${icon('arrow')}`,'overview-tile')).join('')}</div>`)}
     <section class="planner-panel" aria-labelledby="planner-title">
       <div class="planner-intro"><span class="planner-icon">${icon('list')}</span><h2 id="planner-title">Make the most of your visit</h2><p>Pick a ready-made itinerary, then keep your stops together in My Visit.</p></div>
       <div id="visit-planner">${plannerView(selected || moment.plan, state)}</div>
     </section>
     ${section('A look around Newmarket',galleryView())}
     ${section('Shop the essentials',pile(featured.shop.map(findPlace),'tile-rail'),directory('shop'))}
-    <section class="heritage-panel" aria-labelledby="heritage-title">
-      <div><p class="eyebrow">The Newmarket story · ${safe(trustMetadata.propertyOwner)}</p><h2 id="heritage-title">From racecourse to retail</h2><p>The mall opened on the former Newmarket Racecourse in October 2015. A 2023 expansion brought new shops and refreshed the entrances and common areas.</p>
-        <div class="detail-actions">${external(mall.property,`Read the centre’s story ${icon('arrow')}`,'text-link')}${link(pathFor('reference'),'Governance & data standards','text-link')}</div></div>
-      <dl><div><dt>Opened</dt><dd>2015</dd></div><div><dt>Expanded</dt><dd>2023</dd></div><div><dt>Listings</dt><dd>${places.length}</dd></div><div><dt>Audited</dt><dd>${safe(trustMetadata.auditShort)}</dd></div></dl>
-    </section>
-    ${section('Safety, reliability & privacy',`<div class="trust-pillars-grid">${centreTrustPillars.map(pillar => `<article class="trust-pillar-card"><span class="trust-pillar-icon">${icon(pillar.icon)}</span><div><h3>${safe(pillar.title)}</h3><p class="muted">${safe(pillar.detail)}</p></div></article>`).join('')}</div>`,pathFor('support'))}
     ${(() => {
       const smart = state.wander.length ? nearestEntranceForStops(state.wander) : null;
       const featuredGateId = smart?.entrance?.id || 'a';
       return `<section class="home-arrival-studio" aria-labelledby="home-arrival-title">
         <div class="home-arrival-head">
           <div class="home-arrival-copy">
-            <p class="eyebrow">Curb-to-counter arrival · Alberton</p>
-            <h2 id="home-arrival-title">${smart ? `Recommended entry: Gate ${safe(smart.entrance.label)} · ${safe(smart.entrance.name)}` : 'Preview every entrance in 360°'}</h2>
-            <p>${safe(mall.address)}${smart ? ` · Matched to your ${state.wander.length} saved ${state.wander.length === 1 ? 'stop' : 'stops'}.` : ' · Scout your curb approach and step onto the indoor mall map.'}</p>
+            <h2 id="home-arrival-title">${smart ? `Recommended entry: Gate ${safe(smart.entrance.label)} · ${safe(smart.entrance.name)}` : 'See the approach in 360°'}</h2>
+            <p>${smart ? `Matched to your ${state.wander.length} saved ${state.wander.length === 1 ? 'stop' : 'stops'}.` : 'Look around Heidelberg Road and choose an entrance for your visit.'}</p>
           </div>
           <div class="home-arrival-actions">
             ${link(pathFor('navigate', 'arrival', featuredGateId), `${icon('route')} Open 360° Explorer`, 'pill light')}
             ${external(mall.directions, `Get directions ${icon('arrow')}`, 'pill outline-light')}
           </div>
         </div>
-        <div class="home-arrival-gates" aria-label="Quick 360-degree entrance previews">
+        <nav class="home-arrival-gates" aria-label="Entrance directions">
           ${arrivalGates.map(gate => link(
             pathFor('navigate', 'arrival', gate.id),
             `<span class="home-gate-top"><span>Gate ${safe(gate.label)}</span>${icon('right')}</span><strong>${safe(gate.road)}</strong><small>${safe(gate.curbsideTag)}</small>`,
             `home-gate-card${smart?.entrance?.id === gate.id ? ' is-smart' : ''}`,
           )).join('')}
-        </div>
+        </nav>
       </section>`;
     })()}`;
 }

@@ -50,7 +50,7 @@
   background: radial-gradient(ellipse at 9% 14%, #274961, #13263b 53%, #091727 100%);
 }
 
-[data-appearance="dark"] :is(.visit-tile, .overview-tile, .mall-gallery figure, .heritage-panel, .planner-panel, .offer-feature) {
+[data-appearance="dark"] :is(.visit-tile, .overview-tile, .mall-gallery figure, .planner-panel, .offer-feature) {
   background: var(--night-gradient);
   border-color: var(--line);
 }
@@ -69,7 +69,7 @@
 }
 
 [data-appearance="dark"] :is(
-  .heritage-panel dl div, .explore-offers, .page-explore .explore-tabs, .plan-stop-icon,
+  .explore-offers, .page-explore .explore-tabs, .plan-stop-icon,
   .visit-icon, .shortcut-icon, .planner-icon, .settings-icon, .menu-glyph, .directions
 ) {
   background: var(--soft);

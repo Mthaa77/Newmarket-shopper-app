@@ -1,0 +1,189 @@
+.page-home {
+  --home-gap: clamp(1.75rem, 1.15rem + 2.5vw, 3.5rem);
+  --home-panel-radius: clamp(16px, 2.3vw, 28px);
+  --home-heading-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.45rem);
+  --home-panel-shadow: 0 7px 22px -17px #1b3b5255;
+}
+
+.page-home > :is(.section, .campaign-section, .centre-brief-strip, .planner-panel, .home-arrival-studio) {
+  margin-block: var(--home-gap) 0;
+}
+
+.home-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(12px, 2.5vw, 28px);
+  margin-bottom: clamp(14px, 2vw, 22px);
+}
+
+.home-intro h1 {
+  max-inline-size: 15ch;
+  font-size: clamp(2.25rem, 1.45rem + 3.8vw, 4.65rem);
+  line-height: 1.07;
+  letter-spacing: -.045em;
+  text-shadow: none;
+}
+
+.home-intro .overview-search {
+  min-width: 0;
+  margin: 0;
+  padding: 5px 5px 5px 14px;
+  background: var(--surface);
+  border-color: var(--line);
+  border-radius: 15px;
+  box-shadow: var(--home-panel-shadow);
+}
+
+.home-intro .overview-search input {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.home-intro .overview-search button {
+  width: 44px;
+  height: 44px;
+  background: var(--soft);
+  color: var(--brand-action);
+}
+
+.home-intro .overview-search button:hover { box-shadow: inset 0 0 0 1px currentColor; }
+.home-resume { margin-top: 8px; min-height: 44px; color: var(--brand-action); }
+
+.page-home .visit-strip { margin-top: 0; gap: clamp(6px, 1.2vw, 12px); }
+
+.page-home :is(.visit-tile, .overview-tile) {
+  border-radius: 15px;
+  box-shadow: none;
+}
+
+.page-home :is(.visit-tile, .overview-tile) strong {
+  color: var(--ink);
+  font: 700 clamp(.86rem, .79rem + .35vw, 1.05rem)/1.25 var(--sans);
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+
+.page-home .visit-tile small {
+  margin: 3px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-home .visit-tile .status-badge {
+  margin: 4px 0 0;
+  padding: 2px 6px;
+  font-size: .65rem;
+}
+
+.page-home .home-spotlight { margin-top: clamp(18px, 2.5vw, 32px); }
+
+.home-spotlight .slides {
+  border-radius: var(--home-panel-radius);
+  box-shadow: 0 16px 30px -24px #142b4180;
+}
+
+.home-spotlight .slide { display: grid; }
+
+.home-spotlight .spotlight-slide {
+  min-height: clamp(310px, 34vw, 456px);
+  align-items: center;
+}
+
+.home-spotlight .spotlight-slide img { object-position: 65% 50%; }
+
+.home-spotlight .spotlight-slide::after {
+  background: linear-gradient(90deg, #132b3b 4%, #132b3bef 31%, #132b3b9c 56%, #132b3b14 83%);
+}
+
+.home-spotlight .spotlight-copy { max-width: min(66%, 690px); }
+
+.home-spotlight .spotlight-copy h2 {
+  max-inline-size: 17ch;
+  font-size: clamp(1.95rem, 1.35rem + 2.75vw, 4.1rem);
+  line-height: 1.06;
+}
+
+.home-spotlight .spotlight-label {
+  font-size: .74rem;
+  line-height: 1.35;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+
+.home-spotlight .spotlight-copy p:last-of-type {
+  max-width: 43ch;
+  font-size: clamp(.88rem, .83rem + .28vw, 1.02rem);
+}
+
+.home-spotlight .carousel-controls { justify-content: flex-start; flex-wrap: wrap; gap: 6px; }
+.home-spotlight .spotlight-offers { min-height: 44px; margin-inline-start: auto; }
+
+.page-home :is(.section-heading h2, .planner-intro h2, .home-arrival-copy h2, .campaign-section header h2) {
+  font-size: var(--home-heading-size);
+  line-height: 1.13;
+  letter-spacing: -.03em;
+  text-shadow: none;
+}
+
+.page-home .section-heading { margin-bottom: clamp(10px, 1.5vw, 16px); }
+.page-home .section-heading .text-link { min-height: 44px; }
+.page-home .overview-tile { padding: clamp(11px, 1.6vw, 19px); }
+.page-home .overview-tile small { margin-top: 3px; font-size: .75rem; }
+.page-home .overview-tile .shortcut-icon { width: 36px; height: 36px; border-radius: 11px; }
+
+.page-home :is(.centre-brief-strip, .planner-panel, .campaign-section) {
+  border-radius: var(--home-panel-radius);
+  box-shadow: var(--home-panel-shadow);
+}
+
+.page-home .centre-brief-strip {
+  background: var(--surface);
+  padding: clamp(14px, 2vw, 24px);
+}
+
+.page-home .centre-brief-lead .eyebrow { text-transform: none; letter-spacing: 0; }
+.page-home .centre-brief-lead h2 { text-shadow: none; }
+.page-home .centre-fact { padding-block: 8px; }
+.page-home .planner-panel { padding: clamp(16px, 2.4vw, 30px); }
+
+.page-home .tile-rail .place-card { box-shadow: var(--home-panel-shadow); }
+.page-home .tile-rail .card-title { font: 700 clamp(.93rem, .84rem + .35vw, 1.08rem)/1.3 var(--sans); }
+
+.page-home .photo-gallery { border-radius: var(--home-panel-radius); }
+.page-home .photo-caption strong { letter-spacing: -.02em; text-shadow: none; }
+
+.page-home .home-arrival-studio {
+  gap: clamp(14px, 2vw, 22px);
+  padding: clamp(16px, 2.4vw, 32px);
+  border-radius: var(--home-panel-radius);
+  box-shadow: var(--home-panel-shadow);
+}
+
+.page-home .home-gate-card { padding: 10px 12px; }
+
+@media (max-width: 700px) {
+  .home-intro { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .home-intro h1 { max-inline-size: 17ch; }
+  .page-home .visit-tile { justify-content: flex-start; min-height: 94px; padding: 9px 7px; gap: 6px; }
+  .page-home .visit-tile strong { text-wrap: initial; }
+  .page-home .visit-tile small { font-size: clamp(.67rem, 2.9vw, .75rem); }
+  .page-home .visit-tile .status-badge { line-height: 1.2; white-space: normal; }
+  .home-spotlight .spotlight-slide { min-height: clamp(310px, 84vw, 394px); align-items: end; }
+  .home-spotlight .spotlight-slide::after {
+    background: linear-gradient(0deg, #132b3b 0%, #132b3bef 27%, #132b3b80 62%, #132b3b14 100%);
+  }
+  .home-spotlight .spotlight-copy { max-width: 100%; padding: clamp(16px, 4vw, 26px); }
+  .home-spotlight .spotlight-action { margin-top: 3px; font-size: .84rem; }
+  .page-home .centre-brief-strip { gap: 10px; }
+}
+
+@media (max-width: 350px) {
+  .home-intro .overview-search { gap: 5px; padding-inline-start: 9px; }
+  .home-intro .overview-search > svg { display: none; }
+  .home-spotlight .spotlight-offers { margin-inline-start: 0; }
+}
+
+[data-appearance="dark"] .page-home .centre-brief-strip,
+[data-appearance="dark"] .home-intro .overview-search {
+  background: var(--night-input);
+}

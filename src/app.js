@@ -365,7 +365,7 @@ function observeReveals(main) {
   if (!('IntersectionObserver' in window) || reduceMotion()) return;
   current.revealed ??= new Set();
   const revealed = current.revealed;
-  const targets = main.querySelectorAll(':scope > .section, :scope > .campaign-section, :scope > .visit-strip, :scope > .centre-brief-strip, :scope > .planner-panel, :scope > .heritage-panel, :scope > .home-arrival-studio, :scope > .location-panel, :scope > .nearby-section, :scope > .offer-gallery > .campaign-card');
+  const targets = main.querySelectorAll(':scope > .section, :scope > .campaign-section, :scope > .visit-strip, :scope > .centre-brief-strip, :scope > .planner-panel, :scope > .home-arrival-studio, :scope > .location-panel, :scope > .nearby-section, :scope > .offer-gallery > .campaign-card');
   const keys = new Map(Array.from(targets, (element, index) => [element, index]));
   revealObserver = new IntersectionObserver((entries, observer) => {
     for (const entry of entries) {
@@ -682,13 +682,24 @@ function updatePlanner(el, action) {
   if (!Object.hasOwn(views.visitPlans,id)) return;
   current.plan = id;
   if (action === 'planner-save') {
-    state.wander = [...new Set([...state.wander,...[...app.querySelectorAll("[name=plan-stop]:checked")].map(input=>input.value).filter(findPlace)])];
-    save('Stops added to your Wander List.');
+    const selected = [...app.querySelectorAll('#visit-planner [name=plan-stop]:checked')]
+      .map(input => input.value).filter(findPlace);
+    if (!selected.length) {
+      toast('Select a stop before saving.');
+      return;
+    }
+    state.wander = [...new Set([...state.wander, ...selected])];
+    save('Stops added to My Visit.');
+    snapshot();
+    render();
+    const nextControl = app.querySelector('#visit-planner .plan-actions .pill');
+    nextControl?.focus({ preventScroll: true });
+    playPressFeedback(nextControl);
+    return;
   }
   const section = app.querySelector('#visit-planner');
   section.innerHTML = views.plannerView(id,state);
-  const selector = action === 'planner-save' ? '.plan-actions a' : `[data-plan="${id}"]`;
-  const nextControl = section.querySelector(selector);
+  const nextControl = section.querySelector(`[data-plan="${id}"]`);
   nextControl?.focus({preventScroll:true});
   playPressFeedback(nextControl);
 }
