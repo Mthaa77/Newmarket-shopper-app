@@ -12,7 +12,7 @@ const deploymentHost = process.env.VERCEL_ENV === 'production'
   : process.env.VERCEL_URL;
 if (deploymentHost) {
   const html = await readFile('dist/index.html', 'utf8');
-  const socialPath = '/public/brand/newmarket-preview.jpg';
+  const socialPath = '/public/brand/newmarket-shopper-poster.jpg';
   const imageUrl = new URL(socialPath, 'https://' + deploymentHost).href;
   await writeFile('dist/index.html', html.replace('content="' + socialPath + '"', 'content="' + imageUrl + '"'));
 }
