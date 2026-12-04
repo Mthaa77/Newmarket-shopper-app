@@ -251,13 +251,13 @@ test('arrival view renders Smart-Gate Entrance A-E selector, coordinate directio
   assert.equal(nearestGateForPlace('checkers-hyper')?.id, 'c');
 
   const arrivalHtml = mapArrivalView('driving', { visitStops: ['checkers-hyper'] });
-  assert.match(arrivalHtml, /Smart-Gate Pick/);
+  assert.match(arrivalHtml, /My Visit suggests Entrance C/);
   assert.match(arrivalHtml, /Entrance C · Ascot Road/);
   assert.match(arrivalHtml, /id="gmp-arrival-stage"/);
   assert.match(arrivalHtml, /id="arrival-stage-switcher"/);
   assert.match(arrivalHtml, /data-view-mode="streetview"/);
   assert.match(arrivalHtml, /<iframe[^>]+title="360-degree Street View from Heidelberg Road/);
-  assert.match(arrivalHtml, /shared preview for all entrances/);
+  assert.match(arrivalHtml, /This view stays on Heidelberg Road while you choose a route/);
   assert.match(arrivalHtml, /Step onto Mall Map at Entrance C/);
   assert.match(arrivalHtml, /Copy pickup point/);
   assert.match(arrivalHtml, /Inside walk from Entrance C to My Visit/);

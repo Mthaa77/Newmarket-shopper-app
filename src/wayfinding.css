@@ -29,14 +29,6 @@
     url('/public/media/newmarket-entrance.webp') 63% 59% / cover no-repeat;
 }
 
-.map-hero-arrival { min-height: 204px; }
-.map-hero-kicker {
-  margin: 0 0 8px;
-  font-size: .78rem;
-  font-weight: 700;
-  letter-spacing: .06em;
-  color: #b7e4e2;
-}
 .map-hero h1 {
   color: #fff;
   margin: 0;
@@ -95,80 +87,24 @@
 }
 
 .map-interior-heading { margin: 2px 0 10px; }
-.map-interior-heading h2,
-.arrival-dock-head h2 {
+.map-interior-heading h2 {
   margin: 0;
   line-height: 1.18;
-  font-size: clamp(1.38rem,2.2vw,1.88rem);
-  color: var(--wayfinding-ink);
-}
-.arrival-theater-head h2 {
-  margin: 0;
-  line-height: 1.24;
-  font-family: var(--sans);
-  font-size: clamp(1.2rem,2vw,1.55rem);
+  font-size: clamp(1.38rem, 2.2vw, 1.88rem);
   color: var(--wayfinding-ink);
 }
 .map-interior-heading p,
-.arrival-theater-head p,
 .map-arrival-note { margin: 4px 0 0; color: var(--wayfinding-muted); font-size: .88rem; }
 
-/* Upgraded Full-Width Curb-to-Counter 360° Arrival Experience */
 .arrival-experience {
   display: grid;
   gap: clamp(16px, 2.2vw, 24px);
 }
-
-.arrival-dock-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 20px;
-  margin-bottom: 12px;
-}
-
-.arrival-dock-head .eyebrow { margin: 0 0 3px; }
-.arrival-dock-subtitle {
-  margin: 2px 0 0;
-  color: var(--wayfinding-muted);
-  font-size: .88rem;
-}
-
-.arrival-dock-address {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin: 0;
-  color: var(--wayfinding-muted);
-  font-size: .84rem;
-}
-.arrival-dock-address svg { color: #23635f; }
-
-.arrival-smart-pick {
-  display: grid;
-  gap: 1px;
-  padding: 8px 13px;
-  border: 1px solid #b8d8d4;
-  border-radius: 12px;
-  background: #eef8f6;
-  transition: background-color 150ms ease, border-color 150ms ease;
-}
-.arrival-smart-pick:hover {
-  background: #dff2ef;
-  border-color: #8cc2bb;
-}
-.arrival-smart-label {
-  font-size: .72rem;
-  font-weight: 700;
-  color: #1d5753;
-  font-variant-numeric: tabular-nums;
-}
-.arrival-smart-pick strong { font-size: .88rem; color: var(--wayfinding-ink); }
+.arrival-dock-subtitle { margin-top: 3px; color: var(--wayfinding-muted); font-size: .84rem; }
 
 .arrival-gate-strip {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -237,66 +173,266 @@
 .arrival-gate-pill[aria-pressed="true"] small { color: #d6eaed; }
 
 .arrival-theater {
-  overflow: hidden;
-  padding: clamp(16px, 2.2vw, 24px);
+  --arrival-highlight: #a9e3e2;
+  --arrival-panel: #102536;
+  --arrival-border: #a4c9d24a;
+  --arrival-canvas-height: clamp(325px, 41vw, 510px);
+  padding: clamp(13px, 2.3vw, 28px);
+  border-radius: clamp(20px, 3vw, 34px);
+  border-color: #254052;
+  background: #102536;
+  box-shadow: 0 24px 44px -30px #0c2a43b0;
 }
 
 .arrival-theater-head {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
   display: flex;
-  align-items: center;
+  align-items: end;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px 16px;
-  margin-bottom: 14px;
+  gap: 17px 22px;
+  padding: clamp(18px, 3.7vw, 44px);
+  margin-bottom: clamp(10px, 1.6vw, 20px);
+  border: 1px solid var(--arrival-border);
+  border-radius: clamp(13px, 2.2vw, 23px);
+  color: #e4f2f6;
+  background: #18364a;
+}
+.arrival-theater-head::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #102536f7 2%, #102536d9 37%, #1025365c 100%),
+    url('/public/media/newmarket-entrance.webp') center 49% / cover;
+}
+.arrival-theater-head .arrival-location {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 9px;
+  color: var(--arrival-highlight);
+  font-size: .78rem;
+  font-weight: 700;
+}
+.arrival-theater-head h1 {
+  color: #fffaf1;
+  font-size: clamp(2rem, 1.25rem + 3.5vw, 4.35rem);
+  line-height: 1.04;
+  max-width: 18ch;
+  text-shadow: var(--heading-shadow-photo);
+}
+.arrival-theater-head p:last-of-type { margin-top: 10px; max-width: 47ch; font-size: .93rem; }
+.arrival-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+.arrival-plan-jump {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: var(--arrival-highlight);
+  font-size: .8rem;
+  font-weight: 700;
+}
+.arrival-plan-jump:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.arrival-theater-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 29%);
+  align-items: start;
+  gap: clamp(10px, 1.6vw, 20px);
+}
+.arrival-theater-grid:has(#gmp-arrival-stage[data-view-mode="split"]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.arrival-theater-grid:has(#gmp-arrival-stage[data-view-mode="split"]) .arrival-gate-strip {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 142px), 1fr));
 }
 
 .arrival-gate-dock {
-  margin-top: clamp(18px, 3vw, 30px);
-  padding-top: clamp(15px, 2.5vw, 24px);
-  border-top: 1px solid var(--wayfinding-border);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  scroll-margin-top: 96px;
+  padding: clamp(14px, 1.55vw, 20px);
+  border: 1px solid var(--wayfinding-border);
+  border-radius: clamp(13px, 2vw, 20px);
+  background: var(--surface);
 }
+.arrival-planner-title {
+  font-size: clamp(1.25rem, 1rem + 1vw, 1.62rem);
+  line-height: 1.15;
+  text-shadow: none;
+}
+.arrival-suggestion { color: var(--brand-action); font-size: .77rem; font-weight: 700; }
+.arrival-gate-dock .arrival-gate-strip {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.arrival-theater-grid:not(:has(#gmp-arrival-stage[data-view-mode="split"])) .arrival-gate-pill:last-child {
+  grid-column: 1 / -1;
+}
+.arrival-gate-dock .arrival-gate-pill {
+  grid-template-columns: 26px minmax(0, 1fr);
+  min-height: 53px;
+  gap: 6px;
+  padding: 6px;
+}
+.arrival-gate-dock .arrival-gate-letter { width: 26px; height: 26px; }
+.arrival-gate-dock .arrival-gate-copy strong { white-space: normal; font-size: .77rem; overflow-wrap: anywhere; }
+.arrival-gate-dock .arrival-gate-copy small { white-space: normal; font-size: .65rem; }
+.arrival-dock-head { padding: 10px 0 0; border-top: 1px solid var(--wayfinding-border); }
+.arrival-dock-head h3 { margin: 0; font: 700 .96rem/1.25 var(--sans); color: var(--ink); text-shadow: none; }
+.arrival-gate-dock .arrival-mode-segmented label {
+  padding-inline: 3px;
+  gap: 4px;
+  font-size: .75rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+}
+.arrival-gate-dock .arrival-mode-segmented label svg { width: 13px; height: 13px; }
+.arrival-direction { min-height: 46px; }
+.arrival-gate-dock .map-arrival-note { margin: -5px 0 0; font-size: .78rem; }
 
-.arrival-view-switch {
+.arrival-theater .arrival-view-switch {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   padding: 4px;
-  border: 1px solid var(--wayfinding-border);
-  border-radius: 11px;
-  background: #eff5f7;
+  border: 1px solid var(--arrival-border);
+  border-radius: 13px;
+  background: #102536e8;
 }
-.arrival-switch-btn {
-  min-height: 40px;
-  padding: 6px 12px;
+.arrival-theater .arrival-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  min-height: 44px;
+  padding: 6px 11px;
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--wayfinding-muted);
+  color: #e4f2f6;
   font-size: .8rem;
+  line-height: 1.15;
   font-weight: 700;
   white-space: nowrap;
   transition: background-color 150ms ease, color 150ms ease;
 }
-.arrival-switch-btn:hover { color: var(--wayfinding-ink); }
-.arrival-switch-btn.is-active,
-.arrival-switch-btn[aria-pressed="true"] {
-  background: #fff;
-  color: var(--wayfinding-ink);
-  box-shadow: 0 2px 6px #142b411a;
-}
+.arrival-theater .arrival-switch-btn:hover { background: #27495b; }
+.arrival-theater .arrival-switch-btn[aria-pressed="true"] { background: var(--arrival-highlight); color: #102536; }
+.arrival-theater .arrival-switch-btn:focus-visible { outline-color: var(--arrival-highlight); }
 
 .gmp-arrival-stage { position: relative; }
 .gmp-arrival-stage [hidden] { display: none; }
 
-.gmp-pane iframe {
-  display: block;
-  border: 0;
-  color-scheme: light;
-}
+.gmp-pane iframe { display: block; border: 0; color-scheme: light; }
 
-#gmp-public-views .gmp-pano-pane {
-  background: #193d56 url('/public/media/newmarket-entrance.webp') center / cover no-repeat;
+.arrival-theater [data-arrival-pane] {
+  grid-template-rows: minmax(0, 1fr) auto;
+  border-color: var(--arrival-border);
+  background: var(--arrival-panel);
 }
+.arrival-embed-slot {
+  position: relative;
+  grid-area: 1 / 1;
+  min-height: var(--arrival-canvas-height);
+  background: linear-gradient(0deg, #102536ac, #10253626),
+    url('/public/media/newmarket-entrance.webp') center / cover;
+}
+.arrival-embed-slot iframe {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+[data-arrival-pane][data-ready="true"] iframe { visibility: visible; }
+.arrival-embed-status {
+  z-index: 1;
+  grid-area: 1 / 1;
+  align-self: center;
+  justify-self: center;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #102536ef;
+  color: #f4fcff;
+  font-size: .84rem;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+}
+.arrival-embed-status:empty { display: none; }
+.arrival-theater [data-view-mode="map"] .arrival-embed-slot iframe,
+.arrival-theater [data-view-mode="streetview"] .arrival-embed-slot iframe { height: 100%; min-height: 0; }
+
+.arrival-viewer-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 12px;
+  gap: 9px 14px;
+  color: #f3fafb;
+  border-top: 1px solid var(--arrival-border);
+}
+.arrival-viewer-caption { display: grid; gap: 3px; flex: 1 1 195px; min-width: 0; }
+.arrival-viewer-caption strong { font-size: .95rem; line-height: 1.2; }
+.arrival-viewer-caption small { color: #c2d9e5; font-size: .74rem; line-height: 1.4; }
+.arrival-viewer-actions { display: flex; max-width: 100%; flex-wrap: wrap; gap: 5px; }
+.arrival-viewer-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 6px 9px;
+  border: 1px solid var(--arrival-border);
+  border-radius: 9px;
+  background: #1f3d50;
+  color: #f3fafb;
+  font-size: .74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.arrival-viewer-control svg { width: 14px; height: 14px; }
+.arrival-viewer-control:hover { background: #315568; }
+.arrival-viewer-control:focus-visible { outline-color: var(--arrival-highlight); }
+.arrival-googling { color: var(--arrival-highlight); }
+
+.arrival-viewer-dialog {
+  width: min(96vw, 1380px);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: clamp(9px, 1.4vw, 18px);
+  border: 1px solid var(--arrival-border);
+  border-radius: 20px;
+  background: var(--arrival-panel);
+  color: #f3fafb;
+}
+.arrival-viewer-dialog::backdrop { background: #07121de9; }
+.arrival-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 3px 12px;
+}
+.arrival-dialog-head h2 { color: #f3fafb; font-size: clamp(1.13rem, 1rem + .8vw, 1.65rem); text-shadow: none; }
+.arrival-viewer-dialog .arrival-embed-slot { min-height: clamp(230px, 68dvh, 850px); }
 
 .gmp-pane-bar .text-link {
   display: inline-flex;
@@ -519,16 +655,7 @@
   outline-offset: 2px;
 }
 
-.arrival-primary-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-}
-.arrival-primary-actions .pill {
-  flex: 1 1 210px;
-  justify-content: center;
-  min-height: 46px;
-}
+.arrival-indoor-link { min-height: 46px; }
 
 .arrival-deck-divider {
   border-top: 1px solid var(--wayfinding-border);
@@ -713,14 +840,11 @@
 }
 
 @media (max-width: 960px) {
-  .arrival-gate-strip,
+  .arrival-theater-grid { grid-template-columns: minmax(0, 1fr); }
+  .arrival-plan-jump { display: inline-flex; }
   .home-arrival-gates {
     grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   }
-  .gmp-split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .gmp-pano-pane { grid-row: 1; }
   .arrival-command-deck {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -728,23 +852,18 @@
 
 @media (max-width: 640px) {
   .map-hero { min-height: 175px; }
-  .map-hero-arrival { min-height: 0; padding: 18px 18px 20px; }
   .map-hero::before {
     background-image: linear-gradient(95deg,#142e42ff 3%,#142e42d9 63%,#142e4280 100%),url('/public/media/newmarket-entrance.webp');
   }
-  .arrival-theater {
-    padding: 14px;
-  }
-  .arrival-smart-pick {
-    width: 100%;
-  }
-  .arrival-gate-strip,
+  .arrival-theater { --arrival-canvas-height: clamp(290px, 86vw, 420px); }
+  .page-navigate:has(.arrival-theater) .map-destination { white-space: normal; text-align: center; }
+  .gmp-split { grid-template-columns: minmax(0, 1fr); }
+  .gmp-pano-pane { grid-row: 1; }
   .home-arrival-gates {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
   }
-  .arrival-gate-pill:last-child:nth-child(odd),
   .home-gate-card:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
@@ -752,22 +871,22 @@
     min-height: 52px;
     padding: 8px 10px;
   }
-  .arrival-theater-head {
-    gap: 8px;
-  }
-  .arrival-view-switch {
+  .arrival-theater-head { gap: 14px; }
+  .arrival-header-actions { width: 100%; }
+  .arrival-theater .arrival-view-switch {
     flex: 1 1 100%;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .arrival-switch-btn {
-    min-height: 40px;
+  .arrival-theater .arrival-switch-btn {
+    min-height: 44px;
     padding: 5px 6px;
     font-size: .75rem;
   }
   .gmp-pane {
     grid-template-rows: minmax(255px, 1fr) auto;
   }
+  .arrival-theater .arrival-switch-btn svg { display: none; }
   .gmp-map-canvas,
   .gmp-pano-canvas,
   .gmp-arrival-stage[data-view-mode="streetview"] .gmp-pano-canvas,

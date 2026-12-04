@@ -327,25 +327,18 @@
   border-color: var(--line);
 }
 
-[data-appearance="dark"] :is(.arrival-theater, .arrival-deck-card) {
+[data-appearance="dark"] .arrival-deck-card {
   background: var(--night-gradient);
   border-color: var(--line);
   color: var(--ink);
 }
 [data-appearance="dark"] :is(
-  .arrival-smart-pick, .arrival-gate-note, .arrival-walk-row, .gmp-pane, .gmp-pane-bar,
-  .arrival-view-switch, .arrival-mode-segmented
+  .arrival-gate-note, .arrival-walk-row, .gmp-pane, .gmp-pane-bar, .arrival-mode-segmented
 ) {
   background: var(--night-raised);
   border-color: var(--line);
   color: var(--ink);
 }
-[data-appearance="dark"] .arrival-smart-pick:hover {
-  background: var(--night-hover);
-  border-color: var(--night-accent);
-}
-[data-appearance="dark"] .arrival-smart-label,
-[data-appearance="dark"] .arrival-dock-address svg,
 [data-appearance="dark"] .gmp-pane-bar .text-link {
   color: var(--night-accent);
 }
@@ -379,15 +372,13 @@
 [data-appearance="dark"] .arrival-gate-pill[aria-pressed="true"] .arrival-gate-match {
   color: var(--night-accent-ink);
 }
-[data-appearance="dark"] :is(.arrival-switch-btn, .arrival-mode-segmented label) {
+[data-appearance="dark"] .arrival-mode-segmented label {
   color: var(--muted);
 }
 [data-appearance="dark"] .arrival-mode-segmented label:hover {
   color: var(--ink);
 }
 [data-appearance="dark"] :is(
-  .arrival-switch-btn.is-active,
-  .arrival-switch-btn[aria-pressed="true"],
   .arrival-mode-segmented label:has(:checked)
 ) {
   background: var(--night-accent);
@@ -408,7 +399,7 @@
   color: var(--night-accent);
 }
 [data-appearance="dark"] :is(
-  .arrival-theater-head h2, .arrival-deck-header h3, .arrival-deck-divider h4,
+  .arrival-deck-header h3, .arrival-deck-divider h4,
   .arrival-walk-copy strong, .arrival-walk-metric strong, .arrival-gate-note strong,
   .arrival-info-block > strong, .map-transport legend
 ) {

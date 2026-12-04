@@ -6,6 +6,7 @@ import { applyCampaignFilter, updateCampaignPreview } from './studio-hub.js';
 import { findPlace, groups, localTimeSAST, mall, parking } from './data.js';
 import { initialMap, mapView, updateMap } from './map.js';
 import { mapArrivalView, syncArrivalDeckDOM } from './map-arrival.js';
+import { connectPublicArrivalViewer } from './arrival-viewer.js';
 import { gateById } from './mall-location.js';
 import { controlStreetView, mountArrivalExplorer, setArrivalStageView, switchArrivalGate, updateArrivalTravelMode } from './google-maps-explorer.js';
 import { connectMapCamera, focusMapPoint, operateMapCamera, resetMapCamera } from './map-camera.js';
@@ -194,7 +195,9 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
       if (id === 'arrival') {
         const requestedGate = option && ['a','b','c','d','e'].includes(option) ? option : (current.arrivalGate || '');
         if (requestedGate) current.arrivalGate = requestedGate;
-        content = mapArrivalView(current.mapTravel, { gate: requestedGate, visitStops: state.wander, carNote: state.car });
+        content = mapArrivalView(current.mapTravel, {
+          gate: requestedGate, visitStops: state.wander, carNote: state.car, view: current.arrivalView,
+        });
         break;
       }
       activeMap = current.map ?? initialMap(id,option,preferences.mapMode,context);
@@ -260,6 +263,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
   connectMenu(app.querySelector('#mall-menu'));
   if (page === 'navigate' && id === 'arrival') {
     arrivalExplorer = new AbortController();
+    connectPublicArrivalViewer(app, arrivalExplorer.signal);
     void mountArrivalExplorer(app, {
       signal: arrivalExplorer.signal,
       travelMode: current.mapTravel || 'driving',
@@ -873,7 +877,13 @@ app.addEventListener('click',async event => {
     }
   }
   else if (action === 'arrival-stage-mode') {
-    setArrivalStageView(app, el.dataset.mode);
+    current.arrivalView = el.dataset.mode;
+    setArrivalStageView(app, current.arrivalView);
+  }
+  else if (action === 'arrival-plan') {
+    const planner = app.querySelector('#arrival-gate-planner');
+    planner?.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'instant' : 'smooth' });
+    planner?.querySelector('[data-action="arrival-gate"][aria-pressed="true"]')?.focus({ preventScroll: true });
   }
   else if (action === 'sv-look') {
     controlStreetView(app, el.dataset.sv);
@@ -1179,6 +1189,8 @@ document.querySelector('.skip').addEventListener('click',event => {
 render({scroll:0});
 
 promos.initialisePromotions().then(() => {
+  // The arrival page has no promotion content. Keep its active Google viewer and focus intact.
+  if (app.querySelector('.arrival-theater')) return;
   if (enteringWelcome) {
     refreshAfterWelcome = true;
     return;

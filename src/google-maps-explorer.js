@@ -1,5 +1,5 @@
 import { arrivalGates, gateById, googleMapLink, heidelbergStreetView } from './mall-location.js';
-import { insidePortalHref, renderHeidelbergStreetView, syncArrivalDeckDOM } from './map-arrival.js';
+import { renderHeidelbergStreetView, syncArrivalDeckDOM } from './map-arrival.js';
 import { icon, safe } from './ui.js';
 
 const ATTRIBUTION_ID = 'gmp_mcp_codeassist_v1_aistudio';
@@ -328,7 +328,6 @@ export async function mountArrivalExplorer(root, { travelMode = 'driving', visit
             <div class="gmp-pano-meta">
               <span id="gmp-pano-caption" class="gmp-pano-caption-text">Loading 360° approach…</span>
               <a id="gmp-shared-pano-link" class="text-link" href="${safe(heidelbergStreetView.link)}" target="_blank" rel="noopener noreferrer" hidden>Open Street View ${icon('expand')}</a>
-              <a id="gmp-portal-link" class="text-link" href="${safe(insidePortalHref(activeGateId, visitStops))}">Mall Map ${icon('arrow')}</a>
             </div>
           </div>
         </div>
