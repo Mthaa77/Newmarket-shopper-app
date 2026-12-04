@@ -11,9 +11,9 @@
   isolation: isolate;
   position: relative;
   overflow: hidden;
-  padding: clamp(22px,4.4vw,58px);
-  margin-bottom: 15px;
-  border-radius: clamp(18px,2.6vw,30px);
+  padding: clamp(22px,4.4vw,54px);
+  margin-bottom: 16px;
+  border-radius: clamp(18px,2.4vw,26px);
   color: #eff5fa;
   background: #142e42;
   border: 1px solid #203d52;
@@ -25,21 +25,29 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(90deg,#142e42 5%,#142e42fb 28%,#142e429e 58%,#142e420d 100%),
+  background: linear-gradient(90deg,#142e42 5%,#142e42fb 30%,#142e42a6 58%,#142e4214 100%),
     url('/public/media/newmarket-entrance.webp') 63% 59% / cover no-repeat;
 }
 
-.map-hero-arrival { min-height: 182px; }
+.map-hero-arrival { min-height: 204px; }
+.map-hero-kicker {
+  margin: 0 0 8px;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: #b7e4e2;
+}
 .map-hero h1 {
   color: #fff;
   margin: 0;
-  font-size: clamp(2.55rem,6.3vw,4.9rem);
-  line-height: 1.04;
-  letter-spacing: -.045em;
+  max-width: 15ch;
+  font-size: clamp(2.25rem,5.4vw,4.15rem);
+  line-height: 1.05;
+  letter-spacing: -.04em;
   text-shadow: 0 3px 20px #101d2f7d;
 }
-.map-hero p { margin: .62rem 0 0; max-width: 39ch; color: #e5f1f6; }
-.map-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 17px; }
+.map-hero p { margin: .62rem 0 0; max-width: 44ch; color: #e5f1f6; }
+.map-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .map-hero .pill { gap: 7px; min-height: 44px; font-size: .88rem; }
 .map-hero .map-primary { color: #16344a; background: #ace4e8; border-color: #ace4e8; }
 .map-hero .map-primary:hover { background: #c8f0f1; }
@@ -50,12 +58,12 @@
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
   gap: 5px;
-  width: min(100%,450px);
+  width: min(100%,460px);
   padding: 5px;
-  margin-bottom: clamp(15px,2vw,24px);
+  margin-bottom: clamp(16px,2vw,24px);
   background: #eaf2f5;
   border: 1px solid var(--wayfinding-border);
-  border-radius: 15px;
+  border-radius: 14px;
 }
 .map-destination {
   display: flex;
@@ -63,93 +71,741 @@
   justify-content: center;
   gap: 7px;
   min-height: 43px;
-  padding: 6px 8px;
+  padding: 6px 10px;
   border-radius: 10px;
   color: #2b4c62;
   font-weight: 700;
-  font-size: clamp(.78rem,1.1vw,.94rem);
+  font-size: clamp(.78rem,1.1vw,.92rem);
   line-height: 1.25;
+  white-space: nowrap;
 }
 .map-destination:is(:hover,[aria-current=page]) { background: #d9ecef; }
 .map-destination[aria-current=page] { background: #fff; box-shadow: 0 3px 8px #153e5322; color: #143d54; }
-.map-destination svg,.map-hero-actions svg,.map-arrival-grid svg { width: 17px; height: 17px; flex: none; }
+.map-destination svg,.map-hero-actions svg,.arrival-experience svg { width: 17px; height: 17px; flex: none; }
 
 .page-navigate .map-sheet,
-.map-google,
-.map-arrival-details {
+.arrival-theater,
+.arrival-deck-card {
   min-width: 0;
   margin: 0;
   border: 1px solid var(--wayfinding-border);
-  border-radius: clamp(16px,2vw,24px);
+  border-radius: clamp(16px,2vw,22px);
   background: #fff;
   box-shadow: var(--shadow);
 }
 
 .map-interior-heading { margin: 2px 0 10px; }
-.map-interior-heading h2,.map-google h2,.map-arrival-details h2 {
+.map-interior-heading h2,
+.arrival-dock-head h2 {
   margin: 0;
-  line-height: 1.2;
-  font-size: clamp(1.48rem,2.4vw,2rem);
+  line-height: 1.18;
+  font-size: clamp(1.38rem,2.2vw,1.88rem);
   color: var(--wayfinding-ink);
 }
-.map-interior-heading p,.map-google-heading p,.map-arrival-note { margin: 4px 0 0; color: var(--wayfinding-muted); font-size: .88rem; }
-.map-arrival-grid {
-  display: grid;
-  grid-template-columns: minmax(255px,1fr) minmax(0,1.75fr);
-  align-items: start;
-  gap: clamp(12px,2vw,24px);
+.arrival-theater-head h3 {
+  margin: 0;
+  line-height: 1.24;
+  font-family: var(--sans);
+  font-size: clamp(1.04rem,1.45vw,1.22rem);
+  color: var(--wayfinding-ink);
 }
-.map-arrival-details { padding: clamp(16px,2.35vw,28px); }
-.map-address { display: flex; gap: 9px; align-items: start; margin: 12px 0 18px; color: var(--wayfinding-muted); }
-.map-address svg { margin-top: 4px; color: #2b687c; }
-.map-transport { margin: 0 0 16px; padding: 0; min-width: 0; border: 0; }
-.map-transport legend { margin-bottom: 6px; color: var(--wayfinding-ink); font-size: .86rem; font-weight: 700; }
-.map-transport > div { display: flex; gap: 4px; flex-wrap: wrap; }
-.map-transport label {
-  min-height: 42px;
+.map-interior-heading p,
+.arrival-theater-head p,
+.map-arrival-note { margin: 4px 0 0; color: var(--wayfinding-muted); font-size: .88rem; }
+
+/* Upgraded Full-Width Curb-to-Counter 360° Arrival Experience */
+.arrival-experience {
+  display: grid;
+  gap: clamp(16px, 2.2vw, 24px);
+}
+
+.arrival-dock-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-bottom: 12px;
+}
+
+.arrival-dock-head .eyebrow { margin: 0 0 3px; }
+.arrival-dock-subtitle {
+  margin: 2px 0 0;
+  color: var(--wayfinding-muted);
+  font-size: .88rem;
+}
+
+.arrival-dock-address {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--wayfinding-muted);
+  font-size: .84rem;
+}
+.arrival-dock-address svg { color: #23635f; }
+
+.arrival-smart-pick {
+  display: grid;
+  gap: 1px;
+  padding: 8px 13px;
+  border: 1px solid #b8d8d4;
+  border-radius: 12px;
+  background: #eef8f6;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.arrival-smart-pick:hover {
+  background: #dff2ef;
+  border-color: #8cc2bb;
+}
+.arrival-smart-label {
+  font-size: .72rem;
+  font-weight: 700;
+  color: #1d5753;
+  font-variant-numeric: tabular-nums;
+}
+.arrival-smart-pick strong { font-size: .88rem; color: var(--wayfinding-ink); }
+
+.arrival-gate-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.arrival-gate-pill {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  min-height: 54px;
+  padding: 9px 11px;
+  border: 1px solid #c6d7de;
+  border-radius: 12px;
+  background: #f8fbfc;
+  color: var(--wayfinding-ink);
+  text-align: left;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-out);
+}
+.arrival-gate-pill:hover { background: #eaf3f6; border-color: #9ab9c5; }
+
+.arrival-gate-letter {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #e3eef2;
+  color: #173348;
+  font-weight: 800;
+  font-size: .88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.arrival-gate-copy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.arrival-gate-copy strong {
+  font-size: .84rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.arrival-gate-copy small {
+  font-size: .72rem;
+  color: var(--wayfinding-muted);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arrival-gate-pill.is-active,
+.arrival-gate-pill[aria-pressed="true"] {
+  background: var(--brand-deep);
+  border-color: var(--brand-deep);
+  color: #fff;
+}
+.arrival-gate-pill.is-active .arrival-gate-letter,
+.arrival-gate-pill[aria-pressed="true"] .arrival-gate-letter {
+  background: #42c0bb;
+  color: #102a36;
+}
+.arrival-gate-pill.is-active small,
+.arrival-gate-pill[aria-pressed="true"] small { color: #d6eaed; }
+
+.arrival-theater {
+  overflow: hidden;
+  padding: clamp(16px, 2.2vw, 24px);
+}
+
+.arrival-theater-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 14px 0 12px;
+}
+
+.arrival-maps-inline {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 9px;
-  border-radius: 9px;
-  border: 1px solid #bcd1da;
-  color: #24475a;
-  font-size: .82rem;
+  font-size: .84rem;
   font-weight: 700;
-  cursor: pointer;
+  white-space: nowrap;
 }
-.map-transport label:has(:checked) { background: #e1f3f6; border-color: #8cbdca; }
-.map-transport input { margin: 0; accent-color: #24596d; }
-.map-arrival-details > .pill { width: 100%; justify-content: center; gap: 8px; min-height: 46px; }
-.map-arrival-note { margin-top: 9px; }
-.map-arrival-quick { display: grid; gap: 3px; margin-top: 16px; border-top: 1px solid var(--wayfinding-border); padding-top: 9px; }
-.map-quick { display: flex; align-items: center; gap: 9px; padding: .53rem .4rem; min-height: 42px; border-radius: 8px; color: #25516a; font-weight: 700; font-size: .88rem; }
-.map-quick:hover { background: #eaf4f6; }
+.arrival-maps-inline svg { width: 15px; height: 15px; }
 
-.map-google { overflow: hidden; padding: clamp(10px,1.4vw,18px); }
-.map-google-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px; padding: 4px 4px 13px; }
-.map-google-heading .pill { gap: 7px; font-size: .82rem; min-height: 42px; }
+.arrival-view-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid var(--wayfinding-border);
+  border-radius: 11px;
+  background: #eff5f7;
+}
+.arrival-view-switch[hidden] { display: none; }
+
+.arrival-switch-btn {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wayfinding-muted);
+  font-size: .8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.arrival-switch-btn:hover { color: var(--wayfinding-ink); }
+.arrival-switch-btn.is-active,
+.arrival-switch-btn[aria-pressed="true"] {
+  background: #fff;
+  color: var(--wayfinding-ink);
+  box-shadow: 0 2px 6px #142b411a;
+}
+
 .map-google-frame {
   width: 100%;
-  height: clamp(315px,40vw,510px);
+  height: clamp(340px, 44vw, 520px);
   display: block;
   background: #e8eef0;
   border: 1px solid var(--wayfinding-border);
   border-radius: 15px;
 }
 
+.gmp-arrival-stage { position: relative; }
+
+.gmp-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.32fr);
+  gap: 14px;
+}
+
+.gmp-arrival-stage[data-view-mode="streetview"] .gmp-split {
+  grid-template-columns: minmax(0, 1fr);
+}
+.gmp-arrival-stage[data-view-mode="streetview"] .gmp-map-pane {
+  display: none;
+}
+
+.gmp-arrival-stage[data-view-mode="map"] .gmp-split {
+  grid-template-columns: minmax(0, 1fr);
+}
+.gmp-arrival-stage[data-view-mode="map"] .gmp-pano-pane {
+  display: none;
+}
+
+.gmp-pane {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(340px, 1fr) auto;
+  overflow: hidden;
+  border: 1px solid var(--wayfinding-border);
+  border-radius: 15px;
+  background: #e8eef0;
+}
+
+.gmp-map-canvas,
+.gmp-pano-canvas {
+  width: 100%;
+  min-width: 200px;
+  min-height: 340px;
+  height: clamp(360px, 43vw, 500px);
+  transition: opacity 220ms ease;
+}
+
+.gmp-pano-pane.is-resolving .gmp-pano-canvas {
+  opacity: .58;
+}
+
+.gmp-arrival-stage[data-view-mode="streetview"] .gmp-pano-canvas,
+.gmp-arrival-stage[data-view-mode="map"] .gmp-map-canvas {
+  height: clamp(420px, 50vw, 560px);
+}
+
+.gmp-pano-hud {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: rgba(16, 36, 52, 0.86);
+  color: #f4fbff;
+  font-size: .78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+.gmp-hud-gate {
+  color: #a8ece4;
+  font-weight: 800;
+}
+
+.gmp-pane-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--wayfinding-border);
+  background: #fff;
+  color: var(--wayfinding-muted);
+  font-size: .8rem;
+  line-height: 1.35;
+}
+
+.gmp-sv-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gmp-sv-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 6px 11px;
+  border: 1px solid var(--wayfinding-border);
+  border-radius: 9px;
+  background: #f6fafb;
+  color: var(--wayfinding-ink);
+  font-size: .78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.gmp-sv-btn svg { width: 14px; height: 14px; }
+.gmp-sv-btn:hover { background: #e6f2f5; border-color: #9cb9c4; }
+.gmp-sv-btn.is-focus { background: #e8f5f3; border-color: #b4d8d3; color: #19514c; }
+
+.gmp-pano-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.gmp-pano-caption-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gmp-pano-bar .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: none;
+}
+.gmp-pano-bar .text-link svg { width: 14px; height: 14px; }
+
+.gmp-pano-empty {
+  position: absolute;
+  inset: 0 0 60px;
+  display: grid;
+  place-content: center;
+  padding: 20px;
+  text-align: center;
+  background: rgba(16, 43, 66, 0.88);
+  color: #f4fbff;
+}
+.gmp-pano-empty p { margin: 6px 0 0; font-size: .84rem; color: #dbe8ee; max-width: 34ch; }
+
+/* Two-Column Command Deck Beneath Theater */
+.arrival-command-deck {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 24px);
+  align-items: start;
+}
+
+.arrival-deck-card {
+  display: grid;
+  gap: 15px;
+  padding: clamp(18px, 2.4vw, 28px);
+}
+.arrival-deck-card .eyebrow { margin: 0; }
+.arrival-deck-header {
+  display: grid;
+  gap: 3px;
+}
+.arrival-deck-header h3 {
+  margin: 0;
+  font-size: clamp(1.14rem, 1.8vw, 1.38rem);
+  line-height: 1.22;
+  color: var(--wayfinding-ink);
+}
+
+.map-transport { margin: 0; padding: 0; min-width: 0; border: 0; }
+.map-transport legend { margin-bottom: 7px; color: var(--wayfinding-ink); font-size: .84rem; font-weight: 700; }
+
+.arrival-mode-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--wayfinding-border);
+  border-radius: 12px;
+  background: #eff5f7;
+}
+.arrival-mode-segmented label {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 0;
+  color: var(--wayfinding-muted);
+  font-size: .82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+.arrival-mode-segmented label svg { width: 15px; height: 15px; flex: none; }
+.arrival-mode-segmented label:hover { color: var(--wayfinding-ink); }
+.arrival-mode-segmented label:has(:checked) {
+  background: #fff;
+  color: #143d54;
+  box-shadow: 0 2px 8px #142b411c;
+}
+.arrival-mode-segmented label:has(:focus-visible) {
+  outline: 2px solid var(--brand-deep);
+  outline-offset: 2px;
+}
+
+.arrival-primary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.arrival-primary-actions .pill {
+  flex: 1 1 210px;
+  justify-content: center;
+  min-height: 46px;
+}
+
+.arrival-deck-divider {
+  border-top: 1px solid var(--wayfinding-border);
+  padding-top: 14px;
+}
+.arrival-deck-divider h4 {
+  margin: 0 0 10px;
+  font-size: 1.02rem;
+  font-family: var(--sans);
+  color: var(--wayfinding-ink);
+}
+.arrival-walk-list {
+  display: grid;
+  gap: 7px;
+}
+.arrival-walk-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--wayfinding-border);
+  border-radius: 11px;
+  background: #f9fcfd;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.arrival-walk-row:hover {
+  background: #ecf5f8;
+  border-color: #9cb9c4;
+}
+.arrival-walk-copy strong,
+.arrival-walk-metric strong { display: block; font-size: .88rem; color: var(--wayfinding-ink); }
+.arrival-walk-copy small,
+.arrival-walk-metric small { display: block; font-size: .75rem; color: var(--wayfinding-muted); }
+.arrival-walk-metric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.arrival-gate-note {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--wayfinding-border);
+  border-radius: 12px;
+  background: #f8fbfc;
+  font-size: .86rem;
+  line-height: 1.45;
+  color: var(--wayfinding-muted);
+}
+.arrival-gate-note strong { color: var(--wayfinding-ink); }
+
+.arrival-info-block {
+  display: grid;
+  gap: 6px;
+}
+.arrival-info-block > strong {
+  font-size: .9rem;
+  color: var(--wayfinding-ink);
+}
+.arrival-info-block > p {
+  margin: 0;
+  font-size: .84rem;
+  line-height: 1.45;
+}
+.arrival-saved-car {
+  padding-top: 6px;
+  font-size: .83rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.arrival-rideshare-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 4px;
+}
+
+.map-arrival-quick {
+  display: grid;
+  gap: 3px;
+  border-top: 1px solid var(--wayfinding-border);
+  padding-top: 10px;
+}
+.map-quick {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: .5rem .45rem;
+  min-height: 44px;
+  border-radius: 9px;
+  color: #25516a;
+  font-weight: 700;
+  font-size: .88rem;
+}
+.map-quick:hover { background: #eaf4f6; }
+
+/* Home 360° Gate Studio & Cross-App Highlights */
+.home-arrival-studio {
+  margin-top: clamp(30px, 5vw, 54px);
+  padding: clamp(20px, 3.6vw, 38px);
+  border-radius: var(--radius);
+  background: linear-gradient(130deg, #163042, #22465b 62%, #1d5753);
+  color: #f3f9fc;
+  box-shadow: var(--shadow-raised);
+  display: grid;
+  gap: 20px;
+}
+
+.home-arrival-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+}
+
+.home-arrival-copy .eyebrow { color: #a8e4e0; margin: 0 0 6px; }
+.home-arrival-copy h2 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.65rem, 3.5vw, 2.6rem);
+  text-shadow: var(--heading-shadow-dark);
+}
+.home-arrival-copy p:not(.eyebrow) {
+  margin: 8px 0 0;
+  max-width: 52ch;
+  color: #dcebf1;
+}
+
+.home-arrival-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.home-arrival-gates {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.home-gate-card {
+  display: grid;
+  gap: 4px;
+  padding: 13px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms var(--ease-out);
+}
+.home-gate-card:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(168, 228, 224, 0.65);
+  transform: translateY(-2px);
+}
+.home-gate-card.is-smart {
+  background: rgba(66, 192, 187, 0.2);
+  border-color: #a8e4e0;
+}
+.home-gate-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: .75rem;
+  font-weight: 700;
+  color: #a8e4e0;
+  font-variant-numeric: tabular-nums;
+}
+.home-gate-top svg { width: 15px; height: 15px; }
+.home-gate-card strong { font-size: .92rem; line-height: 1.2; }
+.home-gate-card small { font-size: .74rem; color: #d5e6ed; line-height: 1.3; }
+
+/* Quota Banner */
+.gmp-quota-banner {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  padding: 10px 16px;
+  border-bottom: 1px solid #e6c675;
+  background: #fff8e6;
+  color: #573604;
+  font-size: .84rem;
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: 0 4px 12px -8px #0004;
+}
+.gmp-quota-banner a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 @media (min-width:960px) {
   .page-navigate .map-sheet { grid-area: 1 / 2; }
   .page-navigate .map-column { grid-area: 1 / 1; }
 }
-@media (max-width:810px) {
-  .map-arrival-grid { grid-template-columns: minmax(0,1fr); }
+
+@media (max-width: 960px) {
+  .arrival-gate-strip,
+  .home-arrival-gates {
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  }
+  .gmp-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .arrival-command-deck {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-@media (max-width:500px) {
-  .map-hero { min-height: 200px; }
-  .map-hero-arrival { min-height: 151px; }
+
+@media (max-width: 640px) {
+  .map-hero { min-height: 175px; }
+  .map-hero-arrival { min-height: 0; padding: 18px 18px 20px; }
   .map-hero::before {
     background-image: linear-gradient(95deg,#142e42ff 3%,#142e42d9 63%,#142e4280 100%),url('/public/media/newmarket-entrance.webp');
   }
-  .map-google-heading .pill { padding: 7px 10px; }
+  .arrival-theater {
+    padding: 14px;
+  }
+  .arrival-smart-pick {
+    width: 100%;
+  }
+  .arrival-gate-strip,
+  .home-arrival-gates {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .arrival-gate-pill:last-child:nth-child(odd),
+  .home-gate-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .arrival-gate-pill {
+    min-height: 52px;
+    padding: 8px 10px;
+  }
+  .arrival-theater-head {
+    gap: 8px;
+  }
+  .arrival-view-switch {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .arrival-maps-inline {
+    display: none;
+  }
+  .arrival-switch-btn {
+    min-height: 40px;
+    padding: 5px 6px;
+    font-size: .75rem;
+  }
+  .gmp-pane {
+    grid-template-rows: minmax(255px, 1fr) auto;
+  }
+  .gmp-map-canvas,
+  .gmp-pano-canvas {
+    min-height: 255px;
+    height: clamp(255px, 44svh, 340px);
+  }
+  .gmp-pane-bar {
+    padding: 9px 10px;
+    gap: 7px;
+  }
+  .gmp-sv-controls {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .gmp-sv-btn {
+    min-height: 40px;
+    justify-content: center;
+    padding: 5px 7px;
+    font-size: .75rem;
+  }
 }

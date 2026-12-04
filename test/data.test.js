@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { experiences, findMatches, findPlace, groups, mall, offers, placeLocation, places, todayHours } from '../src/data.js';
+import { experiences, findMatches, findPlace, groups, isOpenNow, mall, offers, placeLocation, places, todayHours, tradingStatus } from '../src/data.js';
 import { initialMap, listedMarkers, mapResults, mapView } from '../src/map.js';
 import { mapArrivalView } from '../src/map-arrival.js';
 import { googleDirections, googleMapEmbed } from '../src/mall-location.js';
-import { directoryView, eventView, exploreView, searchResults, transportView } from '../src/views.js';
+import { directoryView, eventView, exploreView, savedView, searchResults, transportView } from '../src/views.js';
 import { pathFor, safe } from '../src/ui.js';
 
 test('mall listings have unique ids and configured categories', () => {
@@ -18,10 +18,15 @@ test('mall listings have unique ids and configured categories', () => {
   assert(experiences.every(item => eventView(item.id)));
 });
 
-test('search handles name variants, accents, units and missing entries', () => {
+test('search handles name variants, accents, units, synonyms and missing entries', () => {
   assert.deepEqual(findMatches(places,' FOOD   LOVERS ').map(place => place.id).sort(),['food-lovers-market','seattle-coffee-company']);
   assert(findMatches(places,'  CAFES ').some(place => place.id === 'mugg-and-bean'));
   assert(findMatches(places,'11').some(place => place.id === 'checkers-hyper'));
+  assert(findMatches(places,'atm').some(place => place.category === 'Banking & ATMs'));
+  assert(findMatches(places,'specs').some(place => place.id === 'icare-optometrist'));
+  assert(findMatches(places,'coffee').some(place => place.id === 'seattle-coffee-company'));
+  assert(findMatches(places,'hardware').some(place => place.id === 'builders-warehouse'));
+  assert(findMatches(places,'braai').some(place => place.id === 'bruchs-biltong'));
   assert.match(searchResults('no such store'),/No results/);
 });
 
@@ -47,6 +52,19 @@ test('standard centre schedule follows the Johannesburg local day', () => {
   assert.equal(todayHours(new Date('2026-11-27T22:01:00Z')),'09:00–17:00');
   assert.equal(todayHours(new Date('2026-11-28T22:01:00Z')),'09:00–15:00');
   assert.equal(todayHours(new Date('2026-11-29T22:01:00Z')),'09:00–18:00');
+});
+
+test('live tradingStatus and isOpenNow reflect SAST hours and store overrides', () => {
+  assert.equal(tradingStatus(null, new Date('2026-12-01T10:00:00+02:00')).state, 'open');
+  assert.equal(tradingStatus(null, new Date('2026-12-01T17:15:00+02:00')).state, 'closing');
+  assert.equal(tradingStatus(null, new Date('2026-12-01T07:30:00+02:00')).state, 'closed');
+  assert.equal(isOpenNow(null, new Date('2026-12-01T18:30:00+02:00')), false);
+  assert.equal(tradingStatus(null, new Date('2026-12-25T14:30:00+02:00')).state, 'closing');
+
+  const closedSundayPlace = { id: 'sample', hours: ['08:00–17:00', '08:00–13:00', 'Closed'] };
+  assert.equal(tradingStatus(closedSundayPlace, new Date('2026-11-29T11:00:00+02:00')).state, 'closed');
+  assert.equal(isOpenNow(closedSundayPlace, new Date('2026-11-29T11:00:00+02:00')), false);
+  assert.equal(tradingStatus(closedSundayPlace, new Date('2026-12-01T08:30:00+02:00')).state, 'open');
 });
 
 test('public and observed holidays use holiday hours in Johannesburg', () => {
@@ -91,6 +109,50 @@ test('map trace stays on the supplied artwork and omits the historical unit 59 t
   assert.equal(shopPins['mr-price-home'],undefined);
 });
 
+test('wayfinding helpers compute routes, entrance suggestions and walk ordering', async () => {
+  const { entranceForParking, entrancePins, nearestEntranceForStops, orderStopsForWalk, shopPins, walkingRoute } = await import('../src/map-layout.js');
+  assert.equal(entranceForParking('heidelberg'), 'b');
+  const suggestion = nearestEntranceForStops(['checkers-hyper', 'dis-chem']);
+  assert(suggestion?.entrance?.id);
+  const ordered = orderStopsForWalk(['builders-warehouse', 'checkers-hyper', 'dis-chem'], 'b');
+  assert.equal(ordered.length, 3);
+  assert.equal(ordered[0], 'checkers-hyper');
+  const route = walkingRoute(entrancePins[0].point, shopPins['builders-warehouse']);
+  assert(route.points.length >= 2);
+  assert(route.meters >= 20);
+  assert(route.minutes >= 1);
+  assert(typeof route.direction === 'string');
+
+  const routeMap = initialMap('from', 'a', '2d', 'checkers-hyper');
+  assert.match(mapResults(routeMap), /min walk/);
+  assert.match(mapView(routeMap), /id="map-route-svg"/);
+
+  const visitMap = initialMap('visit');
+  assert.equal(visitMap.visitMode, true);
+  assert.match(mapResults(visitMap, { visitStops: ['checkers-hyper', 'dis-chem'] }), /My Visit · 2 stops/);
+});
+
+test('saved visit progress and find-my-car summary render expected shopper details', () => {
+  const wanderHtml = savedView('wander', {
+    wander: ['checkers-hyper', 'dis-chem'],
+    visited: ['checkers-hyper'],
+    favourites: [],
+  });
+  assert.match(wanderHtml, /1 of 2 stops visited/);
+  assert.match(wanderHtml, /Suggested entrance:/);
+  assert.match(wanderHtml, /Order by shortest walk/);
+
+  const carHtml = transportView('find-my-car', {
+    car: { garage: 'heidelberg', entrance: 'b', bay: 'Row 4 near pillars', savedAt: '11:20' },
+    carPhoto: 'data:image/jpeg;base64,abc',
+  });
+  assert.match(carHtml, /Saved at 11:20 SAST/);
+  assert.match(carHtml, /Heidelberg Road side/);
+  assert.match(carHtml, /Row 4 near pillars/);
+  assert.match(carHtml, /Show entrance on mall map/);
+  assert.match(carHtml, /car-saved-photo/);
+});
+
 test('arrival directions reach the same mall for each travel mode', () => {
   const embed = new URL(googleMapEmbed);
   assert.equal(embed.hostname,'www.google.com');
@@ -107,4 +169,102 @@ test('arrival directions reach the same mall for each travel mode', () => {
   assert.match(mapArrivalView('walking'),/<iframe[^>]*title="Google Maps location of Mall at Newmarket in Alberton"/);
   assert.match(mapArrivalView('walking'),/value="walking" checked/);
   assert.doesNotMatch(mapView(initialMap()),/map-google-frame/);
+});
+
+test('mall-experience features power time-of-day guidance, nearby pairings, trails, rideshare gates and loading bays', async () => {
+  const {
+    centreNotices, nearbyPairings, passportStatus, rideshareNote, storeQuickAction, visitMoment,
+  } = await import('../src/mall-experience.js');
+  const { commuteView, eventsView, placeView, serviceView, sharedVisitView } = await import('../src/views.js');
+
+  assert.equal(visitMoment(new Date('2026-12-01T09:15:00+02:00')).id, 'morning');
+  assert.equal(visitMoment(new Date('2026-12-01T12:30:00+02:00')).id, 'midday');
+  assert.equal(visitMoment(new Date('2026-12-01T16:15:00+02:00')).id, 'afternoon');
+  assert.equal(visitMoment(new Date('2026-12-01T20:00:00+02:00')).id, 'evening');
+  assert(centreNotices().some(n => n.id === 'power'));
+
+  const pairings = nearbyPairings('dis-chem', 3);
+  assert.equal(pairings.length, 3);
+  assert(pairings.every(item => item.place.id !== 'dis-chem' && item.route?.minutes >= 1));
+
+  assert.equal(storeQuickAction(findPlace('icare-optometrist'))?.label, 'Book an eye test');
+  assert.equal(storeQuickAction(findPlace('spur'))?.label, 'Call to book / order');
+
+  const completedPassport = passportStatus({ visited: ['checkers-hyper', 'dis-chem', 'spur'] });
+  assert.equal(completedPassport.completed, true);
+  assert.equal(passportStatus({ visited: ['checkers-hyper', 'food-lovers-market', 'woolworths'] }).completed, false);
+
+  assert.match(rideshareNote('b').message, /Entrance B \(Heidelberg Road\)/);
+  assert.match(placeView(findPlace('builders-warehouse'), { wander: [], visited: [] }), /While you’re nearby/);
+  assert.match(placeView(findPlace('builders-warehouse'), { wander: [], visited: [] }), /Easy loading & access/);
+  assert.match(commuteView({ wander: [], car: null }, 'c'), /Entrance C/);
+  assert.match(commuteView({ wander: [], car: null }, 'c'), /Bulky loading/);
+  assert.match(serviceView('accessibility'), /Single-level open-air concourse/);
+  assert.match(eventsView(), /Curated 3-stop mall trails/);
+  assert.match(sharedVisitView(['checkers-hyper', 'spur']), /Save all 2 stops to My Visit/);
+});
+
+test('enterprise trust pages, verification metadata, 18+ notices and hub governance health render accurately', async () => {
+  const { isAgeRestricted, trustMetadata } = await import('../src/mall-experience.js');
+  const { trustFooter, trustView } = await import('../src/trust.js');
+  const { directoryView, hoursView, placeView, referenceView } = await import('../src/views.js');
+  const { studioHub } = await import('../src/studio-hub.js');
+
+  assert.equal(isAgeRestricted(findPlace('checkers-liquor')), true);
+  assert.equal(isAgeRestricted(findPlace('goldrush-bingo')), true);
+  assert.equal(isAgeRestricted(findPlace('vuse')), true);
+  assert.equal(isAgeRestricted(findPlace('checkers-hyper')), false);
+
+  const liquorHtml = placeView(findPlace('checkers-liquor'), { wander: [], visited: [] });
+  assert.match(liquorHtml, /18\+ Responsible Retail/);
+  assert.match(liquorHtml, /Directory audit: 4 Dec 2026/);
+  assert.match(liquorHtml, /Suggest a store correction/);
+
+  assert.match(directoryView('shop'), /72 verified centre listings/);
+  assert.match(hoursView(), /Holiday &amp; centre schedule governance|Holiday & centre schedule governance/);
+  assert.match(referenceView(), /Moolman Group Property Profile/);
+  assert.match(trustView('privacy'), /One-tap erasure/);
+  assert.match(trustView('terms'), /Data provenance/);
+  assert.match(trustView('support'), /id="trust-feedback-form"/);
+  assert.match(trustView('support'), /011 907 1000/);
+  assert.match(trustFooter(), new RegExp(trustMetadata.auditShort));
+
+  const hubHtml = studioHub({ tab: 'overview', mode: 'live', admin: true, campaigns: [], week: null });
+  assert.match(hubHtml, /Directory &amp; governance health/);
+  assert.match(hubHtml, />72</);
+});
+
+test('arrival view renders Smart-Gate Entrance A-E selector, coordinate directions and 360 links', async () => {
+  const { arrivalGates, gateById, smartDirectionsTarget } = await import('../src/mall-location.js');
+  const { gateWalkPreview, nearestGateForPlace } = await import('../src/mall-experience.js');
+  const { commuteView, homeView, placeView, savedView, transportView } = await import('../src/views.js');
+
+  assert.equal(arrivalGates.length, 5);
+  assert.equal(gateById('b').road, 'Heidelberg Road');
+  assert.equal(smartDirectionsTarget('b', { lat: -26.271234, lng: 28.121234 }), '-26.271234,28.121234');
+  assert.match(smartDirectionsTarget('c'), /Ascot Road, Mall at Newmarket/);
+
+  const walkStops = gateWalkPreview('c', ['checkers-hyper']);
+  assert.equal(walkStops.length, 1);
+  assert.equal(walkStops[0].id, 'checkers-hyper');
+  assert(walkStops[0].minutes >= 1 && walkStops[0].meters > 0);
+  assert.equal(nearestGateForPlace('checkers-hyper')?.id, 'c');
+
+  const arrivalHtml = mapArrivalView('driving', { visitStops: ['checkers-hyper'] });
+  assert.match(arrivalHtml, /Smart-Gate Pick/);
+  assert.match(arrivalHtml, /Entrance C · Ascot Road/);
+  assert.match(arrivalHtml, /id="gmp-arrival-stage"/);
+  assert.match(arrivalHtml, /id="arrival-stage-switcher"/);
+  assert.match(arrivalHtml, /Step onto Mall Map at Entrance C/);
+  assert.match(arrivalHtml, /Copy pickup point/);
+  assert.match(arrivalHtml, /Inside walk from Entrance C to My Visit/);
+
+  assert.match(homeView({ wander: ['checkers-hyper'] }), /Recommended entry: Gate C/);
+  assert.match(homeView({ wander: [] }), /Open 360° Explorer/);
+  assert.match(commuteView({ wander: [], car: null }, 'c'), /360° Gate preview/);
+  assert.match(placeView(findPlace('builders-warehouse'), { wander: [], visited: [] }), /360° gate preview/);
+  assert.match(placeView(findPlace('checkers-hyper'), { wander: [], visited: [] }), /Gate C in 360°/);
+  assert.match(savedView('wander', { wander: ['checkers-hyper'], visited: [], favourites: [] }), /360° Entrance C/);
+  assert.match(transportView('find-my-car', { car: { garage: 'heidelberg', entrance: 'b', bay: 'Row 4' } }), /360° Entrance B/);
+  assert.match(mapResults(initialMap('from', 'c')), /Preview Entrance C in 360°/);
 });

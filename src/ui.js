@@ -46,6 +46,7 @@ const icons = {
   'rotate-left':'<path d="M3 11a9 9 0 1 1 3 7M3 5v6h6"/>',
   'rotate-right':'<path d="M21 11a9 9 0 1 0-3 7m3-13v6h-6"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/>',
+  camera:'<path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3.5"/>',
 };
 export const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${icons[name] ?? icons.info}</svg>`;
 export const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
@@ -60,6 +61,7 @@ export const section = (title, contents, more = '', cls = '') => `<section class
 export const empty = (title, copy, action = '') => `<div class="empty"><div class="empty-icon">${icon('compass')}</div><h2>${title}</h2><p>${copy}</p>${action}</div>`;
 export const searchInput = (id, placeholder, value = '') => `<div class="search-field">${icon('search')}<input type="search" id="${id}" aria-label="${placeholder}" placeholder="${placeholder}" value="${safe(value)}" autocomplete="off"></div>`;
 export const row = (path, glyph, title, sub = '') => link(path, `<span class="row-icon">${icon(glyph)}</span><span class="row-text"><strong>${safe(title)}</strong>${sub ? `<small>${safe(sub)}</small>` : ''}</span>${icon('right')}`, 'row-link');
+export const statusBadge = (status, extra = '') => `<span class="status-badge" data-status="${safe(status.state)}">${safe(status.label)}${extra ? ' · ' + safe(extra) : ''}</span>`;
 export const placeHref = place => pathFor('place',place.id);
 export const mapHref = place => pathFor('navigate','place',place.id);
 export const directions = place => iconLink(mapHref(place),'map',`View location for ${place.name}`,'icon-button directions');
@@ -68,7 +70,8 @@ export function placeCard(place, eager = false) {
   const visual = photo ? link(placeHref(place), `<img class="media" src="${photo.url}" alt="" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'}>`, 'card-image', 'aria-hidden="true" tabindex="-1"') : '';
   return `<article class="place-card">${visual}<div class="card-body"><div>${link(placeHref(place),safe(place.name),'card-title')}<p class="meta">${safe(placeLocation(place))}</p></div>${directions(place)}</div></article>`;
 }
-export function placeRow(place) {
-  return `<article class="directory-row">${link(placeHref(place),`<span class="initials" aria-hidden="true">${safe(place.name.split(/\s+/).filter(word => word !== '&').slice(0,2).map(word => word[0]).join(''))}</span><span><strong>${safe(place.name)}</strong><small>${safe(placeLocation(place))}</small></span>`,'directory-name')}${directions(place)}</article>`;
+export function placeRow(place, status = null) {
+  const badge = status ? ` ${statusBadge(status)}` : '';
+  return `<article class="directory-row">${link(placeHref(place),`<span class="initials" aria-hidden="true">${safe(place.name.split(/\s+/).filter(word => word !== '&').slice(0,2).map(word => word[0]).join(''))}</span><span><strong>${safe(place.name)}</strong><small>${safe(placeLocation(place))}${badge}</small></span>`,'directory-name')}${directions(place)}</article>`;
 }
 export const exploreTabs = (active, home = false) => `<nav class="explore-tabs" aria-label="${home ? 'Quick explore' : 'Explore sections'}">${Object.entries(groups).filter(([key]) => !home || key !== 'services').map(([key,group]) => link(pathFor('explore',key),`${icon(group.icon)}${group.name}`, key === active ? 'selected' : '',key === active ? 'aria-current="page"' : '')).join('')}</nav>`;

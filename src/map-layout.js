@@ -64,3 +64,106 @@ export function buildingMesh({outline,color,height}, photoURL) {
   }).join('');
   return walls + roof;
 }
+
+const entranceParkingMap = {
+  a: 'other',
+  b: 'heidelberg',
+  c: 'ascot',
+  d: 'ring-road-east',
+  e: 'other',
+};
+const parkingEntranceMap = {
+  heidelberg: 'b',
+  ascot: 'c',
+  'ring-road-east': 'd',
+  other: 'a',
+};
+export const entranceForParking = garageId => parkingEntranceMap[garageId] || 'a';
+export const parkingForEntrance = entranceId => entranceParkingMap[entranceId] || 'other';
+
+function distance2d([x1, y1], [x2, y2]) {
+  return Math.hypot(x2 - x1, y2 - y1);
+}
+
+export function nearestEntranceForStops(stopIds) {
+  const points = stopIds.map(id => shopPins[id]).filter(Boolean);
+  if (!points.length) return null;
+  const centroid = [
+    points.reduce((sum, [x]) => sum + x, 0) / points.length,
+    points.reduce((sum, [, y]) => sum + y, 0) / points.length,
+  ];
+  let best = entrancePins[0];
+  let bestDistance = Infinity;
+  for (const pin of entrancePins) {
+    const d = distance2d(centroid, pin.point);
+    if (d < bestDistance) {
+      bestDistance = d;
+      best = pin;
+    }
+  }
+  return { entrance: best, parking: parkingForEntrance(best.id) };
+}
+
+export function orderStopsForWalk(stopIds, startEntranceId = '') {
+  const unique = [...new Set(stopIds)];
+  const pinned = unique.filter(id => Object.hasOwn(shopPins, id));
+  const unpinned = unique.filter(id => !Object.hasOwn(shopPins, id));
+  if (pinned.length <= 1) return [...pinned, ...unpinned];
+
+  const startEntrance = entrancePins.find(pin => pin.id === startEntranceId) || nearestEntranceForStops(pinned)?.entrance;
+  let currentPoint = startEntrance ? startEntrance.point : shopPins[pinned[0]];
+  const remaining = [...pinned];
+  const ordered = [];
+  while (remaining.length) {
+    let bestIndex = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < remaining.length; i++) {
+      const d = distance2d(currentPoint, shopPins[remaining[i]]);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIndex = i;
+      }
+    }
+    const [nextId] = remaining.splice(bestIndex, 1);
+    ordered.push(nextId);
+    currentPoint = shopPins[nextId];
+  }
+  return [...ordered, ...unpinned];
+}
+
+// Central open-air concourse spine waypoints across the 2048x1446 plan.
+const spineNodes = [[520, 680], [820, 650], [1040, 655], [1340, 690]];
+function closestSpinePoint(point) {
+  let best = spineNodes[0];
+  let bestD = Infinity;
+  for (const node of spineNodes) {
+    const d = distance2d(point, node);
+    if (d < bestD) { bestD = d; best = node; }
+  }
+  return best;
+}
+
+export function walkingRoute(fromPoint, toPoint) {
+  if (!fromPoint || !toPoint) return null;
+  const dx = toPoint[0] - fromPoint[0];
+  const dy = toPoint[1] - fromPoint[1];
+  const straightPx = Math.hypot(dx, dy);
+  const points = [[fromPoint[0], fromPoint[1]]];
+  if (straightPx > 260) {
+    const s1 = closestSpinePoint(fromPoint);
+    const s2 = closestSpinePoint(toPoint);
+    if (distance2d(fromPoint, s1) > 85) points.push(s1);
+    if (s1 !== s2 && distance2d(s1, s2) > 40) points.push(s2);
+  }
+  points.push([toPoint[0], toPoint[1]]);
+
+  let pathPx = 0;
+  for (let i = 1; i < points.length; i++) pathPx += distance2d(points[i - 1], points[i]);
+  const meters = Math.max(20, Math.round((pathPx * 0.185) / 10) * 10);
+  const minutes = Math.max(1, Math.round(meters / 75));
+
+  const angle = Math.atan2(-dy, dx) * 180 / Math.PI;
+  const sector = Math.round(((angle % 360) + 360) % 360 / 45) % 8;
+  const directions = ['east', 'north-east', 'north', 'north-west', 'west', 'south-west', 'south', 'south-east'];
+  return { points, meters, minutes, direction: directions[sector] };
+}

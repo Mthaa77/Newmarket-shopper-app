@@ -137,13 +137,13 @@
   border-color: var(--line);
 }
 
-[data-appearance="dark"] :is(.map-toggle, .map-destination, .map-transport label, .map-quick) {
+[data-appearance="dark"] :is(.map-toggle, .map-destination, .map-quick) {
   color: var(--ink);
   border-color: var(--line);
 }
 
 [data-appearance="dark"] :is(
-  .map-destination:hover, .map-destination[aria-current="page"], .map-transport label:has(:checked),
+  .map-destination:hover, .map-destination[aria-current="page"],
   .map-quick:hover, .amenity[aria-pressed="true"], .page-navigate .locator-row:hover, .entrance-option:hover,
   .map-hud-link:hover
 ) {
@@ -152,7 +152,6 @@
 }
 
 [data-appearance="dark"] .map-address svg { color: var(--night-accent); }
-[data-appearance="dark"] .map-transport input { accent-color: var(--night-accent); }
 [data-appearance="dark"] .map-camera-controls .icon-button:not(:disabled):hover { color: var(--night-accent-ink); }
 [data-appearance="dark"] .map-active-pin > span { background: var(--soft); }
 
@@ -220,3 +219,205 @@
 [data-appearance="dark"] :is(.pill, .chip):focus-visible {
   outline-offset: 4px;
 }
+
+[data-appearance="dark"] .status-badge[data-status="open"] { background: #1a3b32; color: #bcebd6; }
+[data-appearance="dark"] .status-badge[data-status="closing"] { background: #453421; color: #f5dab8; }
+[data-appearance="dark"] .status-badge[data-status="closed"] { background: #442327; color: #f6c0be; }
+[data-appearance="dark"] .status-badge[data-status="visited"] { background: #1b3d4a; color: #acece0; }
+
+[data-appearance="dark"] :is(
+  .hours-live-banner, .visit-progress, .visit-suggestion-card, .car-saved-card,
+  .entrance-start-bar, .map-route-summary, .map-car-note
+) {
+  background: var(--night-raised);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .visit-progress-bar > span { background: var(--night-accent); }
+[data-appearance="dark"] .visit-suggestion-card svg,
+[data-appearance="dark"] .map-route-summary svg,
+[data-appearance="dark"] .entrance-start-label { color: var(--night-accent); }
+
+[data-appearance="dark"] .visited-toggle.is-visited,
+[data-appearance="dark"] .visited-toggle[aria-pressed="true"] {
+  background: var(--night-accent);
+  border-color: var(--night-accent);
+  color: var(--night-accent-ink);
+}
+[data-appearance="dark"] .visited-toggle.is-visited svg,
+[data-appearance="dark"] .visited-toggle[aria-pressed="true"] svg {
+  stroke: var(--night-accent-ink);
+}
+
+[data-appearance="dark"] .entrance-start-pill {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .entrance-start-pill:hover { background: var(--night-hover); }
+[data-appearance="dark"] .entrance-start-pill[aria-pressed="true"] {
+  background: var(--night-accent);
+  border-color: var(--night-accent);
+  color: var(--night-accent-ink);
+}
+[data-appearance="dark"] .visit-order-badge {
+  background: var(--night-accent);
+  color: var(--night-accent-ink);
+}
+
+[data-appearance="dark"] :is(
+  .centre-brief-strip, .place-access-note, .nearby-card, .rideshare-card,
+  .loading-bay-card, .access-card, .passport-trail-card, .shared-visit-card
+) {
+  background: var(--night-gradient);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+[data-appearance="dark"] :is(.centre-fact-icon, .access-card-icon) {
+  background: var(--soft);
+  color: var(--night-accent);
+}
+[data-appearance="dark"] .place-access-note svg,
+[data-appearance="dark"] .trail-stops-line { color: var(--night-accent); }
+
+[data-appearance="dark"] .closing-alert-card {
+  background: #3b2d1b;
+  border-color: #70532c;
+  color: #f8e2c4;
+}
+
+[data-appearance="dark"] .rideshare-gate {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .rideshare-gate:hover { background: var(--night-hover); }
+[data-appearance="dark"] .rideshare-gate[aria-pressed="true"] {
+  background: var(--night-accent);
+  border-color: var(--night-accent);
+  color: var(--night-accent-ink);
+}
+[data-appearance="dark"] .rideshare-gate[aria-pressed="true"] small {
+  color: var(--night-accent-ink);
+}
+
+[data-appearance="dark"] :is(
+  .trust-summary-card, .trust-emergency-card, .trust-pillar-card, .trust-table-wrap,
+  .age-restriction-notice, .hours-governance-note
+) {
+  background: var(--night-gradient);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .trust-pillar-icon {
+  background: var(--soft);
+  color: var(--night-accent);
+}
+[data-appearance="dark"] .trust-emergency-number,
+[data-appearance="dark"] .trust-table tbody th {
+  color: var(--night-accent);
+}
+[data-appearance="dark"] .trust-table thead th {
+  background: var(--soft);
+  color: var(--heading-soft);
+}
+[data-appearance="dark"] .hub-trust-metrics div {
+  background: var(--night-raised);
+  border-color: var(--line);
+}
+
+[data-appearance="dark"] :is(.arrival-theater, .arrival-deck-card) {
+  background: var(--night-gradient);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] :is(
+  .arrival-smart-pick, .arrival-gate-note, .arrival-walk-row, .gmp-pane, .gmp-pane-bar,
+  .arrival-view-switch, .arrival-mode-segmented
+) {
+  background: var(--night-raised);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .arrival-smart-pick:hover {
+  background: var(--night-hover);
+  border-color: var(--night-accent);
+}
+[data-appearance="dark"] .arrival-smart-label,
+[data-appearance="dark"] .arrival-dock-address svg,
+[data-appearance="dark"] .arrival-maps-inline,
+[data-appearance="dark"] .gmp-pano-bar .text-link {
+  color: var(--night-accent);
+}
+[data-appearance="dark"] .arrival-gate-pill {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .arrival-gate-letter {
+  background: var(--soft);
+  color: var(--night-accent);
+}
+[data-appearance="dark"] .arrival-gate-pill:hover,
+[data-appearance="dark"] .arrival-walk-row:hover {
+  background: var(--night-hover);
+}
+[data-appearance="dark"] .arrival-gate-pill.is-active,
+[data-appearance="dark"] .arrival-gate-pill[aria-pressed="true"] {
+  background: var(--night-accent);
+  border-color: var(--night-accent);
+  color: var(--night-accent-ink);
+}
+[data-appearance="dark"] .arrival-gate-pill.is-active .arrival-gate-letter,
+[data-appearance="dark"] .arrival-gate-pill[aria-pressed="true"] .arrival-gate-letter {
+  background: var(--night-accent-ink);
+  color: var(--night-accent);
+}
+[data-appearance="dark"] .arrival-gate-pill.is-active small,
+[data-appearance="dark"] .arrival-gate-pill[aria-pressed="true"] small,
+[data-appearance="dark"] .arrival-gate-pill.is-active .arrival-gate-match,
+[data-appearance="dark"] .arrival-gate-pill[aria-pressed="true"] .arrival-gate-match {
+  color: var(--night-accent-ink);
+}
+[data-appearance="dark"] :is(.arrival-switch-btn, .arrival-mode-segmented label) {
+  color: var(--muted);
+}
+[data-appearance="dark"] .arrival-mode-segmented label:hover {
+  color: var(--ink);
+}
+[data-appearance="dark"] :is(
+  .arrival-switch-btn.is-active,
+  .arrival-switch-btn[aria-pressed="true"],
+  .arrival-mode-segmented label:has(:checked)
+) {
+  background: var(--night-accent);
+  color: var(--night-accent-ink);
+}
+[data-appearance="dark"] .arrival-mode-segmented label:has(:focus-visible) {
+  outline-color: var(--night-accent);
+}
+[data-appearance="dark"] .gmp-sv-btn {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .gmp-sv-btn:hover { background: var(--night-hover); }
+[data-appearance="dark"] .gmp-sv-btn.is-focus {
+  background: var(--soft);
+  border-color: var(--night-accent);
+  color: var(--night-accent);
+}
+[data-appearance="dark"] :is(
+  .arrival-theater-head h3, .arrival-deck-header h3, .arrival-deck-divider h4,
+  .arrival-walk-copy strong, .arrival-walk-metric strong, .arrival-gate-note strong,
+  .arrival-info-block > strong, .map-transport legend
+) {
+  color: var(--heading-ink);
+}
+[data-appearance="dark"] .home-arrival-studio {
+  background: linear-gradient(130deg, #122435, #183649 62%, #174442);
+  border: 1px solid var(--line);
+}
+
+

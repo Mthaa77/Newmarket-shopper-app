@@ -12,6 +12,7 @@ const groups = [
     ['favourites','heart','Favourites','Stores you’ve saved'],
   ]],
   ['Plan your visit',[
+    [['navigate','arrival'],'route','360° Entrance explorer','Preview Gates A–E before you arrive'],
     ['hours','clock','Trading hours','Check when the centre opens'],
     ['commute','car','Directions & parking','Plan your arrival'],
     [['service','guest-services'],'info','Guest services','Find help at the mall'],

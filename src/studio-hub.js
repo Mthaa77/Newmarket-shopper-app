@@ -1,6 +1,8 @@
 import { active, covers, today } from './campaigns.js';
 import { places, findPlace } from './data.js';
 import { campaignImage, categoryImage } from './image-assets.js';
+import { shopPins } from './map-layout.js';
+import { trustMetadata } from './mall-experience.js';
 import { icon, link, pathFor, safe } from './ui.js';
 import { placementView, reportView, signView, studioPageHeading } from './studio-tools.js';
 import { accountView, auditView, directoryView, retailerHome, staff, staffLogin } from './studio-admin.js';
@@ -90,6 +92,14 @@ function overview({ campaigns, week, demoEnabled }) {
     ['Review and approve','Publish the offer when it’s ready.',reviewing.length ? studioPath('campaigns',reviewing[0].id) : studioPath('campaigns','review'),Boolean(approved)],
     ['Generate a tracked link','Set up a QR poster or WhatsApp link.',approved ? studioPath('links',approved.id) : studioPath('links'),Boolean(week?.placements?.length)],
   ];
+  const mappedPins = Object.keys(shopPins).length;
+  const withPhone = places.filter(place => Boolean(place.phone)).length;
+  const directoryHealth = [
+    ['Published listings', number(places.length), 'Verified tenant records'],
+    ['Mapped shop pins', number(mappedPins), 'Interactive layout coverage'],
+    ['Direct tenant lines', number(withPhone), 'With published phone numbers'],
+    ['Last directory audit', trustMetadata.auditShort, trustMetadata.propertyOwner],
+  ];
   return hero(campaigns,demoEnabled)+`<div class="hub-summary-head"><h2>Campaign summary</h2>
     ${week ? '<button type="button" class="hub-text-link" data-action="refresh-studio">Refresh summary</button>' : ''}</div><div class="hub-stats" aria-label="Campaign summary">${stats.map(([label,value,href,detail]) =>
     link(href,`<span>${label}</span><strong>${number(value)}</strong><small>${detail}</small>`,'hub-stat')).join('')}</div>
@@ -103,7 +113,23 @@ function overview({ campaigns, week, demoEnabled }) {
       <ul class="hub-checklist">${checklist.map(([title,detail,href,done]) =>
         `<li>${link(href,`<span class="hub-check-mark${done ? ' is-done' : ''}" aria-label="${done ? 'Complete' : 'Incomplete'}">${done ? icon('check') : ''}</span>
           <span><strong>${title}</strong><small>${detail}</small></span>${arrow()}`)}</li>`).join('')}</ul></section>
-    </div>`;
+    </div>
+    <section class="hub-panel hub-trust-panel" aria-label="Directory and governance health">
+      <div class="hub-panel-head">
+        <div>
+          <h2>Directory &amp; governance health</h2>
+          <p>Live coverage computed from the active store directory and wayfinding map.</p>
+        </div>
+        <div class="hub-actions">
+          ${staff.enabled ? link(studioPath('directory'), 'Manage directory ' + arrow(), 'hub-text-link') : ''}
+          ${staff.enabled ? link(studioPath('activity'), 'Audit log ' + arrow(), 'hub-text-link') : ''}
+          ${link(pathFor('support'), 'Safety &amp; support ' + arrow(), 'hub-text-link')}
+        </div>
+      </div>
+      <dl class="hub-trust-metrics">
+        ${directoryHealth.map(([label,value,detail]) => `<div><dt>${safe(label)}</dt><dd>${safe(value)}</dd><small>${safe(detail)}</small></div>`).join('')}
+      </dl>
+    </section>`;
 }
 
 function campaignsView(campaigns, selected) {

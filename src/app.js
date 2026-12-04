@@ -3,13 +3,15 @@ import { preferences, applyPreferences, autoplayEnabled, reduceMotion, settingsV
 import { connectGallery } from './gallery.js';
 import * as promos from './promotions.js';
 import { applyCampaignFilter, updateCampaignPreview } from './studio-hub.js';
-import { findPlace, groups, mall, parking } from './data.js';
+import { findPlace, groups, localTimeSAST, mall, parking } from './data.js';
 import { initialMap, mapView, updateMap } from './map.js';
-import { mapArrivalView } from './map-arrival.js';
-import { googleDirections } from './mall-location.js';
+import { mapArrivalView, syncArrivalDeckDOM } from './map-arrival.js';
+import { gateById, googleDirections, smartDirectionsTarget } from './mall-location.js';
+import { controlStreetView, mountArrivalExplorer, setArrivalStageView, switchArrivalGate, updateArrivalTravelMode } from './google-maps-explorer.js';
 import { connectMapCamera, focusMapPoint, operateMapCamera, resetMapCamera } from './map-camera.js';
 import { connectMapModel } from './map-model.js';
-import { entrancePins, shopPins } from './map-layout.js';
+import { entrancePins, nearestEntranceForStops, orderStopsForWalk, shopPins } from './map-layout.js';
+import { mallTrails, prioritizeClosingStops, rideshareNote } from './mall-experience.js';
 import { button, empty, heading, icon, iconButton, iconLink, link, mapHref, pathFor, safe } from './ui.js';
 import * as views from './views.js';
 import { trustFooter, trustView } from './trust.js';
@@ -26,8 +28,10 @@ applyPreferences();
 const app = document.querySelector('#app');
 const notice = document.querySelector('#notice');
 const shopperTour = createShopperTour(openPath);
-const blankState = () => ({ bookmarks:[], favourites:[], wander:[], car:null });
+const blankState = () => ({ bookmarks:[], favourites:[], wander:[], visited:[], car:null });
 const key = 'newmarket-guide.v1';
+const carPhotoKey = 'newmarket.car-photo.v1';
+const recentSearchKey = 'newmarket.recent-searches.v1';
 const state = readState();
 const entries = new Map();
 let current;
@@ -46,6 +50,47 @@ let enteringWelcome = false;
 let refreshAfterWelcome = false;
 let awaitingWelcome = !location.hash && !hasEnteredApp();
 
+function showMapsQuotaBanner() {
+  if (document.getElementById('gmp-quota-banner')) return;
+  const banner = document.createElement('div');
+  banner.id = 'gmp-quota-banner';
+  banner.className = 'gmp-quota-banner';
+  banner.setAttribute('role', 'alert');
+  banner.innerHTML = `<span>Google Maps Platform quota reached. If you are the app owner, visit <a href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors" target="_blank" rel="noopener noreferrer">maps developer site</a> for instructions to update your account.</span>`;
+  document.body.prepend(banner);
+}
+window.addEventListener('gmp-quota-exceeded', showMapsQuotaBanner);
+
+function readCarPhoto() {
+  try {
+    const raw = localStorage.getItem(carPhotoKey);
+    return raw && raw.startsWith('data:image/') ? raw : '';
+  } catch { return ''; }
+}
+function writeCarPhoto(dataUrl) {
+  try {
+    if (dataUrl) localStorage.setItem(carPhotoKey, dataUrl);
+    else localStorage.removeItem(carPhotoKey);
+    return true;
+  } catch { return false; }
+}
+function readRecentSearches() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(recentSearchKey) || '[]');
+    return Array.isArray(saved) ? saved.filter(item => typeof item === 'string' && item.trim()).slice(0, 5) : [];
+  } catch { return []; }
+}
+function pushRecentSearch(term) {
+  const clean = term.trim().slice(0, 60);
+  if (!clean) return;
+  const next = [clean, ...readRecentSearches().filter(item => item.toLowerCase() !== clean.toLowerCase())].slice(0, 5);
+  try { localStorage.setItem(recentSearchKey, JSON.stringify(next)); } catch {}
+}
+function clearRecentSearches() {
+  try { localStorage.removeItem(recentSearchKey); } catch {}
+}
+const viewState = () => ({ ...state, carPhoto: readCarPhoto() });
+
 function readState() {
   try {
     const saved = JSON.parse(localStorage.getItem(key));
@@ -54,6 +99,7 @@ function readState() {
       bookmarks: Array.isArray(saved.bookmarks)?saved.bookmarks.filter(id=>typeof id==="string"):[],
       favourites: Array.isArray(saved.favourites) ? saved.favourites.filter(findPlace) : [],
       wander: Array.isArray(saved.wander) ? saved.wander.filter(findPlace) : [],
+      visited: Array.isArray(saved.visited) ? saved.visited.filter(findPlace) : [],
       car: typeof saved.car?.bay === 'string' && parking.some(garage => garage.id === saved.car.garage) ? saved.car : null,
     };
     if (['profile','claimed','readNotice'].some(field => Object.hasOwn(saved, field))) {
@@ -150,21 +196,23 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
   switch (page) {
     case 'home': content = views.homeView(state,current.plan); break;
     case 'explore': content = views.exploreView(activeExplore); break;
-    case 'directory': content = views.directoryView(id,option); break;
+    case 'directory': content = views.directoryView(id,option,Boolean(current.openOnly)); break;
     case 'place': content = place && views.placeView(place,state)+promos.shelf(place.id); break;
     case 'navigate':
       if (id === 'arrival') {
-        content = mapArrivalView(current.mapTravel);
+        const requestedGate = option && ['a','b','c','d','e'].includes(option) ? option : (current.arrivalGate || '');
+        if (requestedGate) current.arrivalGate = requestedGate;
+        content = mapArrivalView(current.mapTravel, { gate: requestedGate, visitStops: state.wander, carNote: state.car });
         break;
       }
       activeMap = current.map ?? initialMap(id,option,preferences.mapMode,context);
       current.map = activeMap;
       if (id === 'from' && context === 'sign' && !current.counted) current.counted = promos.trackMapEntry(option);
-      content = mapView(activeMap);
+      content = mapView(activeMap, { visitStops: state.wander, carNote: state.car });
       break;
-    case 'commute': content = views.commuteView(state); break;
-    case 'transport': content = views.transportView(id,state); break;
-    case 'search': content = views.searchView(current.query ?? id); break;
+    case 'commute': content = views.commuteView(state, current.rideshareGate || 'a'); break;
+    case 'transport': content = views.transportView(id,viewState()); break;
+    case 'search': content = views.searchView(current.query ?? id, { recent: readRecentSearches(), openOnly: Boolean(current.openOnly) }); break;
     case 'settings': content = settingsView(); break;
     case 'more': content = views.moreView(state); break;
     case 'favourites':
@@ -180,7 +228,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
     case 'submit-promotion': content=promos.retailerSubmission(id);break;
     case 'shared-visit': {
       const stops=[...new Set((id||'').split(',').filter(findPlace))];
-      content=heading('Shared visit','Save these stops to your own visit.')+stops.map(s=>link(pathFor('place',s),safe(findPlace(s).name),'pill')).join(' ')+(stops.length?button('import-visit','Save these stops','pill primary'):'No recognised stops.');break;
+      content=views.sharedVisitView(stops);break;
     }
 
     case 'offer': content = promos.catalogue(); break;
@@ -218,9 +266,24 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
   document.body.classList.toggle('place-open',Boolean(place));
   animateDock(app,previousDock);
   connectMenu(app.querySelector('#mall-menu'));
-  if (page === 'navigate' && id !== 'arrival') {
+  if (page === 'navigate' && id === 'arrival') {
+    const requestedGate = option && ['a','b','c','d','e'].includes(option) ? option : (current.arrivalGate || '');
+    void mountArrivalExplorer(app, {
+      gateId: requestedGate || undefined,
+      travelMode: current.mapTravel || 'driving',
+      visitStops: state.wander,
+      onGateChanged: resolvedGateId => {
+        current.arrivalGate = resolvedGateId;
+        const targetHash = pathFor('navigate', 'arrival', resolvedGateId);
+        if (location.hash.startsWith('#/navigate/arrival') && location.hash !== targetHash) {
+          renderedPath = targetHash;
+          history.replaceState(history.state, '', targetHash);
+        }
+      },
+    });
+  } else if (page === 'navigate' && id !== 'arrival') {
     connectMapCamera(activeMap);
-    updateMap(activeMap,{results:false});
+    updateMap(activeMap,{results:false, visitStops: state.wander, carNote: state.car});
     closeMapModel = connectMapModel(activeMap,(entrance,place) => {
       activeMap.selected = place?.id ?? '';
       activeMap.entrance = entrance?.id ?? '';
@@ -230,19 +293,19 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
       app.querySelector('#map-search').value = '';
       const point = entrance?.point ?? shopPins[place?.id];
       if (point && (entrance || !activeMap.start)) focusMapPoint(activeMap,point);
-      updateMap(activeMap);
+      updateMap(activeMap, { visitStops: state.wander, carNote: state.car });
     },() => {
       const focusedModel = document.activeElement?.closest('#map-model');
       activeMap.mode = '2d';
-      updateMap(activeMap);
+      updateMap(activeMap, { visitStops: state.wander, carNote: state.car });
       if (focusedModel) app.querySelector('[data-mode-choice="2d"]').focus({preventScroll:true});
       toast('3D is unavailable. Showing the original 2D plan.');
     });
   }
   if (page === 'search' || page === 'directory') {
     const input = document.querySelector(page === 'search' ? '#global-search' : '#directory-search');
-    if (input && current.query) {
-      input.value = current.query;
+    if (input && (current.query || current.openOnly)) {
+      if (current.query) input.value = current.query;
       renderSearch(input);
     }
   }
@@ -310,7 +373,7 @@ function observeReveals(main) {
   if (!('IntersectionObserver' in window) || reduceMotion()) return;
   current.revealed ??= new Set();
   const revealed = current.revealed;
-  const targets = main.querySelectorAll(':scope > .section, :scope > .campaign-section, :scope > .visit-strip, :scope > .planner-panel, :scope > .heritage-panel, :scope > .location-panel, :scope > .offer-gallery > .campaign-card');
+  const targets = main.querySelectorAll(':scope > .section, :scope > .campaign-section, :scope > .visit-strip, :scope > .centre-brief-strip, :scope > .planner-panel, :scope > .heritage-panel, :scope > .home-arrival-studio, :scope > .location-panel, :scope > .nearby-section, :scope > .offer-gallery > .campaign-card');
   const keys = new Map(Array.from(targets, (element, index) => [element, index]));
   revealObserver = new IntersectionObserver((entries, observer) => {
     for (const entry of entries) {
@@ -508,13 +571,19 @@ function toggleSaved(field,id) {
   if (!findPlace(id)) return;
   const exists = state[field].includes(id);
   state[field] = exists ? state[field].filter(saved => saved !== id) : [...state[field],id];
-  const name = field === 'wander' ? 'Wander List' : 'favourites';
+  if (field === 'wander' && exists) state.visited = state.visited.filter(saved => saved !== id);
+  const name = field === 'wander' ? 'My Visit' : 'favourites';
   save(exists ? `Removed from ${name}.` : `Added to ${name}.`);
   if (field === 'wander' && document.querySelector('.place-open')) {
-    const control = app.querySelector('[data-action="wander"]');
-    if (control) {
-      control.setAttribute('aria-pressed',String(!exists));
-      control.innerHTML = `${icon(exists ? 'pin' : 'check')} ${exists ? 'Pin to Wander List' : 'Pinned to Wander List'}`;
+    const controls = [...app.querySelectorAll(`[data-action="wander"][data-id="${CSS.escape(id)}"]`)];
+    if (controls.length) {
+      for (const control of controls) {
+        const compact = Boolean(control.closest('.nearby-card'));
+        control.setAttribute('aria-pressed',String(!exists));
+        control.innerHTML = compact
+          ? `${icon(exists ? 'pin' : 'check')} ${exists ? 'Pin stop' : 'In My Visit'}`
+          : `${icon(exists ? 'pin' : 'check')} ${exists ? 'Pin to My Visit' : 'Pinned to My Visit'}`;
+      }
       return;
     }
   }
@@ -550,12 +619,12 @@ async function sharePlace(id) {
   }
 }
 const cameraActions = ['map-mode','map-layer','map-expand','map-tilt','map-rotate','map-retail','zoom-in','zoom-out','zoom-reset'];
-const mapActions = ['amenity','marker','map-shop-pin','map-entrance-pin','reset-map-filter',...cameraActions];
+const mapActions = ['amenity','marker','map-shop-pin','map-entrance-pin','map-start-pin','map-visit-layer','reset-map-filter',...cameraActions];
 function mapAction(action,el) {
   const map = activeMap;
   if (cameraActions.includes(action)) {
     operateMapCamera(action,el,map);
-    updateMap(map,{results:action === 'map-mode'});
+    updateMap(map,{results:action === 'map-mode', visitStops: state.wander, carNote: state.car});
     return;
   }
   const id = el.dataset.id;
@@ -566,6 +635,27 @@ function mapAction(action,el) {
     if (map.amenity === 'parking') map.layer = 'access';
     map.query = '';
     app.querySelector('#map-search').value = '';
+  } else if (action === 'map-start-pin') {
+    const startId = id || '';
+    map.start = map.start === startId ? '' : startId;
+    if (map.start && !map.selected) {
+      const entrance = entrancePins.find(item => item.id === map.start);
+      map.entrance = map.start;
+      map.layer = 'access';
+      map.amenity = '';
+      if (entrance) focusMapPoint(map, entrance.point);
+    } else if (!map.start && map.entrance) {
+      map.entrance = '';
+    }
+  } else if (action === 'map-visit-layer') {
+    map.visitMode = !map.visitMode;
+    if (map.visitMode) {
+      map.layer = 'shops';
+      map.amenity = '';
+      map.entrance = '';
+      map.selected = '';
+      resetMapCamera(map);
+    }
   } else if (action === 'map-entrance-pin') {
     const entrance = entrancePins.find(item => item.id === id);
     if (!entrance) return;
@@ -591,7 +681,7 @@ function mapAction(action,el) {
     map.entrance = '';
     app.querySelector('#map-search').value = '';
   }
-  updateMap(map);
+  updateMap(map, { visitStops: state.wander, carNote: state.car });
   if (action === 'marker') app.querySelector('.locator-selected a')?.focus({preventScroll:true});
   else if (action === 'reset-map-filter') app.querySelector('#map-search').focus({preventScroll:true});
 }
@@ -712,12 +802,157 @@ app.addEventListener('click',async event => {
     if (!window.confirm('Clear favourites, saved stops, offers, Weekend Passes and the parking note in this browser?')) return;
     Object.assign(state, blankState());
     clearSavedPasses();
+    writeCarPhoto('');
+    clearRecentSearches();
     try {
       localStorage.removeItem(key);
       toast('Saved visit data cleared.');
     } catch {
       toast('Visit data was cleared for this session only.');
     }
+    render({focus:'main'});
+  }
+  else if (action === 'toggle-visited') {
+    if (!findPlace(id)) return;
+    const exists = state.visited.includes(id);
+    state.visited = exists ? state.visited.filter(item => item !== id) : [...state.visited, id];
+    save(exists ? 'Stop unmarked.' : 'Stop marked visited.');
+    render();
+  }
+  else if (action === 'clear-visited') {
+    state.visited = [];
+    save('Visited checks cleared.');
+    render();
+  }
+  else if (action === 'optimize-wander') {
+    state.wander = orderStopsForWalk(state.wander);
+    save('Stops ordered for a shorter walk.');
+    render();
+  }
+  else if (action === 'prioritize-closing') {
+    state.wander = prioritizeClosingStops(state.wander);
+    save('Closing-soon stops moved first.');
+    render();
+  }
+  else if (action === 'load-trail') {
+    const trail = mallTrails.find(item => item.id === id);
+    if (trail) {
+      state.wander = [...new Set([...state.wander, ...trail.stops.filter(findPlace)])];
+      save(`${trail.name} added to My Visit.`);
+      openPath(pathFor('wander'));
+    }
+  }
+  else if (action === 'copy-visit-invite') {
+    const names = state.wander.map(findPlace).filter(Boolean).map(p => p.name);
+    const suggestion = nearestEntranceForStops(state.wander);
+    const shareUrl = new URL(pathFor('shared-visit', state.wander.join(',')), location.href).href;
+    const text = `Join my Mall at Newmarket visit: ${names.join(', ')}${suggestion ? ` (Suggested meeting point: Entrance ${suggestion.entrance.label} · ${suggestion.entrance.name})` : ''} ${shareUrl}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Visit invite copied.');
+    } catch {
+      toast('Use Share on WhatsApp to send your invite.');
+    }
+  }
+  else if (action === 'arrival-gate') {
+    const nextGateId = gateById(id).id;
+    current.arrivalGate = nextGateId;
+    const targetHash = pathFor('navigate', 'arrival', nextGateId);
+    if (location.hash.startsWith('#/navigate/arrival') && location.hash !== targetHash) {
+      renderedPath = targetHash;
+      history.replaceState(history.state, '', targetHash);
+    }
+    if (!switchArrivalGate(app, nextGateId)) {
+      syncArrivalDeckDOM(app, nextGateId, {
+        travelMode: current.mapTravel || 'driving',
+        visitStops: state.wander,
+      });
+    }
+  }
+  else if (action === 'arrival-stage-mode') {
+    setArrivalStageView(app, el.dataset.mode);
+  }
+  else if (action === 'sv-look') {
+    controlStreetView(app, el.dataset.sv);
+  }
+  else if (action === 'copy-arrival-rideshare') {
+    const pickup = rideshareNote(id || current.arrivalGate || 'a');
+    try {
+      await navigator.clipboard.writeText(pickup.message);
+      toast('Pickup gate message copied.');
+    } catch {
+      toast(pickup.message);
+    }
+  }
+  else if (action === 'select-rideshare') {
+    current.rideshareGate = id || 'a';
+    const pickup = rideshareNote(current.rideshareGate);
+    for (const gate of app.querySelectorAll('.rideshare-gate')) {
+      gate.setAttribute('aria-pressed', String(gate.dataset.id === pickup.entrance.id));
+    }
+    const msg = app.querySelector('#rideshare-message');
+    if (msg) msg.textContent = pickup.message;
+    const copyBtn = app.querySelector('[data-action="copy-rideshare"]');
+    if (copyBtn) copyBtn.dataset.id = pickup.entrance.id;
+    const preview = app.querySelector('.rideshare-preview');
+    const gate360Btn = preview?.querySelector('[data-rideshare-360]');
+    if (gate360Btn) gate360Btn.setAttribute('href', pathFor('navigate', 'arrival', pickup.entrance.id));
+    const mapBtn = preview?.querySelector('a[href^="#/navigate/from"]');
+    if (mapBtn) mapBtn.setAttribute('href', pathFor('navigate', 'from', pickup.entrance.id));
+    const waBtn = preview?.querySelector('a[href^="https://wa.me/"]');
+    if (waBtn) waBtn.setAttribute('href', 'https://wa.me/?text=' + encodeURIComponent(pickup.message));
+  }
+  else if (action === 'copy-rideshare') {
+    const pickup = rideshareNote(id || current.rideshareGate || 'a');
+    try {
+      await navigator.clipboard.writeText(pickup.message);
+      toast('Pickup gate message copied.');
+    } catch {
+      toast(pickup.message);
+    }
+  }
+  else if (action === 'copy-trust-report') {
+    const form = app.querySelector('#trust-feedback-form');
+    if (!form) return;
+    const details = String(form.elements.details?.value ?? '').trim();
+    if (!details) {
+      toast('Describe what needs attention first.');
+      form.elements.details?.focus();
+      return;
+    }
+    const reportText = buildTrustReport(form);
+    try {
+      await navigator.clipboard.writeText(reportText);
+      toast('Formatted report copied for reception.');
+    } catch {
+      toast('Copy unavailable — use Email reception below.');
+    }
+  }
+  else if (action === 'toggle-open-now') {
+    current.openOnly = !current.openOnly;
+    el.setAttribute('aria-pressed', String(current.openOnly));
+    el.classList.toggle('active', current.openOnly);
+    const input = document.querySelector('#global-search, #directory-search');
+    if (input) renderSearch(input);
+  }
+  else if (action === 'use-recent-search') {
+    const query = el.dataset.query || '';
+    const input = document.querySelector('#global-search');
+    if (input) {
+      input.value = query;
+      current.query = query;
+      pushRecentSearch(query);
+      renderSearch(input);
+    }
+  }
+  else if (action === 'clear-recent-searches') {
+    clearRecentSearches();
+    const input = document.querySelector('#global-search');
+    if (input) renderSearch(input);
+  }
+  else if (action === 'remove-car-photo') {
+    writeCarPhoto('');
+    toast('Parking photo removed.');
     render({focus:'main'});
   }
   else if (action === 'reset-preferences') {
@@ -737,16 +972,17 @@ app.addEventListener('click',async event => {
   else if (mapActions.includes(action) && parseRoute()[0] === 'navigate') mapAction(action,el);
   else if (action === 'clear-parking') {
     state.car = null;
+    writeCarPhoto('');
     save('Parking location cleared.');
     render({focus:'main'});
   }
 });
 function renderSearch(input) {
   if (input.id === 'global-search') {
-    document.querySelector('#search-results').innerHTML = views.searchResults(input.value);
+    document.querySelector('#search-results').innerHTML = views.searchResults(input.value, { recent: readRecentSearches(), openOnly: Boolean(current.openOnly) });
   } else {
     const [,group,category] = parseRoute();
-    document.querySelector('#directory-results').innerHTML = views.directoryResults(group,category,input.value);
+    document.querySelector('#directory-results').innerHTML = views.directoryResults(group,category,input.value,Boolean(current.openOnly));
   }
 }
 function resetCarouselOverrides() {
@@ -759,7 +995,10 @@ app.addEventListener('change', event => {
   const select = event.target;
   if (select.name === 'map-travel') {
     current.mapTravel = select.value;
-    document.getElementById('map-direction-link').href = googleDirections(select.value);
+    const gate = current.arrivalGate || app.querySelector('#gmp-arrival-stage')?.dataset.selectedGate;
+    const dirLink = document.getElementById('map-direction-link');
+    if (dirLink) dirLink.href = googleDirections(select.value, smartDirectionsTarget(gate));
+    updateArrivalTravelMode(app, select.value);
     return;
   }
   if (select.id === 'hub-campaign-status') {
@@ -793,15 +1032,65 @@ app.addEventListener('input',event => {
       activeMap.amenity = '';
       app.querySelector('.amenity[aria-pressed=true]')?.setAttribute('aria-pressed','false');
     }
-    updateMap(activeMap);
+    updateMap(activeMap, { visitStops: state.wander, carNote: state.car });
   } else if (['global-search','directory-search'].includes(input.id)) {
     current.query = input.value;
     renderSearch(input);
   }
 });
+app.addEventListener('focusout', event => {
+  if (event.target?.id === 'global-search' && event.target.value.trim()) {
+    pushRecentSearch(event.target.value);
+  }
+});
+async function compressCarPhoto(file) {
+  if (!file?.size) return '';
+  if (file.size > 12000000) throw Error('Choose an image below 12 MB.');
+  const image = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, 560 / Math.max(image.width, image.height));
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.65);
+  } finally {
+    image.close();
+  }
+}
+function buildTrustReport(form) {
+  const data = new FormData(form);
+  const topic = String(data.get('topic') ?? '').trim();
+  const store = String(data.get('store') ?? '').trim();
+  const details = String(data.get('details') ?? '').trim();
+  return [
+    'Mall at Newmarket · Shopper Correction / Feedback',
+    `Topic: ${topic}`,
+    `Store / Area: ${store}`,
+    `Details: ${details}`,
+  ].join('\n');
+}
 app.addEventListener('submit',async event => {
   const form = event.target;
   const formId = form.getAttribute('id');
+  if (formId === 'trust-feedback-form') {
+    event.preventDefault();
+    const details = String(form.elements.details?.value ?? '').trim();
+    if (!details) {
+      toast('Describe what needs attention first.');
+      form.elements.details?.focus();
+      return;
+    }
+    const data = new FormData(form);
+    const topic = String(data.get('topic') ?? '').trim();
+    const reportText = buildTrustReport(form);
+    navigator.clipboard?.writeText(reportText).catch(() => {});
+    const mailtoUrl = `mailto:${mall.email}?subject=${encodeURIComponent(`Newmarket visitor report: ${topic}`)}&body=${encodeURIComponent(reportText + '\n')}`;
+    form.elements.details.value = '';
+    toast('Report prepared for mall reception.');
+    location.href = mailtoUrl;
+    return;
+  }
   const studioForms = ['campaign-submit','studio-login','invite','studio-placement','studio-report','studio-sign','pass-settings','pass-staff-key','retailer-login','directory-select','directory-update','staff-issue','staff-disable'];
   const passForms = ['pass-claim','pass-status','pass-staff-login','pass-redeem'];
   if (studioForms.includes(form.dataset.studioForm || formId) || passForms.includes(formId)) {
@@ -851,6 +1140,7 @@ app.addEventListener('submit',async event => {
   const data = new FormData(form);
   if (formId === 'overview-search') {
     const query = String(data.get('query') ?? '').trim().slice(0,100);
+    if (query) pushRecentSearch(query);
     openPath(query ? pathFor('search',query) : pathFor('search'));
     return;
   }
@@ -860,8 +1150,23 @@ app.addEventListener('submit',async event => {
     form.elements.bay.focus();
     return;
   }
-  state.car = { garage:String(data.get('garage')), bay };
-  save('Parking location saved.');
+  const photoFile = form.elements.carPhoto?.files?.[0];
+  let photoSaved = true;
+  if (photoFile) {
+    try {
+      const encoded = await compressCarPhoto(photoFile);
+      photoSaved = writeCarPhoto(encoded);
+    } catch (error) {
+      toast(error.message || 'Could not attach that photo.');
+    }
+  }
+  state.car = {
+    garage:String(data.get('garage')),
+    entrance:String(data.get('entrance') ?? ''),
+    bay,
+    savedAt: localTimeSAST(),
+  };
+  save(photoSaved ? 'Parking location saved.' : 'Parking note saved (photo was too large for browser storage).');
   render({focus:'main'});
 });
 document.querySelector('.skip').addEventListener('click',event => {
