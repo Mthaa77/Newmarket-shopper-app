@@ -96,7 +96,7 @@ function amenityResult(amenity, carNote = null) {
 }
 export function mapResults(state, { visitStops = [], carNote = null } = {}) {
   const entrance = entrancePins.find(item => item.id === state.entrance);
-  if (entrance) return `<div class="locator-selected"><p class="eyebrow">${state.start === entrance.id ? 'Starting point · ' : ''}Entrance ${entrance.label}</p><h2>${entrance.name}</h2><p>${entrance.detail}</p><div class="detail-actions">${link(pathFor('navigate','arrival',entrance.id),`${icon('route')} Preview Entrance ${entrance.label} in 360°`,'pill primary')}${link(pathFor('commute'),'Directions & parking','pill')}${state.start ? button('map-start-pin','Clear start','pill','data-id=""') : ''}</div></div>`;
+  if (entrance) return `<div class="locator-selected"><p class="eyebrow">${state.start === entrance.id ? 'Starting point · ' : ''}Entrance ${entrance.label}</p><h2>${entrance.name}</h2><p>${entrance.detail}</p><div class="detail-actions">${button('map-find',`${icon('search')} Find a shop from here`,'pill primary')}${link(pathFor('navigate','arrival',entrance.id),`${icon('route')} Arrival map &amp; directions`,'pill')}${state.start ? button('map-start-pin','Clear start','pill','data-id=""') : ''}</div></div>`;
   const amenity = amenities.find(item => item.id === state.amenity);
   if (amenity) return amenityResult(amenity, carNote);
   const selected = findPlace(state.selected);
@@ -130,7 +130,7 @@ export function mapResults(state, { visitStops = [], carNote = null } = {}) {
 }
 function onMapDetail(state) {
   const entrance = state.layer === 'access' && entrancePins.find(item => item.id === state.entrance);
-  if (entrance) return `<div class="map-active-pin"><span>${icon('pin')}</span><div><strong>${entrance.name}</strong><small>Entrance ${entrance.label}</small></div>${link(pathFor('commute'),icon('right'),'map-hud-link','aria-label="Directions & parking"')}</div>`;
+  if (entrance) return `<div class="map-active-pin"><span>${icon('pin')}</span><div><strong>${entrance.name}</strong><small>Entrance ${entrance.label}</small></div>${link(pathFor('navigate','arrival',entrance.id),icon('right'),'map-hud-link','aria-label="Arrival map and directions"')}</div>`;
   const place = state.layer === 'shops' && findPlace(state.selected);
   if (!place || !Object.hasOwn(shopPins,place.id)) return '';
   return `<div class="map-active-pin"><span>${icon('pin')}</span><div><strong>${safe(place.name)}</strong><small>${safe(placeLocation(place))}</small></div>${link(placeHref(place),icon('right'),'map-hud-link','aria-label="Store details"')}</div>`;
@@ -214,6 +214,9 @@ export function updateMap(state, {results = true, visitStops = [], carNote = nul
   for (const button of document.querySelectorAll('[data-action="map-start-pin"]')) {
     if (button.dataset.id) button.setAttribute('aria-pressed', String(button.dataset.id === state.start));
     else button.hidden = !state.start;
+  }
+  for (const button of document.querySelectorAll('.entrance-option[data-action="map-entrance-pin"]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.id === state.entrance));
   }
   const visitButton = document.querySelector('[data-action="map-visit-layer"]');
   if (visitButton) visitButton.setAttribute('aria-pressed', String(Boolean(state.visitMode)));

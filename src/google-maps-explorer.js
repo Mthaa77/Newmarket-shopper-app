@@ -578,6 +578,7 @@ export async function mountArrivalExplorer(root, { travelMode = 'driving', visit
       });
     };
     stage.__setStageView = (viewMode) => {
+      if (viewMode === 'entrances') return;
       const normalized = ['split', 'streetview', 'map'].includes(viewMode) ? viewMode : 'split';
       stage.dataset.viewMode = normalized;
       requestAnimationFrame(() => {
@@ -655,7 +656,7 @@ export function switchArrivalGate(root, gateId) {
 }
 
 export function setArrivalStageView(root, viewMode) {
-  const normalized = ['split', 'streetview', 'map'].includes(viewMode) ? viewMode : 'split';
+  const normalized = ['entrances', 'split', 'streetview', 'map'].includes(viewMode) ? viewMode : 'entrances';
   for (const btn of root?.querySelectorAll('[data-action="arrival-stage-mode"]') || []) {
     const active = btn.dataset.mode === normalized;
     btn.classList.toggle('is-active', active);

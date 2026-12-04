@@ -7,6 +7,7 @@ import { findPlace, groups, localTimeSAST, mall, parking } from './data.js';
 import { initialMap, mapView, updateMap } from './map.js';
 import { mapArrivalView, syncArrivalDeckDOM } from './map-arrival.js';
 import { connectPublicArrivalViewer } from './arrival-viewer.js';
+import { connectArrivalPlan } from './arrival-plan.js';
 import { gateById } from './mall-location.js';
 import { controlStreetView, mountArrivalExplorer, setArrivalStageView, switchArrivalGate, updateArrivalTravelMode } from './google-maps-explorer.js';
 import { connectMapCamera, focusMapPoint, operateMapCamera, resetMapCamera } from './map-camera.js';
@@ -39,6 +40,7 @@ let current;
 let activeMap;
 let closeMapModel;
 let arrivalExplorer;
+let arrivalPlan;
 let toastTimer;
 let scrollFrame;
 let serial = 0;
@@ -144,6 +146,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
   closeMapModel = undefined;
   arrivalExplorer?.abort();
   arrivalExplorer = undefined;
+  arrivalPlan = undefined;
   revealObserver?.disconnect();
   if (awaitingWelcome && !location.hash) {
     if (!app.querySelector('.welcome')) {
@@ -264,6 +267,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
   if (page === 'navigate' && id === 'arrival') {
     arrivalExplorer = new AbortController();
     connectPublicArrivalViewer(app, arrivalExplorer.signal);
+    arrivalPlan = connectArrivalPlan(app);
     void mountArrivalExplorer(app, {
       signal: arrivalExplorer.signal,
       travelMode: current.mapTravel || 'driving',
@@ -642,6 +646,8 @@ function mapAction(action,el) {
       if (entrance) focusMapPoint(map, entrance.point);
     } else if (!map.start && map.entrance) {
       map.entrance = '';
+    } else if (map.start && map.selected) {
+      resetMapCamera(map);
     }
   } else if (action === 'map-visit-layer') {
     map.visitMode = !map.visitMode;
@@ -656,7 +662,7 @@ function mapAction(action,el) {
     const entrance = entrancePins.find(item => item.id === id);
     if (!entrance) return;
     map.entrance = id;
-    if (map.start) map.start = id;
+    map.start = id;
     map.layer = 'access';
     map.selected = '';
     map.amenity = '';
@@ -875,6 +881,9 @@ app.addEventListener('click',async event => {
         visitStops: state.wander,
       });
     }
+    current.arrivalView = 'entrances';
+    setArrivalStageView(app, current.arrivalView);
+    arrivalPlan?.focusGate(nextGateId, { reveal: !el.closest('.arrival-plan') });
   }
   else if (action === 'arrival-stage-mode') {
     current.arrivalView = el.dataset.mode;

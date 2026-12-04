@@ -255,7 +255,10 @@ test('arrival view renders Smart-Gate Entrance A-E selector, coordinate directio
   assert.match(arrivalHtml, /Entrance C · Ascot Road/);
   assert.match(arrivalHtml, /id="gmp-arrival-stage"/);
   assert.match(arrivalHtml, /id="arrival-stage-switcher"/);
-  assert.match(arrivalHtml, /data-view-mode="streetview"/);
+  assert.match(arrivalHtml, /data-view-mode="entrances"/);
+  assert.equal((arrivalHtml.match(/class="arrival-plan-pin"/g) || []).length, 5);
+  assert.match(arrivalHtml, /aria-label="Pin Entrance C · Ascot Road" aria-pressed="true"/);
+  assert.match(arrivalHtml, /newmarket-entrance-plan\.webp/);
   assert.match(arrivalHtml, /<iframe[^>]+title="360-degree Street View from Heidelberg Road/);
   assert.match(arrivalHtml, /This view stays on Heidelberg Road while you choose a route/);
   assert.match(arrivalHtml, /Step onto Mall Map at Entrance C/);
@@ -269,5 +272,5 @@ test('arrival view renders Smart-Gate Entrance A-E selector, coordinate directio
   assert.match(placeView(findPlace('checkers-hyper'), { wander: [], visited: [] }), /Gate C in 360°/);
   assert.match(savedView('wander', { wander: ['checkers-hyper'], visited: [], favourites: [] }), /360° Entrance C/);
   assert.match(transportView('find-my-car', { car: { garage: 'heidelberg', entrance: 'b', bay: 'Row 4' } }), /360° Entrance B/);
-  assert.match(mapResults(initialMap('from', 'c')), /Preview Entrance C in 360°/);
+  assert.match(mapResults(initialMap('from', 'c')), /Find a shop from here/);
 });
