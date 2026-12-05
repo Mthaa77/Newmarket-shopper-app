@@ -26,7 +26,7 @@
   border-radius: 999px;
   background: linear-gradient(130deg, #213646, #163244);
   color: #effcff;
-  box-shadow: 0 8px 21px -8px #071f32b8;
+  box-shadow: var(--shadow-control-on-dark);
   font-weight: 800;
   font-size: .75rem;
 }
@@ -45,7 +45,7 @@ button.menu-link { width: 100%; text-align: start; border: 0; background-color: 
   border-radius: clamp(18px, 3vw, 32px);
   color: #f8fcfd;
   background: #142e40;
-  box-shadow: 0 24px 76px #07182985;
+  box-shadow: var(--shadow-overlay);
   overflow: auto;
   overscroll-behavior: contain;
 }

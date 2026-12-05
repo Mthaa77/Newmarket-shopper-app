@@ -125,7 +125,7 @@
   border: 1px solid #163a53;
   border-radius: 22px;
   background: linear-gradient(110deg,#102a41,#173d58 70%,#25475a);
-  box-shadow: 0 18px 42px -26px #173c58;
+  box-shadow: var(--shadow-raised);
   color: #f6fbff;
 }
 
@@ -198,7 +198,7 @@
   border: 1px solid var(--hub-border);
   border-radius: 16px;
   padding: clamp(16px,2.2vw,28px);
-  box-shadow: 0 12px 22px -24px #152d43;
+  box-shadow: var(--shadow);
 }
 .hub-shell .studio-panel > :is(p,form,.hub-qr) { margin-top: 13px; }
 .hub-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 16px; }

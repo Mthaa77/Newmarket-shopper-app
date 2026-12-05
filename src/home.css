@@ -6,10 +6,6 @@
   --home-accent-surface: linear-gradient(140deg, #f7fffd 0%, #e0f3ef 100%);
   --home-panel-surface: linear-gradient(145deg, #f1f8f6, #fff 64%);
   --home-control-border: #bbd6d7;
-  --home-control-shadow: inset 0 1px 0 #ffffffb5, 0 1px 2px #12354813, 0 5px 11px -6px #234b5b55;
-  --home-control-raised: inset 0 1px 0 #ffffffb5, 0 3px 5px #12354813, 0 11px 18px -9px #234b5b70;
-  --home-panel-shadow: 0 2px 5px #142f4610, 0 12px 24px -15px #18384945;
-  --home-deep-shadow: 0 5px 12px #10273716, 0 25px 42px -26px #102f4b89;
   --home-mint: linear-gradient(135deg, #f3fffb 0%, #b8e7de 100%);
   --home-mint-ink: #113d40;
   --home-primary: linear-gradient(130deg, #315867, #1a3748);
@@ -22,10 +18,6 @@
   --home-accent-surface: linear-gradient(145deg, #254857, #142c3d);
   --home-panel-surface: linear-gradient(140deg, #1c3548, #111f31 76%);
   --home-control-border: #4c6c80;
-  --home-control-shadow: inset 0 1px 0 #ceeefd19, 0 2px 4px #060e1980, 0 7px 13px -8px #03070ac4;
-  --home-control-raised: inset 0 1px 0 #ceeefd25, 0 3px 5px #060e1980, 0 13px 19px -9px #03070ae0;
-  --home-panel-shadow: 0 2px 7px #060a146b, 0 16px 28px -14px #03070ad6;
-  --home-deep-shadow: 0 5px 12px #03070a94, 0 27px 44px -23px #03070ae8;
   --home-primary: var(--home-mint);
   --home-primary-ink: var(--home-mint-ink);
   --home-focus: #bceee1;
@@ -58,7 +50,7 @@
   background: var(--home-surface);
   border-color: var(--line);
   border-radius: 17px;
-  box-shadow: var(--home-panel-shadow);
+  box-shadow: var(--shadow);
 }
 
 .home-intro .overview-search input {
@@ -79,7 +71,7 @@
 .page-home :is(.visit-tile, .overview-tile) {
   border-radius: 17px;
   background: var(--home-surface);
-  box-shadow: var(--home-panel-shadow);
+  box-shadow: var(--shadow);
 }
 
 .page-home .visit-tile-arrival {
@@ -114,7 +106,7 @@
 
 .home-spotlight .slides {
   border-radius: var(--home-panel-radius);
-  box-shadow: var(--home-deep-shadow);
+  box-shadow: var(--shadow-raised);
 }
 
 .home-spotlight .slide { display: grid; }
@@ -168,14 +160,14 @@
 
 .page-home :is(.centre-brief-strip, .planner-panel) {
   border-radius: var(--home-panel-radius);
-  box-shadow: var(--home-panel-shadow);
+  box-shadow: var(--shadow);
   background: var(--home-panel-surface);
   border-color: var(--line);
 }
 
 .page-home :is(.campaign-section, .photo-gallery, .home-arrival-studio) {
   border-radius: var(--home-panel-radius);
-  box-shadow: var(--home-deep-shadow);
+  box-shadow: var(--shadow-raised);
 }
 
 .page-home .centre-brief-strip {
@@ -187,7 +179,7 @@
 .page-home .centre-fact { padding-block: 8px; }
 .page-home .planner-panel { padding: clamp(16px, 2.4vw, 30px); }
 
-.page-home .tile-rail .place-card { box-shadow: var(--home-panel-shadow); background: var(--home-surface); }
+.page-home .tile-rail .place-card { box-shadow: var(--shadow); background: var(--home-surface); }
 .page-home .tile-rail .card-title { font: 700 clamp(.93rem, .84rem + .35vw, 1.08rem)/1.3 var(--sans); }
 
 .page-home .photo-caption strong { letter-spacing: -.02em; text-shadow: none; }
@@ -233,7 +225,7 @@
   border: 1px solid var(--line);
   background: var(--home-surface);
   color: var(--ink);
-  box-shadow: var(--home-control-shadow);
+  box-shadow: var(--shadow-control);
 }
 .page-home .carousel-arrow { width: 44px; border-radius: 12px; }
 .page-home .dot { min-height: 44px; }
@@ -258,7 +250,7 @@
 .page-home .plan-stop {
   border-color: var(--line);
   background: var(--home-surface);
-  box-shadow: var(--home-control-shadow);
+  box-shadow: var(--shadow-control);
 }
 .page-home .campaign-card { box-shadow: inset 0 0 0 1px #ffffff38, 0 9px 17px -9px #071725bd; }
 
@@ -268,7 +260,7 @@
 
 .page-home :is(.visit-tile, .overview-tile, .pill, .chip, .plan-stop, .carousel-arrow, .spotlight-play, .overview-search button):is(:hover, :focus-visible) {
   border-color: var(--home-control-border);
-  box-shadow: var(--home-control-raised);
+  box-shadow: var(--shadow-control-raised);
 }
 .page-home :is(a, button):focus-visible { outline: 2px solid var(--home-focus); outline-offset: 2px; }
 .page-home :is(.spotlight-copy, .home-arrival-studio, .campaign-section, .photo-gallery) :focus-visible { outline-color: #c0f3e9; }

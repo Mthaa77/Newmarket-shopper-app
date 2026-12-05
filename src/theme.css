@@ -22,9 +22,12 @@
   --night-accent-ink: #0d3036;
   --night-hover: #233c52;
   --night-gradient: linear-gradient(145deg, #1a3249, var(--surface) 74%);
-  --shadow: 0 12px 32px -18px #000c;
-  --shadow-raised: 0 20px 46px -21px #000e;
-  --floating-shadow: 0 8px 28px #01070da0;
+  --shadow-control: inset 0 1px 0 #ceeefd19, 0 2px 4px #060e196b, 0 7px 13px -8px #03070ac4;
+  --shadow-control-raised: inset 0 1px 0 #ceeefd25, 0 3px 5px #060e1980, 0 13px 19px -9px #03070ae0;
+  --shadow: inset 0 1px 0 #b4d8f310, 0 2px 7px #060a146b, 0 16px 28px -14px #03070ad6;
+  --shadow-raised: inset 0 1px 0 #b4d8f319, 0 5px 12px #03070a94, 0 27px 44px -23px #03070ae8;
+  --floating-shadow: inset 0 1px 0 #a5d5f41f, 0 4px 12px #01070db3, 0 23px 40px -14px #01070ddb;
+  --shadow-overlay: inset 0 1px 0 #a5d5f426, 0 9px 24px #01070dc2, 0 34px 80px -10px #01070dec;
 }
 
 :root[data-appearance="dark"][data-navigation-colour="midnight"] {

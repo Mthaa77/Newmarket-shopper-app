@@ -92,7 +92,7 @@ body:has(.welcome) { padding-bottom: 0; background: var(--brand-deep); }
   border: 1px solid transparent;
   border-radius: 999px;
   background: var(--brand-teal);
-  box-shadow: 0 12px 26px #091c2466;
+  box-shadow: var(--shadow-control-on-dark);
   color: var(--brand-ink);
   font-weight: 700;
   text-align: left;

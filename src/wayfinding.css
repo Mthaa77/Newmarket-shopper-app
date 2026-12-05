@@ -17,7 +17,7 @@
   color: #eff5fa;
   background: #142e42;
   border: 1px solid #203d52;
-  box-shadow: 0 22px 36px -26px #19394e;
+  box-shadow: var(--shadow-raised);
 }
 
 .map-hero::before {
@@ -72,7 +72,7 @@
   white-space: nowrap;
 }
 .map-destination:is(:hover,[aria-current=page]) { background: #d9ecef; }
-.map-destination[aria-current=page] { background: #fff; box-shadow: 0 3px 8px #153e5322; color: #143d54; }
+.map-destination[aria-current=page] { background: #fff; box-shadow: var(--shadow-control-raised); color: #143d54; }
 .map-destination svg,.map-hero-actions svg,.arrival-experience svg { width: 17px; height: 17px; flex: none; }
 
 .page-navigate .map-sheet,
@@ -174,7 +174,7 @@
   border-radius: clamp(20px, 3.2vw, 44px);
   background: #102536;
   color: #e4f2f6;
-  box-shadow: 0 30px 65px -36px #0c2a43cb;
+  box-shadow: var(--shadow-raised);
 }
 
 .arrival-theater-head {
@@ -507,6 +507,7 @@
   border-radius: clamp(14px, 2vw, 28px);
   background: var(--arrival-panel);
   color: #f3fafb;
+  box-shadow: var(--shadow-overlay);
 }
 .arrival-viewer-dialog::backdrop { background: #07121de9; }
 .arrival-dialog-head {
@@ -732,7 +733,7 @@
 .arrival-mode-segmented label:has(:checked) {
   background: #fff;
   color: #143d54;
-  box-shadow: 0 2px 8px #142b411c;
+  box-shadow: var(--shadow-control-raised);
 }
 .arrival-mode-segmented label:has(:focus-visible) {
   outline: 2px solid var(--brand-deep);
