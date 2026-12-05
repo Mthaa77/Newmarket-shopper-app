@@ -22,7 +22,7 @@ The locator matches by store name, category or shop number. The interactive 3D e
 
 ## Preview features
 
-The arrival page includes a shared Heidelberg Road Street View panorama and a Google map. Both work without app credentials. To enable the enhanced, gate-linked map and panorama, set `GOOGLE_MAPS_BROWSER_KEY` on Vercel or in the local server environment. Restrict this browser key to the approved website referrers and to Maps JavaScript API and Places API (New). The page keeps the shared preview when the enhanced service fails or is unavailable.
+The arrival page opens with a full-width Street View and links each of the five entrance approaches to its own Google panorama. The shared panoramas and road map work without app credentials. To enable the pin-enabled road map and linked split view, set `GOOGLE_MAPS_BROWSER_KEY` on Vercel or in the local server environment and restrict it to the approved site referrers and Maps JavaScript API. The shared Google views also serve as the fallback.
 
 Offers, notification content, profile and rewards are demonstrations. Favourites, the Wander List and a parking note persist on the device. Shopper imagery uses real Newmarket photography and published retailer imagery. Listings without a verified image use text-led cards. The home gallery links each scene to a shopper task. It includes a looping carousel, thumbnail navigation and a full-photo viewer. Settings at #/settings store navigation colour, text size, reduced motion, autoplay and the default map view in the current browser. The wordmark is a prototype design. No server, live parking, authentication or indoor positioning backend is required.
 

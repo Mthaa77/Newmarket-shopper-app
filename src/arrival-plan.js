@@ -1,5 +1,5 @@
 import { findPlace, mall } from './data.js';
-import { arrivalGates, googleDirections, smartDirectionsTarget } from './mall-location.js';
+import { arrivalGates } from './mall-location.js';
 import { button, icon, iconButton, link, placeHref, safe } from './ui.js';
 
 // Marker centres on the map portion of the supplied Moolman Group layout.
@@ -23,7 +23,7 @@ function pointStyle([x, y]) {
   return `left:${(x / plan.width * 100).toFixed(3)}%;top:${(y / plan.height * 100).toFixed(3)}%`;
 }
 
-export function renderArrivalPlan(gate, travelMode) {
+export function renderArrivalPlan(gate) {
   const entranceMarkers = arrivalGates.map(item => button(
     'arrival-gate', item.label, 'arrival-plan-pin',
     `data-id="${safe(item.id)}" style="${pointStyle(plan.entrances[item.id])}" aria-label="Pin Entrance ${safe(item.label)} · ${safe(item.road)}" aria-pressed="${item.id === gate.id}" title="Entrance ${safe(item.label)} · ${safe(item.road)}"`,
@@ -61,18 +61,7 @@ export function renderArrivalPlan(gate, travelMode) {
       ${landmarks.map(({ place }) => link(placeHref(place), safe(place.name), 'arrival-landmark-link')).join('')}
     </nav>
     <div class="arrival-plan-caption">
-      <div class="arrival-plan-current">
-        <span class="arrival-plan-selected-letter" aria-hidden="true">${safe(gate.label)}</span>
-        <div>
-          <strong id="arrival-plan-selection">Entrance ${safe(gate.label)} · ${safe(gate.road)}</strong>
-          <small>Approach shown on the mall’s published plan</small>
-        </div>
-      </div>
-      <div class="arrival-plan-links">
-        ${link(safe(mall.map), 'Published layout ' + icon('arrow'), 'arrival-plan-source text-link', 'target="_blank" rel="noopener noreferrer"')}
-        ${link(safe(googleDirections(travelMode, smartDirectionsTarget(gate.id))), `${icon('route')} Directions`, 'pill arrival-plan-directions',
-            `id="arrival-plan-directions" aria-label="Directions to Entrance ${safe(gate.label)}" target="_blank" rel="noopener noreferrer"`)}
-      </div>
+      ${link(safe(mall.map), 'Published mall layout ' + icon('arrow'), 'arrival-plan-source text-link', 'target="_blank" rel="noopener noreferrer"')}
     </div>
   </section>`;
 }

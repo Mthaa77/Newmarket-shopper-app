@@ -28,7 +28,7 @@ function renderPublicPane({ mode, title, hint, embed, url, linkLabel }) {
     <div class="arrival-viewer-bar">
       <div class="arrival-viewer-caption"><strong>${safe(title)}</strong><small>${safe(hint)}</small></div>
       <div class="arrival-viewer-actions">
-        <button class="arrival-viewer-control" type="button" data-arrival-reload aria-label="Reset ${name}">${icon('rotate-left')}<span>Reset</span></button>
+        <button class="arrival-viewer-control arrival-viewer-icon" type="button" data-arrival-reload aria-label="Reset ${name}" title="Reset ${name}">${icon('rotate-left')}</button>
         <button class="arrival-viewer-control" type="button" data-arrival-expand aria-label="Expand ${name}">${icon('expand')}<span>Expand</span></button>
         ${external(url, `${icon('arrow')} <span>Google Maps</span>`, 'arrival-viewer-control arrival-googling', `aria-label="${linkLabel}"`)}
       </div>
@@ -89,19 +89,11 @@ export function syncArrivalDeckDOM(root, gateId, { travelMode = 'driving', visit
 
   const stage = root.querySelector('#gmp-arrival-stage');
   if (stage && stage.dataset.selectedGate !== gate.id) stage.dataset.selectedGate = gate.id;
-  const pickerSelection = root.querySelector('#arrival-picker-selection');
-  if (pickerSelection) pickerSelection.textContent = `Entrance ${gate.label} · ${gate.road}`;
-
   const titleEl = root.querySelector('#map-arrival-title');
   if (titleEl) titleEl.textContent = `Entrance ${gate.label} · ${gate.road}`;
 
   const routeTitle = root.querySelector('#arrival-route-title');
   if (routeTitle) routeTitle.textContent = `Walk from Entrance ${gate.label}`;
-
-  const planSelection = root.querySelector('#arrival-plan-selection');
-  if (planSelection) planSelection.textContent = `Entrance ${gate.label} · ${gate.road}`;
-  const planLetter = root.querySelector('.arrival-plan-selected-letter');
-  if (planLetter) planLetter.textContent = gate.label;
 
   const hudGate = root.querySelector('#gmp-sv-gate');
   if (hudGate) hudGate.textContent = `Gate ${gate.label}`;
@@ -111,7 +103,7 @@ export function syncArrivalDeckDOM(root, gateId, { travelMode = 'driving', visit
 
   const noteBox = root.querySelector('#arrival-gate-note');
   if (noteBox) {
-    noteBox.innerHTML = `<strong>Entrance ${safe(gate.label)} · ${safe(gate.road)}</strong><span>${safe(gate.note)}</span>`;
+    noteBox.textContent = gate.note;
   }
 
   const parkingBox = root.querySelector('#arrival-parking-note');
@@ -123,16 +115,10 @@ export function syncArrivalDeckDOM(root, gateId, { travelMode = 'driving', visit
     dirLink.setAttribute('href', directions);
     dirLink.innerHTML = `${icon('route')} Get directions to Entrance ${safe(gate.label)}`;
   }
-  const planDirections = root.querySelector('#arrival-plan-directions');
-  if (planDirections) {
-    planDirections.setAttribute('href', directions);
-    planDirections.setAttribute('aria-label', `Directions to Entrance ${gate.label}`);
-  }
-
   const insideBtn = root.querySelector('#arrival-step-inside');
   if (insideBtn) {
     insideBtn.setAttribute('href', insideHref);
-    insideBtn.innerHTML = `${icon('map')} Step onto Mall Map at Entrance ${safe(gate.label)}`;
+    insideBtn.setAttribute('aria-label', `Open indoor map from Entrance ${gate.label}`);
   }
 
   const walkHeading = root.querySelector('#arrival-walk-title');
@@ -140,7 +126,7 @@ export function syncArrivalDeckDOM(root, gateId, { travelMode = 'driving', visit
     const hasVisit = visitStops.length > 0;
     walkHeading.textContent = hasVisit
       ? `Inside walk from Entrance ${gate.label} to My Visit`
-      : `Closest anchors from Entrance ${gate.label}`;
+      : 'Nearby stores';
   }
 
   const walkList = root.querySelector('#arrival-walk-list');
@@ -173,8 +159,8 @@ export function mapOverview(arrival = false) {
   </nav>`;
 }
 
-export function mapArrivalView(mode = 'driving', { gate = '', visitStops = [], carNote = null, view = 'entrances' } = {}) {
-  const activeView = ['entrances', 'streetview', 'map', 'split'].includes(view) ? view : 'entrances';
+export function mapArrivalView(mode = 'driving', { gate = '', visitStops = [], carNote = null, view = 'streetview' } = {}) {
+  const activeView = ['entrances', 'streetview', 'map', 'split'].includes(view) ? view : 'streetview';
   const smartSuggestion = visitStops.length ? nearestEntranceForStops(visitStops) : null;
   const activeGate = gateById(gate || smartSuggestion?.entrance?.id || 'a');
   const camera = streetViewForGate(activeGate.id);
@@ -190,39 +176,31 @@ export function mapArrivalView(mode = 'driving', { gate = '', visitStops = [], c
         <div>
           <p class="arrival-location">${icon('pin')} Mall at Newmarket · Alberton</p>
           <h1 id="arrival-view-title">Arrive at Newmarket</h1>
-          <p>Preview all five entrances in Google Street View, then plan the walk to your first stop.</p>
         </div>
-        <div class="arrival-header-actions">
-          <div id="arrival-stage-switcher" class="arrival-view-switch" role="group" aria-label="Arrival map and Street View">
-            ${[['entrances', 'Mall plan', 'pin'], ['streetview', 'Street View', 'compass'], ['map', 'Road map', 'map'], ['split', 'Road + 360°', 'layers']].map(([id, label, glyph]) => {
-              const active = id === activeView;
-              return button('arrival-stage-mode', `${icon(glyph)} ${label}`, `arrival-switch-btn${active ? ' is-active' : ''}`,
-                `data-mode="${id}" aria-pressed="${active}" aria-controls="gmp-arrival-stage"`);
-            }).join('')}
-          </div>
+        <div id="arrival-stage-switcher" class="arrival-view-switch" role="group" aria-label="Arrival views">
+          ${[['streetview', 'Street View', '360°', 'compass'], ['entrances', 'Mall plan', 'Mall plan', 'pin'], ['map', 'Road map', 'Road map', 'map'], ['split', 'Road + 360°', 'Both', 'layers']].map(([id, label, caption, glyph]) => {
+            const active = id === activeView;
+            return button('arrival-stage-mode', `${icon(glyph)} ${caption}`, 'arrival-switch-btn',
+              `data-mode="${id}" aria-label="${label}" aria-pressed="${active}" aria-controls="gmp-arrival-stage"`);
+          }).join('')}
         </div>
       </header>
 
-      <section class="arrival-entrance-picker" aria-label="Entrance picker">
-        <div class="arrival-picker-head">
-          <h2>Choose an entrance</h2>
-          <p id="arrival-picker-selection">Entrance ${safe(activeGate.label)} · ${safe(activeGate.road)}</p>
-        </div>
+      <div class="arrival-entrance-picker">
         <div class="arrival-gate-strip" role="group" aria-label="Choose a Street View entrance">
           ${arrivalGates.map(item => {
             const isActive = item.id === activeGate.id;
             return button('arrival-gate',
               `<span class="arrival-gate-letter">${safe(item.label)}</span>
-               <span class="arrival-gate-copy"><strong>${safe(item.road)}</strong><small>${safe(item.curbsideTag)}</small></span>`,
+               <span class="arrival-gate-copy"><strong>${safe(item.road)}</strong></span>`,
               `arrival-gate-pill${isActive ? ' is-active' : ''}`,
               `data-id="${safe(item.id)}" aria-label="Entrance ${safe(item.label)} · ${safe(item.road)}" aria-pressed="${isActive}" aria-controls="gmp-arrival-stage"`);
           }).join('')}
         </div>
-      </section>
+      </div>
 
-      <div class="arrival-theater-grid">
-        <div id="gmp-arrival-stage" class="gmp-arrival-stage" tabindex="-1" data-selected-gate="${safe(activeGate.id)}" data-view-mode="${activeView}">
-          ${renderArrivalPlan(activeGate, mode)}
+      <div id="gmp-arrival-stage" class="gmp-arrival-stage" tabindex="-1" data-selected-gate="${safe(activeGate.id)}" data-view-mode="${activeView}">
+          ${renderArrivalPlan(activeGate)}
           <div id="gmp-public-views" class="gmp-split">
             ${renderPublicPane({
               mode: 'map',
@@ -244,18 +222,6 @@ export function mapArrivalView(mode = 'driving', { gate = '', visitStops = [], c
             })}
           </div>
           <div id="gmp-live-views" hidden></div>
-        </div>
-        <section id="arrival-gate-planner" class="arrival-gate-dock" aria-label="Entrance directions">
-          <h2 class="arrival-planner-title">Plan your arrival</h2>
-          ${smartSuggestion ? `<p class="arrival-suggestion">My Visit suggests Entrance ${safe(smartSuggestion.entrance.label)}</p>` : ''}
-          <div id="arrival-route-selection" class="arrival-dock-head" aria-live="polite" aria-atomic="true">
-            <h3 id="map-arrival-title">Entrance ${safe(activeGate.label)} · ${safe(activeGate.road)}</h3>
-            <p id="gmp-subtitle-gate" class="arrival-dock-subtitle">${safe(activeGate.wing)}</p>
-          </div>
-          ${renderTravelOptions(mode)}
-          ${external(googleDirections(mode, smartDirectionsTarget(activeGate.id)), `${icon('route')} Get directions to Entrance ${safe(activeGate.label)}`, 'pill primary arrival-direction', 'id="map-direction-link"')}
-          <p class="map-arrival-note">Follow the mall’s entrance signs on arrival.</p>
-        </section>
       </div>
       <dialog class="arrival-viewer-dialog" aria-labelledby="arrival-dialog-title">
         <div class="arrival-dialog-head">
@@ -267,29 +233,39 @@ export function mapArrivalView(mode = 'driving', { gate = '', visitStops = [], c
     </section>
 
     <div class="arrival-command-deck">
-      <section class="arrival-deck-card" aria-label="Indoor map and walk preview">
+      <section id="arrival-gate-planner" class="arrival-deck-card arrival-gate-dock" aria-labelledby="arrival-directions-title">
+        <div class="arrival-deck-header">
+          <p class="eyebrow">Getting here</p>
+          <h2 id="arrival-directions-title">Directions</h2>
+        </div>
+        <div id="arrival-route-selection" class="arrival-dock-head" aria-live="polite" aria-atomic="true">
+          <strong id="map-arrival-title">Entrance ${safe(activeGate.label)} · ${safe(activeGate.road)}</strong>
+          <p id="gmp-subtitle-gate" class="arrival-dock-subtitle">${safe(activeGate.wing)}</p>
+        </div>
+        ${smartSuggestion ? `<p class="arrival-suggestion">My Visit suggests Entrance ${safe(smartSuggestion.entrance.label)}</p>` : ''}
+        ${renderTravelOptions(mode)}
+        ${external(googleDirections(mode, smartDirectionsTarget(activeGate.id)), `${icon('route')} Get directions to Entrance ${safe(activeGate.label)}`, 'pill primary arrival-direction', 'id="map-direction-link"')}
+      </section>
+
+      <section class="arrival-deck-card" aria-labelledby="arrival-route-title">
         <div class="arrival-deck-header">
           <p class="eyebrow">Inside the mall</p>
-          <h3 id="arrival-route-title">Walk from Entrance ${safe(activeGate.label)}</h3>
+          <h2 id="arrival-route-title">Walk from Entrance ${safe(activeGate.label)}</h2>
         </div>
-        ${link(insideHref, `${icon('map')} Step onto Mall Map at Entrance ${safe(activeGate.label)}`, 'pill arrival-indoor-link', 'id="arrival-step-inside"')}
+        ${link(insideHref, `${icon('map')} Open indoor map`, 'pill arrival-indoor-link', `id="arrival-step-inside" aria-label="Open indoor map from Entrance ${safe(activeGate.label)}"`)}
         <div class="arrival-deck-divider">
-          <h4 id="arrival-walk-title">${visitStops.length ? `Inside walk from Entrance ${safe(activeGate.label)} to My Visit` : `Closest anchors from Entrance ${safe(activeGate.label)}`}</h4>
+          <h3 id="arrival-walk-title">${visitStops.length ? `Inside walk from Entrance ${safe(activeGate.label)} to My Visit` : 'Nearby stores'}</h3>
           <div id="arrival-walk-list" class="arrival-walk-list">
             ${renderWalkPreviewList(activeGate.id, visitStops)}
           </div>
         </div>
       </section>
+    </div>
 
-      <section class="arrival-deck-card" aria-label="Curbside drop-off, parking and e-hailing">
-        <div class="arrival-deck-header">
-          <p class="eyebrow">Drop-off, parking &amp; pickup</p>
-          <h3>Curbside &amp; bay guide</h3>
-        </div>
-        <div id="arrival-gate-note" class="arrival-gate-note">
-          <strong>Entrance ${safe(activeGate.label)} · ${safe(activeGate.road)}</strong>
-          <span>${safe(activeGate.note)}</span>
-        </div>
+    <details class="arrival-deck-card arrival-curbside">
+      <summary>${icon('car')} <span>Parking &amp; pickup</span> ${icon('down')}</summary>
+      <div class="arrival-curbside-content">
+        <p id="arrival-gate-note" class="arrival-gate-note">${safe(activeGate.note)}</p>
 
         <div class="arrival-deck-divider arrival-info-block">
           <strong>Surface parking &amp; bays</strong>
@@ -314,7 +290,7 @@ export function mapArrivalView(mode = 'driving', { gate = '', visitStops = [], c
           ${link(pathFor('service', 'accessibility'), `${icon('access')} Step-free &amp; family access`, 'map-quick')}
           ${link('tel:' + mall.tel, `${icon('phone')} Call reception (${safe(mall.phone)})`, 'map-quick')}
         </div>
-      </section>
-    </div>
+      </div>
+    </details>
   </div>`;
 }

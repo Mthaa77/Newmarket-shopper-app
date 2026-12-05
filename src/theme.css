@@ -399,8 +399,8 @@
   color: var(--night-accent);
 }
 [data-appearance="dark"] :is(
-  .arrival-deck-header h3, .arrival-deck-divider h4,
-  .arrival-walk-copy strong, .arrival-walk-metric strong, .arrival-gate-note strong,
+  .arrival-deck-header h2, .arrival-deck-divider h3,
+  .arrival-walk-copy strong, .arrival-walk-metric strong,
   .arrival-info-block > strong, .map-transport legend
 ) {
   color: var(--heading-ink);

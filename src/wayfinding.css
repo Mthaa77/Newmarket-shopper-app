@@ -149,14 +149,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.arrival-gate-copy small {
-  font-size: .72rem;
-  color: var(--wayfinding-muted);
-  line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 .arrival-gate-pill.is-active,
 .arrival-gate-pill[aria-pressed="true"] {
@@ -169,94 +161,61 @@
   background: #42c0bb;
   color: #102a36;
 }
-.arrival-gate-pill.is-active small,
-.arrival-gate-pill[aria-pressed="true"] small { color: #d6eaed; }
 
 .arrival-theater {
   --arrival-highlight: #a9e3e2;
   --arrival-panel: #102536;
   --arrival-border: #a4c9d24a;
   --arrival-canvas-height: clamp(325px, 41vw, 510px);
-  padding: clamp(13px, 2.3vw, 28px);
-  border-radius: clamp(20px, 3vw, 34px);
-  border-color: #254052;
+  --arrival-pano-height: clamp(350px, min(62vw, 76svh), 760px);
+  --arrival-gutter: clamp(12px, 2.3vw, 32px);
+  overflow: hidden;
+  border: 1px solid #345362;
+  border-radius: clamp(20px, 3.2vw, 44px);
   background: #102536;
-  box-shadow: 0 24px 44px -30px #0c2a43b0;
+  color: #e4f2f6;
+  box-shadow: 0 30px 65px -36px #0c2a43cb;
 }
 
 .arrival-theater-head {
-  isolation: isolate;
-  position: relative;
-  overflow: hidden;
   display: flex;
   align-items: end;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 17px 22px;
-  padding: clamp(18px, 3.7vw, 44px);
-  margin-bottom: clamp(10px, 1.6vw, 20px);
-  border: 1px solid var(--arrival-border);
-  border-radius: clamp(13px, 2.2vw, 23px);
-  color: #e4f2f6;
-  background: #18364a;
+  gap: 10px 22px;
+  padding: clamp(14px, 2vw, 26px) var(--arrival-gutter) 12px;
+  background: linear-gradient(115deg, #122733 18%, #1a3c4c 100%);
 }
-.arrival-theater-head::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(90deg, #102536f7 2%, #102536d9 37%, #1025365c 100%),
-    url('/public/media/newmarket-entrance.webp') center 49% / cover;
-}
-.arrival-theater-head .arrival-location {
+.arrival-location {
   display: flex;
   align-items: center;
-  gap: 7px;
-  margin: 0 0 9px;
+  gap: 6px;
+  margin: 0 0 5px;
   color: var(--arrival-highlight);
-  font-size: .78rem;
+  font-size: .76rem;
   font-weight: 700;
 }
+.arrival-location svg { width: 14px; height: 14px; }
 .arrival-theater-head h1 {
-  color: #fffaf1;
-  font-size: clamp(2rem, 1.25rem + 3.5vw, 4.35rem);
-  line-height: 1.04;
-  max-width: 18ch;
-  text-shadow: var(--heading-shadow-photo);
-}
-.arrival-theater-head p:last-of-type { margin-top: 10px; max-width: 47ch; font-size: .93rem; }
-.arrival-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
-.arrival-entrance-picker {
-  scroll-margin-top: 90px;
-  padding: clamp(10px, 1.6vw, 18px);
-  margin-bottom: clamp(10px, 1.6vw, 20px);
-  border: 1px solid var(--arrival-border);
-  border-radius: clamp(12px, 1.6vw, 18px);
-  background: #1a3446;
-}
-.arrival-picker-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-bottom: 10px;
-}
-.arrival-picker-head h2 {
   margin: 0;
   color: #fffaf1;
-  font-size: clamp(1.15rem, 1rem + .65vw, 1.48rem);
-  line-height: 1.1;
-  text-shadow: none;
+  font-size: clamp(1.7rem, 1.1rem + 2.8vw, 3.55rem);
+  line-height: 1.05;
+  letter-spacing: -.045em;
+  text-shadow: var(--heading-shadow-photo);
 }
-.arrival-picker-head p { margin: 0; color: #bde7e8; font-size: .77rem; font-weight: 700; }
+.arrival-entrance-picker {
+  scroll-margin-top: 90px;
+  padding: 8px var(--arrival-gutter) 12px;
+  background: #132c3c;
+}
 .arrival-entrance-picker .arrival-gate-pill {
-  background: #233f52;
+  background: #203b4c;
   border-color: #7298a658;
   color: #f6fcff;
+  min-height: 48px;
 }
 .arrival-entrance-picker .arrival-gate-copy strong { white-space: normal; overflow-wrap: anywhere; }
-.arrival-entrance-picker .arrival-gate-copy small { color: #c3dce5; }
 .arrival-entrance-picker .arrival-gate-pill:hover { background: #315368; }
 .arrival-entrance-picker .arrival-gate-pill.is-active {
   background: #a9e3e2;
@@ -267,51 +226,18 @@
   background: #102536;
   color: #f3fcff;
 }
-.arrival-entrance-picker .arrival-gate-pill.is-active small { color: #264958; }
-.arrival-entrance-picker .arrival-gate-pill:focus-visible,
-.gmp-arrival-stage:focus-visible { outline: 2px solid var(--arrival-highlight); outline-offset: 3px; }
 
-.arrival-theater-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 29%);
-  align-items: start;
-  gap: clamp(10px, 1.6vw, 20px);
-}
-.arrival-theater-grid:has(#gmp-arrival-stage[data-view-mode="split"]) {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.arrival-gate-dock {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 12px;
-  min-width: 0;
-  scroll-margin-top: 96px;
-  padding: clamp(14px, 1.55vw, 20px);
-  border: 1px solid var(--wayfinding-border);
-  border-radius: clamp(13px, 2vw, 20px);
-  background: var(--surface);
-}
-.arrival-planner-title {
-  font-size: clamp(1.25rem, 1rem + 1vw, 1.62rem);
-  line-height: 1.15;
-  text-shadow: none;
-}
-.arrival-suggestion { color: var(--brand-action); font-size: .77rem; font-weight: 700; }
-.arrival-dock-head { padding: 10px 0 0; border-top: 1px solid var(--wayfinding-border); }
-.arrival-dock-head h3 { margin: 0; font: 700 .96rem/1.25 var(--sans); color: var(--ink); text-shadow: none; }
+.arrival-suggestion { margin: 0; color: var(--brand-action); font-size: .82rem; font-weight: 700; }
+.arrival-dock-head strong { font: 700 .98rem/1.25 var(--sans); color: var(--ink); }
 .arrival-gate-dock .arrival-mode-segmented label {
   padding-inline: 3px;
   gap: 4px;
-  font-size: .75rem;
+  font-size: .79rem;
   line-height: 1.2;
   text-align: center;
   white-space: normal;
 }
-.arrival-gate-dock .arrival-mode-segmented label svg { width: 13px; height: 13px; }
 .arrival-direction { min-height: 46px; }
-.arrival-gate-dock .map-arrival-note { margin: -5px 0 0; font-size: .78rem; }
 
 .arrival-theater .arrival-view-switch {
   display: inline-flex;
@@ -355,8 +281,7 @@
 .arrival-plan {
   overflow: hidden;
   scroll-margin-top: 96px;
-  border: 1px solid var(--arrival-border);
-  border-radius: clamp(13px, 2vw, 20px);
+  border-top: 1px solid var(--arrival-border);
   background: #152d40;
   color: #f2fafb;
 }
@@ -368,7 +293,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px 14px;
-  padding: clamp(10px, 1.55vw, 17px);
+  padding: clamp(10px, 1.55vw, 17px) var(--arrival-gutter);
 }
 
 .arrival-plan-toolbar h2 {
@@ -377,15 +302,13 @@
   text-shadow: none;
 }
 
-.arrival-plan-toolbar p,
-.arrival-plan-current small {
+.arrival-plan-toolbar p {
   font-size: .8rem;
   line-height: 1.35;
   color: #c9dfe8;
 }
 
-.arrival-plan-tools,
-.arrival-plan-links {
+.arrival-plan-tools {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -480,34 +403,17 @@
 }
 .arrival-landmark-link:hover { background: #25475a; }
 
-.arrival-plan-current { display: flex; align-items: center; gap: 9px; }
-.arrival-plan-current strong,
-.arrival-plan-current small { display: block; }
-.arrival-plan-current strong { font-size: .9rem; }
-.arrival-plan-selected-letter {
-  display: grid;
-  place-items: center;
-  width: 31px;
-  height: 31px;
-  border-radius: 9px;
-  background: var(--arrival-highlight);
-  color: #112b3b;
-  font-weight: 700;
-}
+.arrival-plan-caption { justify-content: end; padding-block: 4px; }
 .arrival-plan-source { min-height: 44px; padding-inline: 5px; color: #d4e9ef; }
-.arrival-plan .arrival-plan-directions,
-.arrival-plan .arrival-plan-directions:hover {
-  border-color: var(--arrival-highlight);
-  background: var(--arrival-highlight);
-  color: #112b3b;
-}
 .arrival-plan :is(button, a, .arrival-plan-viewport):focus-visible { outline-color: #69d9d5; }
 
 .gmp-pane iframe { display: block; border: 0; color-scheme: light; }
 
 .arrival-theater [data-arrival-pane] {
   grid-template-rows: minmax(0, 1fr) auto;
-  border-color: var(--arrival-border);
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
   background: var(--arrival-panel);
 }
 .arrival-embed-slot {
@@ -527,6 +433,13 @@
   visibility: hidden;
 }
 [data-arrival-pane][data-ready="true"] iframe { visibility: visible; }
+.gmp-arrival-stage[data-view-mode="streetview"] [data-arrival-pane="streetview"] .arrival-embed-slot {
+  min-height: var(--arrival-pano-height);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-arrival-pane="streetview"][data-ready="true"] iframe { animation: arrival-picture-in 380ms ease-out both; }
+}
+@keyframes arrival-picture-in { from { opacity: 0; } to { opacity: 1; } }
 .arrival-embed-status {
   z-index: 1;
   grid-area: 1 / 1;
@@ -552,12 +465,12 @@
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  padding: 12px;
-  gap: 9px 14px;
+  padding: 10px var(--arrival-gutter);
+  gap: 7px 14px;
   color: #f3fafb;
   border-top: 1px solid var(--arrival-border);
 }
-.arrival-viewer-caption { display: grid; gap: 3px; flex: 1 1 195px; min-width: 0; }
+.arrival-viewer-caption { display: grid; gap: 3px; flex: 1 1 220px; min-width: 0; }
 .arrival-viewer-caption strong { font-size: .95rem; line-height: 1.2; }
 .arrival-viewer-caption small { color: #c2d9e5; font-size: .74rem; line-height: 1.4; }
 .arrival-viewer-actions { display: flex; max-width: 100%; flex-wrap: wrap; gap: 5px; }
@@ -569,25 +482,26 @@
   min-height: 44px;
   padding: 6px 9px;
   border: 1px solid var(--arrival-border);
-  border-radius: 9px;
+  border-radius: 50px;
   background: #1f3d50;
   color: #f3fafb;
   font-size: .74rem;
   font-weight: 700;
   white-space: nowrap;
 }
+.arrival-viewer-icon { width: 44px; padding: 0; }
 .arrival-viewer-control svg { width: 14px; height: 14px; }
 .arrival-viewer-control:hover { background: #315568; }
 .arrival-viewer-control:focus-visible { outline-color: var(--arrival-highlight); }
 .arrival-googling { color: var(--arrival-highlight); }
 
 .arrival-viewer-dialog {
-  width: min(96vw, 1380px);
+  width: min(96vw, 1440px);
   max-width: none;
   max-height: calc(100dvh - 24px);
-  padding: clamp(9px, 1.4vw, 18px);
+  padding: 0;
   border: 1px solid var(--arrival-border);
-  border-radius: 20px;
+  border-radius: clamp(14px, 2vw, 28px);
   background: var(--arrival-panel);
   color: #f3fafb;
 }
@@ -597,10 +511,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 4px 3px 12px;
+  padding: 8px var(--arrival-gutter);
 }
 .arrival-dialog-head h2 { color: #f3fafb; font-size: clamp(1.13rem, 1rem + .8vw, 1.65rem); text-shadow: none; }
-.arrival-viewer-dialog .arrival-embed-slot { min-height: clamp(230px, 68dvh, 850px); }
+.arrival-viewer-dialog .arrival-embed-slot { min-height: clamp(230px, 72dvh, 850px); }
 
 .gmp-pane-bar .text-link {
   display: inline-flex;
@@ -610,8 +524,8 @@
 }
 
 .arrival-theater :is(button, a, iframe):focus-visible {
-  outline: 2px solid var(--wayfinding-ink);
-  outline-offset: 3px;
+  outline: 2px solid var(--arrival-highlight);
+  outline-offset: -3px;
 }
 
 .gmp-pane > iframe:focus-visible { outline-offset: -3px; }
@@ -619,7 +533,8 @@
 .gmp-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.32fr);
-  gap: 14px;
+  gap: 1px;
+  background: var(--arrival-border);
 }
 
 .gmp-arrival-stage[data-view-mode="streetview"] .gmp-split {
@@ -758,12 +673,10 @@
 .gmp-pano-pane .gmp-pano-canvas { grid-area: 1 / 1; }
 .gmp-pano-pane:has(.gmp-pano-empty:not([hidden])) .gmp-pano-hud { display: none; }
 
-/* Two-Column Command Deck Beneath Theater */
 .arrival-command-deck {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(14px, 2vw, 24px);
-  align-items: start;
 }
 
 .arrival-deck-card {
@@ -776,7 +689,7 @@
   display: grid;
   gap: 3px;
 }
-.arrival-deck-header h3 {
+.arrival-deck-header h2 {
   margin: 0;
   font-size: clamp(1.14rem, 1.8vw, 1.38rem);
   line-height: 1.22;
@@ -829,7 +742,7 @@
   border-top: 1px solid var(--wayfinding-border);
   padding-top: 14px;
 }
-.arrival-deck-divider h4 {
+.arrival-deck-divider h3 {
   margin: 0 0 10px;
   font-size: 1.02rem;
   font-family: var(--sans);
@@ -875,7 +788,21 @@
   line-height: 1.45;
   color: var(--wayfinding-muted);
 }
-.arrival-gate-note strong { color: var(--wayfinding-ink); }
+.arrival-deck-card.arrival-curbside { display: block; padding-block: 0; }
+.arrival-curbside summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 56px;
+  color: var(--wayfinding-ink);
+  font-weight: 800;
+  list-style: none;
+}
+.arrival-curbside summary::-webkit-details-marker { display: none; }
+.arrival-curbside summary svg { width: 18px; height: 18px; flex: none; }
+.arrival-curbside summary svg:last-child { margin-left: auto; }
+.arrival-curbside[open] summary svg:last-child { transform: rotate(180deg); }
+.arrival-curbside-content { display: grid; gap: 14px; padding-bottom: 16px; }
 
 .arrival-info-block {
   display: grid;
@@ -1008,7 +935,6 @@
 }
 
 @media (max-width: 960px) {
-  .arrival-theater-grid { grid-template-columns: minmax(0, 1fr); }
   .home-arrival-gates {
     grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   }
@@ -1030,7 +956,6 @@
   }
   .arrival-entrance-picker .arrival-gate-letter { width: 24px; height: 22px; border-radius: 6px; }
   .arrival-entrance-picker .arrival-gate-copy strong { font-size: .69rem; }
-  .arrival-entrance-picker .arrival-gate-copy small { display: none; }
 }
 
 @media (max-width: 640px) {
@@ -1038,7 +963,10 @@
   .map-hero::before {
     background-image: linear-gradient(95deg,#142e42ff 3%,#142e42d9 63%,#142e4280 100%),url('/public/media/newmarket-entrance.webp');
   }
-  .arrival-theater { --arrival-canvas-height: clamp(290px, 86vw, 420px); }
+  .arrival-theater {
+    --arrival-canvas-height: clamp(290px, 86vw, 420px);
+    --arrival-pano-height: clamp(330px, 64svh, 620px);
+  }
   .page-navigate:has(.arrival-theater) .map-destination { white-space: normal; text-align: center; }
   .gmp-split { grid-template-columns: minmax(0, 1fr); }
   .gmp-pano-pane { grid-row: 1; }
@@ -1050,8 +978,7 @@
   .home-gate-card:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
-  .arrival-theater-head { gap: 14px; }
-  .arrival-header-actions { width: 100%; }
+  .arrival-theater-head { gap: 10px; }
   .arrival-theater .arrival-view-switch {
     flex: 1 1 100%;
     display: grid;
@@ -1091,7 +1018,6 @@
 }
 
 @media (max-width: 420px) {
-  .arrival-theater .arrival-view-switch { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .arrival-gate-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .arrival-gate-strip .arrival-gate-pill { grid-column: span 2; }
   .arrival-gate-strip .arrival-gate-pill:nth-last-child(-n + 2) { grid-column: span 3; }

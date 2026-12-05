@@ -255,7 +255,8 @@ test('arrival view renders Smart-Gate Entrance A-E selector, coordinate directio
   assert.match(arrivalHtml, /Entrance C · Ascot Road/);
   assert.match(arrivalHtml, /id="gmp-arrival-stage"/);
   assert.match(arrivalHtml, /id="arrival-stage-switcher"/);
-  assert.match(arrivalHtml, /data-view-mode="entrances"/);
+  assert.match(arrivalHtml, /data-view-mode="streetview"/);
+  assert.match(mapArrivalView('driving', { gate: 'c', view: 'entrances' }), /data-view-mode="entrances"/);
   assert.equal((arrivalHtml.match(/class="arrival-plan-pin"/g) || []).length, 5);
   assert.match(arrivalHtml, /aria-label="Pin Entrance C · Ascot Road" aria-pressed="true"/);
   assert.match(arrivalHtml, /newmarket-entrance-plan\.webp/);
@@ -273,7 +274,8 @@ test('arrival view renders Smart-Gate Entrance A-E selector, coordinate directio
     return camera.pano;
   });
   assert.equal(new Set(panoramas).size, 5);
-  assert.match(arrivalHtml, /Step onto Mall Map at Entrance C/);
+  assert.match(arrivalHtml, /Open indoor map from Entrance C/);
+  assert.match(arrivalHtml, /<details class="arrival-deck-card arrival-curbside">/);
   assert.match(arrivalHtml, /Copy pickup point/);
   assert.match(arrivalHtml, /Inside walk from Entrance C to My Visit/);
 

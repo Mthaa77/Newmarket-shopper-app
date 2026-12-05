@@ -215,7 +215,9 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
       if (id === 'arrival') {
         const requestedGate = option && ['a','b','c','d','e'].includes(option) ? option : (current.arrivalGate || '');
         if (requestedGate) current.arrivalGate = requestedGate;
-        current.arrivalView = ['entrances', 'streetview', 'map', 'split'].includes(context) ? context : 'entrances';
+        current.arrivalView = ['entrances', 'streetview', 'map', 'split'].includes(context)
+          ? context
+          : option ? 'entrances' : 'streetview';
         content = mapArrivalView(current.mapTravel, {
           gate: requestedGate, visitStops: state.wander, carNote: state.car, view: current.arrivalView,
         });
