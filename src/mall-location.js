@@ -65,17 +65,6 @@ export function gateById(id) {
   return arrivalGates.find(gate => gate.id === id) || arrivalGates[0];
 }
 
-export function smartDirectionsTarget(gateId, resolvedLocation) {
-  if (resolvedLocation && Number.isFinite(resolvedLocation.lat) && Number.isFinite(resolvedLocation.lng)) {
-    return `${resolvedLocation.lat.toFixed(6)},${resolvedLocation.lng.toFixed(6)}`;
-  }
-  if (gateId) {
-    const gate = gateById(gateId);
-    return `${gate.road}, ${mallLocation.name}, ${mallLocation.area}, South Africa`;
-  }
-  return destination;
-}
-
 export function googleDirections(mode = 'driving', target = destination) {
   const params = new URLSearchParams({
     api: '1',
@@ -85,9 +74,6 @@ export function googleDirections(mode = 'driving', target = destination) {
   });
   return 'https://www.google.com/maps/dir/?' + params;
 }
-
-export const googleMapLink = 'https://www.google.com/maps/search/?' + new URLSearchParams({ api: '1', query: destination });
-export const googleMapEmbed = 'https://www.google.com/maps?' + new URLSearchParams({ q: destination, z: '16', output: 'embed' });
 
 // Street View roadside cameras checked in Google Maps and captured via its Share → Embed control.
 const approachCameras = {
@@ -117,6 +103,26 @@ const approachCameras = {
     share: '!4v1796436232263!6m8!1m7!1sSFBVipegPyGujmoElMH0UA!2m2!1d-26.27770460303!2d28.123047972619!3f66!4f0!5f0.4000000000000002',
   },
 };
+
+// Route to the photographed road approaches until the centre supplies surveyed gate coordinates.
+function entranceCoordinates(gateId) {
+  const { lat, lng } = approachCameras[gateById(gateId).id].location;
+  return `${lat.toFixed(6)},${lng.toFixed(6)}`;
+}
+
+export function googleEntranceDirections(gateId, mode = 'driving') {
+  return googleDirections(mode, entranceCoordinates(gateId));
+}
+
+export function googleEntrancePin(gateId) {
+  const params = new URLSearchParams({ api: '1', query: entranceCoordinates(gateId) });
+  return 'https://www.google.com/maps/search/?' + params;
+}
+
+export function googleEntranceEmbed(gateId) {
+  const params = new URLSearchParams({ q: entranceCoordinates(gateId), z: '16', output: 'embed' });
+  return 'https://www.google.com/maps?' + params;
+}
 
 export function streetViewForGate(gateId) {
   const gate = gateById(gateId);

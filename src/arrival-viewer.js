@@ -1,4 +1,4 @@
-import { streetViewForGate } from './mall-location.js';
+import { googleEntranceEmbed, streetViewForGate } from './mall-location.js';
 import { renderGateStreetView } from './map-arrival.js';
 
 const frameWait = 8000;
@@ -45,6 +45,7 @@ export function connectPublicArrivalViewer(root, signal) {
   const dialogTitle = dialog.querySelector('#arrival-dialog-title');
   const panes = [...publicViews.querySelectorAll('[data-arrival-pane]')];
   const streetPane = panes.find(pane => pane.dataset.arrivalPane === 'streetview');
+  const roadPane = panes.find(pane => pane.dataset.arrivalPane === 'map');
   const loads = new Map();
   let stopExpanded;
   let expandButton;
@@ -61,14 +62,16 @@ export function connectPublicArrivalViewer(root, signal) {
     if (stage.dataset.selectedGate !== selectedGate) {
       selectedGate = stage.dataset.selectedGate;
       const camera = streetViewForGate(selectedGate);
-      loads.get(streetPane)?.();
-      loads.delete(streetPane);
-      streetPane.querySelector('.arrival-embed-slot').replaceChildren();
+      for (const pane of panes) {
+        loads.get(pane)?.();
+        loads.delete(pane);
+        pane.querySelector('.arrival-embed-slot').replaceChildren();
+      }
       streetPane.querySelector('template').innerHTML = renderGateStreetView(camera);
       streetPane.setAttribute('aria-label', camera.title);
       streetPane.querySelector('.arrival-viewer-caption strong').textContent = camera.title;
       streetPane.querySelector('.arrival-viewer-caption small').textContent = `Drag to look around · Captured ${camera.captured}`;
-      streetPane.querySelector('.arrival-googling').href = camera.link;
+      roadPane.querySelector('template').content.firstElementChild.src = googleEntranceEmbed(selectedGate);
     }
     if (publicViews.hidden) return;
     for (const pane of panes) {

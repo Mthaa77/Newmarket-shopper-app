@@ -1,7 +1,7 @@
 import { findPlace, localTimeSAST, placeLocation, places, tradingHours, tradingStatus } from './data.js';
 import { isPublicHoliday } from './public-holidays.js';
 import { today } from './campaigns.js';
-import { gateById } from './mall-location.js';
+import { gateById, googleEntrancePin } from './mall-location.js';
 import { entrancePins, nearestEntranceForStops, shopPins, walkingRoute } from './map-layout.js';
 
 function minutesNowSAST(date = new Date()) {
@@ -265,9 +265,12 @@ export const accessibilityHighlights = [
 
 export function rideshareNote(entranceId = 'a') {
   const entrance = entrancePins.find(item => item.id === entranceId) || entrancePins[0];
+  const message = `Meet me at Mall at Newmarket, Alberton · Entrance ${entrance.label} (${entrance.name}).`;
+  const pin = googleEntrancePin(entrance.id);
+  const shareText = `${message}\n${pin}`;
   return {
-    entrance,
-    message: `Meet me at Mall at Newmarket, Alberton · Entrance ${entrance.label} (${entrance.name}).`,
+    entrance, message, pin, shareText,
+    whatsapp: 'https://wa.me/?text=' + encodeURIComponent(shareText),
   };
 }
 

@@ -44,7 +44,7 @@ export const visitPlans = {
   lunch:{ name:'Coffee & lunch',icon:'dine',copy:'Start with a coffee, then settle in for lunch or pick up a takeaway.',stops:['seattle-coffee-company','mugg-and-bean','rocomamas'] },
   weekend:{ name:'Weekend to-do list',icon:'spark',copy:'Fit in a workout, pick up supplies and grab a bite.',stops:['virgin-active','builders-warehouse','spur'] },
 };
-const external = (path, content, cls='pill') => link(path,content,cls,'target="_blank" rel="noopener noreferrer"');
+const external = (path, content, cls='pill', attrs='') => link(path,content,cls,`target="_blank" rel="noopener noreferrer" ${attrs}`);
 const contact = () => `<div class="detail-actions">${link('tel:'+mall.tel,`${icon('phone')} ${mall.phone}`,'pill primary')}${link('mailto:'+mall.email,`${icon('mail')} Email reception`,'pill')}</div>`;
 function eventCard(event) {
   return link(pathFor('event',event.id),`${image(event.image)}<div class="event-copy"><span>${event.label}</span><strong>${event.name}</strong></div>${icon('arrow')}`,'event-card');
@@ -273,7 +273,7 @@ export function commuteView(state, selectedGate = 'a') {
           ${button('copy-rideshare', `${icon('check')} Copy pickup message`, 'pill primary', `data-id="${pickup.entrance.id}"`)}
           ${link(pathFor('navigate', 'arrival', pickup.entrance.id, 'streetview'), `${icon('expand')} 360° Gate preview`, 'pill', 'data-rideshare-360')}
           ${link(pathFor('navigate', 'from', pickup.entrance.id), `${icon('map')} Show on map`, 'pill')}
-          ${external('https://wa.me/?text=' + encodeURIComponent(pickup.message), 'Send on WhatsApp', 'pill')}
+          ${external(pickup.whatsapp, `${icon('whatsapp')} Share on WhatsApp`, 'pill', 'data-rideshare-share')}
         </div>
       </div>
     </section>

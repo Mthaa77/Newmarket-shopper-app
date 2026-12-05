@@ -1,4 +1,4 @@
-import { arrivalGates, gateById, googleMapLink, mallLocation, streetViewForGate } from './mall-location.js';
+import { arrivalGates, gateById, googleEntrancePin, mallLocation, streetViewForGate } from './mall-location.js';
 import { renderGateStreetView, syncArrivalDeckDOM } from './map-arrival.js';
 import { icon, safe } from './ui.js';
 
@@ -160,7 +160,7 @@ export async function mountArrivalExplorer(root, { travelMode = 'driving', visit
           <div id="gmp-mall-map" class="gmp-map-canvas" role="region" aria-label="Interactive Google Map for Mall at Newmarket"></div>
           <div class="gmp-pane-bar">
             <span>Choose an entrance pin or tap a nearby road to look around.</span>
-            <a class="text-link" href="${safe(googleMapLink)}" target="_blank" rel="noopener noreferrer">Open Google Maps ${icon('expand')}</a>
+            <a class="text-link" data-arrival-pin href="${safe(googleEntrancePin(activeGateId))}" aria-label="Open Entrance ${safe(gateById(activeGateId).label)} pin in Google Maps" target="_blank" rel="noopener noreferrer">Open location pin ${icon('pin')}</a>
           </div>
         </div>
         <div class="gmp-pane gmp-pano-pane is-resolving">

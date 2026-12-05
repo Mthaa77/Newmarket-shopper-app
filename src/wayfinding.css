@@ -494,6 +494,9 @@
 .arrival-viewer-control:hover { background: #315568; }
 .arrival-viewer-control:focus-visible { outline-color: var(--arrival-highlight); }
 .arrival-googling { color: var(--arrival-highlight); }
+.arrival-share-location { background: #175945; color: #e1ffed; border-color: #75d4b470; }
+.arrival-share-location:hover { background: #246f58; }
+.arrival-share-location svg { width: 18px; height: 18px; }
 
 .arrival-viewer-dialog {
   width: min(96vw, 1440px);

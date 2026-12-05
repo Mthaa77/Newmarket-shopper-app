@@ -930,10 +930,10 @@ app.addEventListener('click',async event => {
   else if (action === 'copy-arrival-rideshare') {
     const pickup = rideshareNote(id || current.arrivalGate || 'a');
     try {
-      await navigator.clipboard.writeText(pickup.message);
-      toast('Pickup gate message copied.');
+      await navigator.clipboard.writeText(pickup.shareText);
+      toast('Pickup message and location pin copied.');
     } catch {
-      toast(pickup.message);
+      toast('Use Share on WhatsApp to send the pickup pin.');
     }
   }
   else if (action === 'select-rideshare') {
@@ -951,16 +951,16 @@ app.addEventListener('click',async event => {
     if (gate360Btn) gate360Btn.setAttribute('href', pathFor('navigate', 'arrival', pickup.entrance.id, 'streetview'));
     const mapBtn = preview?.querySelector('a[href^="#/navigate/from"]');
     if (mapBtn) mapBtn.setAttribute('href', pathFor('navigate', 'from', pickup.entrance.id));
-    const waBtn = preview?.querySelector('a[href^="https://wa.me/"]');
-    if (waBtn) waBtn.setAttribute('href', 'https://wa.me/?text=' + encodeURIComponent(pickup.message));
+    const waBtn = preview?.querySelector('[data-rideshare-share]');
+    if (waBtn) waBtn.href = pickup.whatsapp;
   }
   else if (action === 'copy-rideshare') {
     const pickup = rideshareNote(id || current.rideshareGate || 'a');
     try {
-      await navigator.clipboard.writeText(pickup.message);
-      toast('Pickup gate message copied.');
+      await navigator.clipboard.writeText(pickup.shareText);
+      toast('Pickup message and location pin copied.');
     } catch {
-      toast(pickup.message);
+      toast('Use Share on WhatsApp to send the pickup pin.');
     }
   }
   else if (action === 'copy-trust-report') {

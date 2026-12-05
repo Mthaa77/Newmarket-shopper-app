@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { experiences, findMatches, findPlace, groups, isOpenNow, mall, offers, placeLocation, places, todayHours, tradingStatus } from '../src/data.js';
 import { initialMap, listedMarkers, mapResults, mapView } from '../src/map.js';
 import { mapArrivalView } from '../src/map-arrival.js';
-import { googleDirections, googleMapEmbed } from '../src/mall-location.js';
+import { googleDirections, googleEntranceDirections, googleEntranceEmbed, googleEntrancePin } from '../src/mall-location.js';
 import { directoryView, eventView, exploreView, savedView, searchResults, transportView } from '../src/views.js';
 import { pathFor, safe } from '../src/ui.js';
 
@@ -153,12 +153,12 @@ test('saved visit progress and find-my-car summary render expected shopper detai
   assert.match(carHtml, /car-saved-photo/);
 });
 
-test('arrival directions reach the same mall for each travel mode', () => {
-  const embed = new URL(googleMapEmbed);
+test('arrival directions keep the selected approach for each travel mode', () => {
+  const embed = new URL(googleEntranceEmbed('c'));
   assert.equal(embed.hostname,'www.google.com');
   assert.equal(embed.searchParams.get('output'),'embed');
   for (const mode of ['driving','walking','transit']) {
-    const route = new URL(googleDirections(mode));
+    const route = new URL(googleEntranceDirections('c', mode));
     assert.equal(route.pathname,'/maps/dir/');
     assert.equal(route.searchParams.get('api'),'1');
     assert.equal(route.searchParams.get('destination'),embed.searchParams.get('q'));
@@ -166,7 +166,7 @@ test('arrival directions reach the same mall for each travel mode', () => {
     assert.equal(route.searchParams.get('origin'),null);
   }
   assert.equal(new URL(googleDirections('unsupported')).searchParams.get('travelmode'),'driving');
-  assert.match(mapArrivalView('walking'),/<iframe[^>]*title="Google Maps location of Mall at Newmarket in Alberton"/);
+  assert.match(mapArrivalView('walking'),/<iframe[^>]*title="Google Maps entrance approach at Mall at Newmarket in Alberton"/);
   assert.match(mapArrivalView('walking'),/value="walking" checked/);
   assert.doesNotMatch(mapView(initialMap()),/map-google-frame/);
 });
@@ -235,14 +235,12 @@ test('enterprise trust pages, verification metadata, 18+ notices and hub governa
 });
 
 test('arrival view renders Smart-Gate Entrance A-E selector, coordinate directions and 360 links', async () => {
-  const { arrivalGates, gateById, smartDirectionsTarget, streetViewForGate } = await import('../src/mall-location.js');
-  const { gateWalkPreview, nearestGateForPlace } = await import('../src/mall-experience.js');
+  const { arrivalGates, gateById, streetViewForGate } = await import('../src/mall-location.js');
+  const { gateWalkPreview, nearestGateForPlace, rideshareNote } = await import('../src/mall-experience.js');
   const { commuteView, homeView, placeView, savedView, transportView } = await import('../src/views.js');
 
   assert.equal(arrivalGates.length, 5);
   assert.equal(gateById('b').road, 'Heidelberg Road');
-  assert.equal(smartDirectionsTarget('b', { lat: -26.271234, lng: 28.121234 }), '-26.271234,28.121234');
-  assert.match(smartDirectionsTarget('c'), /Ascot Road, Mall at Newmarket/);
 
   const walkStops = gateWalkPreview('c', ['checkers-hyper']);
   assert.equal(walkStops.length, 1);
@@ -262,6 +260,7 @@ test('arrival view renders Smart-Gate Entrance A-E selector, coordinate directio
   assert.match(arrivalHtml, /newmarket-entrance-plan\.webp/);
   assert.match(arrivalHtml, /<iframe[^>]+title="Street View · Entrance C · Ascot Road approach/);
   assert.match(arrivalHtml, /Drag to look around · Captured Mar 2026/);
+  const pins = new Set();
   const panoramas = arrivalGates.map(gate => {
     const camera = streetViewForGate(gate.id);
     const params = new URL(camera.link).searchParams;
@@ -271,8 +270,20 @@ test('arrival view renders Smart-Gate Entrance A-E selector, coordinate directio
     assert.match(gatePage, /data-view-mode="streetview"/);
     assert.ok(gatePage.includes(camera.embed));
     assert.ok(camera.embed.includes(camera.pano));
+    const pin = new URL(googleEntrancePin(gate.id));
+    const query = pin.searchParams.get('query');
+    assert.equal(pin.pathname, '/maps/search/');
+    assert.equal(query, `${camera.location.lat.toFixed(6)},${camera.location.lng.toFixed(6)}`);
+    assert.equal(new URL(googleEntranceDirections(gate.id)).searchParams.get('destination'), query);
+    assert.equal(new URL(googleEntranceEmbed(gate.id)).searchParams.get('q'), query);
+    const pickup = rideshareNote(gate.id);
+    assert.equal(new URL(pickup.whatsapp).searchParams.get('text'), pickup.shareText);
+    assert.ok(pickup.shareText.endsWith(pin.href));
+    assert.ok(gatePage.includes(`data-arrival-share aria-label="Share Entrance ${gate.label} on WhatsApp"`));
+    pins.add(query);
     return camera.pano;
   });
+  assert.equal(pins.size, 5);
   assert.equal(new Set(panoramas).size, 5);
   assert.match(arrivalHtml, /Open indoor map from Entrance C/);
   assert.match(arrivalHtml, /<details class="arrival-deck-card arrival-curbside">/);
@@ -281,7 +292,9 @@ test('arrival view renders Smart-Gate Entrance A-E selector, coordinate directio
 
   assert.match(homeView({ wander: ['checkers-hyper'] }), /Recommended entry: Gate C/);
   assert.match(homeView({ wander: [] }), /Open 360° Explorer/);
-  assert.match(commuteView({ wander: [], car: null }, 'c'), /360° Gate preview/);
+  const commuteHtml = commuteView({ wander: [], car: null }, 'c');
+  assert.match(commuteHtml, /360° Gate preview/);
+  assert.match(commuteHtml, /data-rideshare-share/);
   assert.match(placeView(findPlace('builders-warehouse'), { wander: [], visited: [] }), /360° gate preview/);
   assert.match(placeView(findPlace('checkers-hyper'), { wander: [], visited: [] }), /Gate C in 360°/);
   assert.match(savedView('wander', { wander: ['checkers-hyper'], visited: [], favourites: [] }), /360° Entrance C/);

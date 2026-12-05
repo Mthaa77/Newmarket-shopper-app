@@ -1,7 +1,6 @@
 import { mall, parking } from './data.js';
 import {
-  arrivalGates, gateById, googleDirections, googleMapEmbed,
-  googleMapLink, streetViewForGate, smartDirectionsTarget, travelModes,
+  arrivalGates, gateById, googleEntranceDirections, googleEntranceEmbed, streetViewForGate, travelModes,
 } from './mall-location.js';
 import { gateWalkPreview, rideshareNote } from './mall-experience.js';
 import { nearestEntranceForStops, parkingForEntrance } from './map-layout.js';
@@ -19,8 +18,9 @@ export function renderGateStreetView(camera) {
     referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
 }
 
-function renderPublicPane({ mode, title, hint, embed, url, linkLabel }) {
+function renderPublicPane({ mode, title, hint, embed, pickup }) {
   const name = mode === 'map' ? 'map' : 'Street View';
+  const gateLabel = pickup.entrance.label;
   return `<section class="gmp-pane gmp-${mode === 'map' ? 'map' : 'pano'}-pane" data-arrival-pane="${mode}" aria-label="${safe(title)}">
     <template>${embed}</template>
     <div class="arrival-embed-slot" aria-busy="true"></div>
@@ -30,7 +30,9 @@ function renderPublicPane({ mode, title, hint, embed, url, linkLabel }) {
       <div class="arrival-viewer-actions">
         <button class="arrival-viewer-control arrival-viewer-icon" type="button" data-arrival-reload aria-label="Reset ${name}" title="Reset ${name}">${icon('rotate-left')}</button>
         <button class="arrival-viewer-control" type="button" data-arrival-expand aria-label="Expand ${name}">${icon('expand')}<span>Expand</span></button>
-        ${external(url, `${icon('arrow')} <span>Google Maps</span>`, 'arrival-viewer-control arrival-googling', `aria-label="${linkLabel}"`)}
+        ${external(pickup.pin, `${icon('pin')} <span>Google Maps</span>`, 'arrival-viewer-control arrival-googling', `data-arrival-pin aria-label="Open Entrance ${gateLabel} pin in Google Maps"`)}
+        ${mode === 'streetview' ? external(pickup.whatsapp, icon('whatsapp'), 'arrival-viewer-control arrival-viewer-icon arrival-share-location',
+          `data-arrival-share aria-label="Share Entrance ${gateLabel} on WhatsApp" title="Share on WhatsApp"`) : ''}
       </div>
     </div>
   </section>`;
@@ -75,7 +77,7 @@ export function renderWalkPreviewList(gateId, visitStops = []) {
     </a>`).join('');
 }
 
-export function syncArrivalDeckDOM(root, gateId, { travelMode = 'driving', visitStops = [], spotLocation = null } = {}) {
+export function syncArrivalDeckDOM(root, gateId, { travelMode = 'driving', visitStops = [] } = {}) {
   if (!root) return;
   const gate = gateById(gateId);
   const pickup = rideshareNote(gate.id);
@@ -109,10 +111,9 @@ export function syncArrivalDeckDOM(root, gateId, { travelMode = 'driving', visit
   const parkingBox = root.querySelector('#arrival-parking-note');
   if (parkingBox) parkingBox.textContent = gate.parkingBay;
 
-  const directions = googleDirections(travelMode, smartDirectionsTarget(gate.id, spotLocation));
   const dirLink = root.querySelector('#map-direction-link');
   if (dirLink) {
-    dirLink.setAttribute('href', directions);
+    dirLink.href = googleEntranceDirections(gate.id, travelMode);
     dirLink.innerHTML = `${icon('route')} Get directions to Entrance ${safe(gate.label)}`;
   }
   const insideBtn = root.querySelector('#arrival-step-inside');
@@ -138,8 +139,14 @@ export function syncArrivalDeckDOM(root, gateId, { travelMode = 'driving', visit
   const copyBtn = root.querySelector('[data-action="copy-arrival-rideshare"]');
   if (copyBtn) copyBtn.dataset.id = gate.id;
 
-  const waBtn = root.querySelector('#arrival-rideshare-wa');
-  if (waBtn) waBtn.setAttribute('href', 'https://wa.me/?text=' + encodeURIComponent(pickup.message));
+  for (const pin of root.querySelectorAll('[data-arrival-pin]')) {
+    pin.href = pickup.pin;
+    pin.setAttribute('aria-label', `Open Entrance ${gate.label} pin in Google Maps`);
+  }
+  for (const share of root.querySelectorAll('[data-arrival-share]')) {
+    share.href = pickup.whatsapp;
+    share.setAttribute('aria-label', `Share Entrance ${gate.label} on WhatsApp`);
+  }
 }
 
 export function mapOverview(arrival = false) {
@@ -205,19 +212,17 @@ export function mapArrivalView(mode = 'driving', { gate = '', visitStops = [], c
             ${renderPublicPane({
               mode: 'map',
               title: 'Mall at Newmarket',
-              hint: 'Pan and zoom to see roads around the mall.',
-              url: googleMapLink,
-              linkLabel: 'Open the mall location in Google Maps',
-              embed: `<iframe class="gmp-map-canvas" title="Google Maps location of Mall at Newmarket in Alberton"
-                src="${safe(googleMapEmbed)}" width="700" height="440" allowfullscreen
+              hint: 'The pin marks the selected entrance approach.',
+              pickup,
+              embed: `<iframe class="gmp-map-canvas" title="Google Maps entrance approach at Mall at Newmarket in Alberton"
+                src="${safe(googleEntranceEmbed(activeGate.id))}" width="700" height="440" allowfullscreen
                 referrerpolicy="strict-origin-when-cross-origin"></iframe>`,
             })}
             ${renderPublicPane({
               mode: 'streetview',
               title: camera.title,
               hint: `Drag to look around · Captured ${camera.captured}`,
-              url: camera.link,
-              linkLabel: 'Open Street View in Google Maps',
+              pickup,
               embed: renderGateStreetView(camera),
             })}
           </div>
@@ -244,7 +249,8 @@ export function mapArrivalView(mode = 'driving', { gate = '', visitStops = [], c
         </div>
         ${smartSuggestion ? `<p class="arrival-suggestion">My Visit suggests Entrance ${safe(smartSuggestion.entrance.label)}</p>` : ''}
         ${renderTravelOptions(mode)}
-        ${external(googleDirections(mode, smartDirectionsTarget(activeGate.id)), `${icon('route')} Get directions to Entrance ${safe(activeGate.label)}`, 'pill primary arrival-direction', 'id="map-direction-link"')}
+        ${external(googleEntranceDirections(activeGate.id, mode), `${icon('route')} Get directions to Entrance ${safe(activeGate.label)}`, 'pill primary arrival-direction', 'id="map-direction-link"')}
+        ${external(pickup.pin, `${icon('pin')} View location pin`, 'text-link', `data-arrival-pin aria-label="Open Entrance ${safe(activeGate.label)} pin in Google Maps"`)}
       </section>
 
       <section class="arrival-deck-card" aria-labelledby="arrival-route-title">
@@ -281,7 +287,7 @@ export function mapArrivalView(mode = 'driving', { gate = '', visitStops = [], c
           <p id="arrival-rideshare-msg" class="muted">${safe(pickup.message)}</p>
           <div class="arrival-rideshare-actions">
             ${button('copy-arrival-rideshare', `${icon('check')} Copy pickup point`, 'pill small', `data-id="${safe(activeGate.id)}"`)}
-            ${external('https://wa.me/?text=' + encodeURIComponent(pickup.message), 'Send on WhatsApp', 'pill small', 'id="arrival-rideshare-wa"')}
+            ${external(pickup.whatsapp, `${icon('whatsapp')} Share on WhatsApp`, 'pill small', `data-arrival-share aria-label="Share Entrance ${safe(activeGate.label)} on WhatsApp"`)}
           </div>
         </div>
 
