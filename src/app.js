@@ -142,6 +142,14 @@ function replaceArrivalHash(gateId, view) {
   history.replaceState(history.state, '', target);
 }
 
+function revealArrivalPreview(stage) {
+  if (!stage || !matchMedia('(max-width: 960px)').matches) return;
+  if (stage.getBoundingClientRect().top < window.innerHeight / 2) return;
+  app.querySelector('.arrival-entrance-picker')?.scrollIntoView({
+    block: 'start', behavior: reduceMotion() ? 'instant' : 'smooth',
+  });
+}
+
 function render({scroll = window.scrollY, focus = ''} = {}) {
   if (pendingNavigation) return;
   stopPassCamera();
@@ -888,13 +896,16 @@ app.addEventListener('click',async event => {
       });
     }
     if (el.closest('.arrival-plan')) stage.focus({ preventScroll: true });
+    revealArrivalPreview(stage);
   }
   else if (action === 'arrival-stage-mode') {
     current.arrivalView = el.dataset.mode;
     setArrivalStageView(app, current.arrivalView);
-    const gate = app.querySelector('#gmp-arrival-stage')?.dataset.selectedGate;
+    const stage = app.querySelector('#gmp-arrival-stage');
+    const gate = stage?.dataset.selectedGate;
     replaceArrivalHash(gate, current.arrivalView);
     if (current.arrivalView === 'entrances') arrivalPlan?.focusGate(gate);
+    else if (['streetview', 'split'].includes(current.arrivalView)) revealArrivalPreview(stage);
   }
   else if (action === 'sv-look') {
     controlStreetView(app, el.dataset.sv);
