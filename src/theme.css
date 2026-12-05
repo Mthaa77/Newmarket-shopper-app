@@ -413,4 +413,172 @@
   border: 1px solid var(--line);
 }
 
+/* Upgraded Homepage Dark-Mode Parity */
+[data-appearance="dark"] .page-home .preview-disclosure {
+  border: 0;
+  color: var(--muted);
+  text-decoration-color: var(--line);
+}
+[data-appearance="dark"] .page-home .preview-disclosure:hover {
+  color: var(--ink);
+}
+[data-appearance="dark"] .home-live-state[data-status="open"],
+[data-appearance="dark"] .visit-inline-state[data-status="open"] { color: #96e3c6; }
+[data-appearance="dark"] .home-live-state[data-status="closing"],
+[data-appearance="dark"] .visit-inline-state[data-status="closing"] { color: #f6d39c; }
+[data-appearance="dark"] .home-live-state[data-status="closed"],
+[data-appearance="dark"] .visit-inline-state[data-status="closed"] { color: #f5b3b1; }
 
+[data-appearance="dark"] .page-home #overview-search.spotlight-search {
+  background: var(--night-input);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .page-home #overview-search.spotlight-search button {
+  background: var(--night-accent);
+  color: var(--night-accent-ink);
+}
+[data-appearance="dark"] .page-home #overview-search.spotlight-search button:hover {
+  background: #c3f3e9;
+}
+
+[data-appearance="dark"] .home-spotlight .spotlight-action {
+  background: var(--night-accent);
+  color: var(--night-accent-ink);
+}
+[data-appearance="dark"] .home-spotlight .spotlight-action:hover {
+  background: #c3f3e9;
+}
+[data-appearance="dark"] .home-spotlight .spotlight-play {
+  background: var(--night-raised);
+  border-color: var(--line);
+  color: var(--night-accent);
+}
+
+[data-appearance="dark"] .page-home .visit-strip {
+  background: var(--night-gradient);
+  border-color: var(--line);
+}
+[data-appearance="dark"] .page-home .visit-tile {
+  background: transparent;
+  border-color: var(--line);
+}
+[data-appearance="dark"] .page-home .visit-tile:hover {
+  background: var(--night-hover);
+}
+
+[data-appearance="dark"] .page-home .overview-tile {
+  background: var(--night-gradient);
+  border-color: var(--line);
+}
+[data-appearance="dark"] .page-home .overview-tile:hover {
+  border-color: var(--night-accent);
+}
+[data-appearance="dark"] .page-home .overview-tile strong {
+  color: var(--heading-ink);
+}
+[data-appearance="dark"] .overview-tile-arrow {
+  background: rgba(17, 31, 49, .9);
+  color: var(--night-accent);
+  border: 1px solid var(--line);
+}
+
+[data-appearance="dark"] .page-home .centre-brief-strip,
+[data-appearance="dark"] .page-home .planner-panel {
+  background: var(--night-gradient);
+  border-color: var(--line);
+}
+[data-appearance="dark"] .page-home .planner-options,
+[data-appearance="dark"] .page-home .plan-stops {
+  background: var(--night-input);
+  border-color: var(--line);
+}
+[data-appearance="dark"] .page-home .planner-options .chip[aria-pressed="true"] {
+  background: var(--night-accent);
+  color: var(--night-accent-ink);
+}
+[data-appearance="dark"] .page-home .plan-stops li:hover {
+  background: var(--night-hover);
+}
+[data-appearance="dark"] .page-home .plan-stop {
+  background: transparent;
+}
+[data-appearance="dark"] .plan-check-wrap input[type="checkbox"] {
+  accent-color: var(--night-accent);
+}
+
+[data-appearance="dark"] .card-image.is-monogram {
+  background: linear-gradient(145deg, #1a3347, #112434);
+  color: var(--heading-ink);
+}
+
+[data-appearance="dark"] :is(
+  .arrival-trolley-bar, .explorer-passport-banner, .shared-visit-note
+) {
+  background: var(--night-raised);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .arrival-trolley-copy p,
+[data-appearance="dark"] .arrival-trolley-order span,
+[data-appearance="dark"] .explorer-passport-banner strong {
+  color: var(--heading-ink);
+}
+[data-appearance="dark"] :is(.arrival-trolley-modes, .visit-load-modes, .visit-share-split-controls input) {
+  background: var(--night-input);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] :is(.arrival-load-btn, .visit-load-modes .chip) {
+  color: var(--muted);
+}
+[data-appearance="dark"] :is(.arrival-load-btn.is-active, .visit-load-modes .chip.active, .visit-gate-chip.is-active) {
+  background: var(--night-accent);
+  border-color: var(--night-accent);
+  color: var(--night-accent-ink);
+}
+[data-appearance="dark"] :is(.visit-gate-chip, .stop-role-btn) {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .stop-role-btn.role-a {
+  background: #1a3d3b;
+  border-color: #2f6c68;
+  color: #bceee8;
+}
+[data-appearance="dark"] .stop-role-btn.role-b {
+  background: #3d2e1b;
+  border-color: #70532c;
+  color: #f8e2c4;
+}
+[data-appearance="dark"] .shared-role-label[data-role="a"] { color: var(--night-accent); }
+[data-appearance="dark"] .shared-role-label[data-role="b"] { color: #f6d39c; }
+[data-appearance="dark"] .visit-stamp-line { color: var(--night-accent); }
+[data-appearance="dark"] .passport-trail-card.is-stamped {
+  background: linear-gradient(155deg, var(--night-raised), #163b3e);
+  border-color: var(--night-accent);
+}
+
+[data-appearance="dark"] :is(
+  .precinct-card, .dining-mood-card, .dining-mood-panel, .car-presets-bar, .car-empty-card, .visit-car-standalone
+) {
+  background: var(--night-raised);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] :is(.precinct-tip, .dining-mood-tabs, .dining-mood-empty, .valet-preset-chip) {
+  background: var(--night-input);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .dining-mood-tabs .chip {
+  color: var(--muted);
+}
+[data-appearance="dark"] .dining-mood-tabs .chip.active {
+  background: var(--night-accent);
+  color: var(--night-accent-ink);
+}
+[data-appearance="dark"] .car-saved-valet {
+  color: var(--night-accent);
+}

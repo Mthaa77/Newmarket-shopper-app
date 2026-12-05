@@ -9,6 +9,7 @@ const groups = [
   ['Discover',[
     ['promotions','tag','Promotions','Weekly and monthly offers'],
     ['events','spark','Things to do','Ideas for your next visit'],
+    [['explore','precinct'],'compass','Newmarket precinct','Makro, Decathlon, markets & hospital'],
     ['favourites','heart','Favourites','Stores you’ve saved'],
   ]],
   ['Plan your visit',[

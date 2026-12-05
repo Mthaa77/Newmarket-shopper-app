@@ -68,11 +68,14 @@ export const mapHref = place => pathFor('navigate','place',place.id);
 export const directions = place => iconLink(mapHref(place),'map',`View location for ${place.name}`,'icon-button directions');
 export function placeCard(place, eager = false) {
   const photo = tenantImage(place.id);
-  const visual = photo ? link(placeHref(place), `<img class="media" src="${photo.url}" alt="" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'}>`, 'card-image', 'aria-hidden="true" tabindex="-1"') : '';
-  return `<article class="place-card">${visual}<div class="card-body"><div>${link(placeHref(place),safe(place.name),'card-title')}<p class="meta">${safe(placeLocation(place))}</p></div>${directions(place)}</div></article>`;
+  const monogram = safe(place.name.split(/\s+/).filter(w => w !== '&').slice(0, 2).map(w => w[0]).join('').toUpperCase());
+  const visual = photo
+    ? link(placeHref(place), `<img class="media" src="${photo.url}" alt="" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'}>`, `card-image has-photo${photo.isBrand ? ' is-brand' : ''}`, 'aria-hidden="true" tabindex="-1"')
+    : link(placeHref(place), `<span class="card-monogram-mark">${monogram}</span><span class="card-monogram-cat">${safe(place.category)}</span>`, 'card-image is-monogram', 'aria-hidden="true" tabindex="-1"');
+  return `<article class="place-card">${visual}<div class="card-body"><div>${link(placeHref(place),safe(place.name),'card-title')}<p class="meta">${safe(place.category)} <span aria-hidden="true">·</span> ${safe(placeLocation(place))}</p></div>${directions(place)}</div></article>`;
 }
 export function placeRow(place, status = null) {
   const badge = status ? ` ${statusBadge(status)}` : '';
   return `<article class="directory-row">${link(placeHref(place),`<span class="initials" aria-hidden="true">${safe(place.name.split(/\s+/).filter(word => word !== '&').slice(0,2).map(word => word[0]).join(''))}</span><span><strong>${safe(place.name)}</strong><small>${safe(placeLocation(place))}${badge}</small></span>`,'directory-name')}${directions(place)}</article>`;
 }
-export const exploreTabs = (active, home = false) => `<nav class="explore-tabs" aria-label="${home ? 'Quick explore' : 'Explore sections'}">${Object.entries(groups).filter(([key]) => !home || key !== 'services').map(([key,group]) => link(pathFor('explore',key),`${icon(group.icon)}${group.name}`, key === active ? 'selected' : '',key === active ? 'aria-current="page"' : '')).join('')}</nav>`;
+export const exploreTabs = (active, home = false) => `<nav class="explore-tabs" aria-label="${home ? 'Quick explore' : 'Explore sections'}">${Object.entries(groups).filter(([key]) => !home || key !== 'services').map(([key,group]) => link(pathFor('explore',key),`${icon(group.icon)}${group.name}`, key === active ? 'selected' : '',key === active ? 'aria-current="page"' : '')).join('')}${home ? '' : link(pathFor('explore','precinct'),`${icon('compass')}Precinct`, active === 'precinct' ? 'selected' : '', active === 'precinct' ? 'aria-current="page"' : '')}</nav>`;

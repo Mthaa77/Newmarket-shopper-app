@@ -19,8 +19,8 @@ export const categoryImage = key => Object.hasOwn(categoryPhotos, key) ? categor
 export const campaignImage = campaign => campaign.photo || campaign.imageUrl || categoryImage(campaign.cover);
 
 const tenantPhotos = {
-  'checkers-hyper': {url:'/public/media/checkers-directory.webp', label:'Mall directory image'},
-  'food-lovers-market': {url:'/public/media/food-lovers-brand.webp', label:'Retailer brand mark'},
+  'checkers-hyper': {url:'/public/media/checkers-directory.webp', label:'Mall directory image', isBrand:true},
+  'food-lovers-market': {url:'/public/media/food-lovers-brand.webp', label:'Retailer brand mark', isBrand:true},
   'mugg-and-bean': {url:cafe, label:'Mugg & Bean at Newmarket'},
 };
 export const tenantImage = id => Object.hasOwn(tenantPhotos, id) ? tenantPhotos[id] : null;
