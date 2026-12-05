@@ -736,6 +736,7 @@ function updatePlanner(el, action) {
   }
   const section = app.querySelector('#visit-planner');
   section.innerHTML = views.plannerView(id,state);
+  if (!reduceMotion()) section.querySelector('.plan-stops')?.classList.add('section-enter');
   const nextControl = section.querySelector(`[data-plan="${id}"]`);
   nextControl?.focus({preventScroll:true});
   playPressFeedback(nextControl);

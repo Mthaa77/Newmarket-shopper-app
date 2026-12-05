@@ -93,7 +93,7 @@ export function homeView(state, selected) {
     <section class="visit-strip" aria-label="Visitor essentials">
       ${link(pathFor('hours'),`<span class="visit-icon">${icon('clock')}</span><span><strong>Trading hours</strong><small>${todayHours()}</small>${statusBadge(centreStatus)}</span>${icon('right')}`,'visit-tile')}
       ${link(pathFor('navigate'),`<span class="visit-icon">${icon('map')}</span><span><strong>Mall map</strong><small>Find a shop</small></span>${icon('right')}`,'visit-tile')}
-      ${link(pathFor('navigate', 'arrival'),`<span class="visit-icon">${icon('route')}</span><span><strong>Getting here</strong><small>Directions &amp; 360°</small></span>${icon('right')}`,'visit-tile')}
+      ${link(pathFor('navigate', 'arrival'),`<span class="visit-icon">${icon('route')}</span><span><strong>Getting here</strong><small>Directions &amp; 360°</small></span>${icon('right')}`,'visit-tile visit-tile-arrival')}
     </section>
     ${state.wander.length ? link(pathFor('wander'), `Continue my visit · ${state.wander.length} ${state.wander.length === 1 ? 'stop' : 'stops'} ${icon('right')}`, 'text-link home-resume') : ''}
     <section class="section home-spotlight" aria-label="Mall promotions and activities">

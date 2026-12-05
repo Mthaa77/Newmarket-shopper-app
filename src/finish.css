@@ -628,17 +628,6 @@ body:has(.mall-menu[open],.photo-dialog[open]) {overflow:hidden;}
 .provenance-identity span {font-size:.8rem;}
 .provenance {padding-top:1rem;}
 
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="reduced"]) .page-home :is(button, .spotlight-action, .pill, .visit-tile, .overview-tile):active {
-    scale:.965;
-  }
-  :root:not([data-motion="reduced"]) .page-home :is(.spotlight-action, .plan-actions .pill, .text-link) svg {
-    transition:translate .22s var(--ease-out);
-  }
-  :root:not([data-motion="reduced"]) .page-home :is(.spotlight-action, .plan-actions .pill, .text-link):is(:hover,:focus-visible) svg {
-    translate:3px 0;
-  }
-}
 @media (forced-colors: active) {
   .floating-dock :is(a,button).active { outline:1px solid Highlight; outline-offset:-3px; }
 }
