@@ -104,7 +104,7 @@
 
 .arrival-gate-strip {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -226,19 +226,49 @@
 }
 .arrival-theater-head p:last-of-type { margin-top: 10px; max-width: 47ch; font-size: .93rem; }
 .arrival-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
-.arrival-plan-jump {
-  display: none;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 5px 0;
-  border: 0;
-  background: transparent;
-  color: var(--arrival-highlight);
-  font-size: .8rem;
-  font-weight: 700;
+.arrival-entrance-picker {
+  padding: clamp(10px, 1.6vw, 18px);
+  margin-bottom: clamp(10px, 1.6vw, 20px);
+  border: 1px solid var(--arrival-border);
+  border-radius: clamp(12px, 1.6vw, 18px);
+  background: #1a3446;
 }
-.arrival-plan-jump:hover { text-decoration: underline; text-underline-offset: 3px; }
+.arrival-picker-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+}
+.arrival-picker-head h2 {
+  margin: 0;
+  color: #fffaf1;
+  font-size: clamp(1.15rem, 1rem + .65vw, 1.48rem);
+  line-height: 1.1;
+  text-shadow: none;
+}
+.arrival-picker-head p { margin: 0; color: #bde7e8; font-size: .77rem; font-weight: 700; }
+.arrival-entrance-picker .arrival-gate-pill {
+  background: #233f52;
+  border-color: #7298a658;
+  color: #f6fcff;
+}
+.arrival-entrance-picker .arrival-gate-copy strong { white-space: normal; overflow-wrap: anywhere; }
+.arrival-entrance-picker .arrival-gate-copy small { color: #c3dce5; }
+.arrival-entrance-picker .arrival-gate-pill:hover { background: #315368; }
+.arrival-entrance-picker .arrival-gate-pill.is-active {
+  background: #a9e3e2;
+  border-color: #b8f0ed;
+  color: #102536;
+}
+.arrival-entrance-picker .arrival-gate-pill.is-active .arrival-gate-letter {
+  background: #102536;
+  color: #f3fcff;
+}
+.arrival-entrance-picker .arrival-gate-pill.is-active small { color: #264958; }
+.arrival-entrance-picker .arrival-gate-pill:focus-visible,
+.gmp-arrival-stage:focus-visible { outline: 2px solid var(--arrival-highlight); outline-offset: 3px; }
 
 .arrival-theater-grid {
   display: grid;
@@ -248,9 +278,6 @@
 }
 .arrival-theater-grid:has(#gmp-arrival-stage[data-view-mode="split"]) {
   grid-template-columns: minmax(0, 1fr);
-}
-.arrival-theater-grid:has(#gmp-arrival-stage[data-view-mode="split"]) .arrival-gate-strip {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 142px), 1fr));
 }
 
 .arrival-gate-dock {
@@ -271,22 +298,6 @@
   text-shadow: none;
 }
 .arrival-suggestion { color: var(--brand-action); font-size: .77rem; font-weight: 700; }
-.arrival-gate-dock .arrival-gate-strip {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-.arrival-theater-grid:not(:has(#gmp-arrival-stage[data-view-mode="split"])) .arrival-gate-pill:last-child {
-  grid-column: 1 / -1;
-}
-.arrival-gate-dock .arrival-gate-pill {
-  grid-template-columns: 26px minmax(0, 1fr);
-  min-height: 53px;
-  gap: 6px;
-  padding: 6px;
-}
-.arrival-gate-dock .arrival-gate-letter { width: 26px; height: 26px; }
-.arrival-gate-dock .arrival-gate-copy strong { white-space: normal; font-size: .77rem; overflow-wrap: anywhere; }
-.arrival-gate-dock .arrival-gate-copy small { white-space: normal; font-size: .65rem; }
 .arrival-dock-head { padding: 10px 0 0; border-top: 1px solid var(--wayfinding-border); }
 .arrival-dock-head h3 { margin: 0; font: 700 .96rem/1.25 var(--sans); color: var(--ink); text-shadow: none; }
 .arrival-gate-dock .arrival-mode-segmented label {
@@ -997,13 +1008,28 @@
 
 @media (max-width: 960px) {
   .arrival-theater-grid { grid-template-columns: minmax(0, 1fr); }
-  .arrival-plan-jump { display: inline-flex; }
   .home-arrival-gates {
     grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   }
   .arrival-command-deck {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+@media (max-width: 760px) {
+  .arrival-gate-strip { gap: 5px; }
+  .arrival-entrance-picker .arrival-gate-pill {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: center;
+    gap: 4px;
+    min-height: 54px;
+    padding: 5px 4px;
+    text-align: center;
+  }
+  .arrival-entrance-picker .arrival-gate-letter { width: 24px; height: 22px; border-radius: 6px; }
+  .arrival-entrance-picker .arrival-gate-copy strong { font-size: .69rem; }
+  .arrival-entrance-picker .arrival-gate-copy small { display: none; }
 }
 
 @media (max-width: 640px) {
@@ -1022,10 +1048,6 @@
   }
   .home-gate-card:last-child:nth-child(odd) {
     grid-column: 1 / -1;
-  }
-  .arrival-gate-pill {
-    min-height: 52px;
-    padding: 8px 10px;
   }
   .arrival-theater-head { gap: 14px; }
   .arrival-header-actions { width: 100%; }
@@ -1069,5 +1091,8 @@
 
 @media (max-width: 420px) {
   .arrival-theater .arrival-view-switch { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .arrival-gate-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .arrival-gate-strip .arrival-gate-pill { grid-column: span 2; }
+  .arrival-gate-strip .arrival-gate-pill:nth-last-child(-n + 2) { grid-column: span 3; }
   .arrival-plan-pin { min-width: 30px; min-height: 30px; }
 }

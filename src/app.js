@@ -133,6 +133,15 @@ const details = {
   privacy:'Privacy notice', terms:'Use of this preview', accessibility:'Accessibility and access', support:'Help and feedback',
 };
 const moreRoutes = ['favourites','wander','offers','offer','account','rewards','notifications','hours','reference','privacy','terms','accessibility','support','settings','studio','commute','transport','events','event'];
+function replaceArrivalHash(gateId, view) {
+  if (!location.hash.startsWith('#/navigate/arrival')) return;
+  const segments = view && view !== 'entrances' ? [gateId, view] : [gateId];
+  const target = pathFor('navigate', 'arrival', ...segments);
+  if (location.hash === target) return;
+  renderedPath = target;
+  history.replaceState(history.state, '', target);
+}
+
 function render({scroll = window.scrollY, focus = ''} = {}) {
   if (pendingNavigation) return;
   stopPassCamera();
@@ -198,6 +207,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
       if (id === 'arrival') {
         const requestedGate = option && ['a','b','c','d','e'].includes(option) ? option : (current.arrivalGate || '');
         if (requestedGate) current.arrivalGate = requestedGate;
+        current.arrivalView = ['entrances', 'streetview', 'map', 'split'].includes(context) ? context : 'entrances';
         content = mapArrivalView(current.mapTravel, {
           gate: requestedGate, visitStops: state.wander, carNote: state.car, view: current.arrivalView,
         });
@@ -274,11 +284,8 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
       visitStops: state.wander,
       onGateChanged: resolvedGateId => {
         current.arrivalGate = resolvedGateId;
-        const targetHash = pathFor('navigate', 'arrival', resolvedGateId);
-        if (location.hash.startsWith('#/navigate/arrival') && location.hash !== targetHash) {
-          renderedPath = targetHash;
-          history.replaceState(history.state, '', targetHash);
-        }
+        const stage = app.querySelector('#gmp-arrival-stage');
+        replaceArrivalHash(resolvedGateId, stage?.dataset.viewMode);
       },
     });
   } else if (page === 'navigate' && id !== 'arrival') {
@@ -869,30 +876,25 @@ app.addEventListener('click',async event => {
   }
   else if (action === 'arrival-gate') {
     const nextGateId = gateById(id).id;
+    const stage = app.querySelector('#gmp-arrival-stage');
     current.arrivalGate = nextGateId;
-    const targetHash = pathFor('navigate', 'arrival', nextGateId);
-    if (location.hash.startsWith('#/navigate/arrival') && location.hash !== targetHash) {
-      renderedPath = targetHash;
-      history.replaceState(history.state, '', targetHash);
-    }
+    current.arrivalView = stage.dataset.viewMode === 'split' ? 'split' : 'streetview';
+    setArrivalStageView(app, current.arrivalView);
+    replaceArrivalHash(nextGateId, current.arrivalView);
     if (!switchArrivalGate(app, nextGateId)) {
       syncArrivalDeckDOM(app, nextGateId, {
         travelMode: current.mapTravel || 'driving',
         visitStops: state.wander,
       });
     }
-    current.arrivalView = 'entrances';
-    setArrivalStageView(app, current.arrivalView);
-    arrivalPlan?.focusGate(nextGateId, { reveal: !el.closest('.arrival-plan') });
+    if (el.closest('.arrival-plan')) stage.focus({ preventScroll: true });
   }
   else if (action === 'arrival-stage-mode') {
     current.arrivalView = el.dataset.mode;
     setArrivalStageView(app, current.arrivalView);
-  }
-  else if (action === 'arrival-plan') {
-    const planner = app.querySelector('#arrival-gate-planner');
-    planner?.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'instant' : 'smooth' });
-    planner?.querySelector('[data-action="arrival-gate"][aria-pressed="true"]')?.focus({ preventScroll: true });
+    const gate = app.querySelector('#gmp-arrival-stage')?.dataset.selectedGate;
+    replaceArrivalHash(gate, current.arrivalView);
+    if (current.arrivalView === 'entrances') arrivalPlan?.focusGate(gate);
   }
   else if (action === 'sv-look') {
     controlStreetView(app, el.dataset.sv);
@@ -918,7 +920,7 @@ app.addEventListener('click',async event => {
     if (copyBtn) copyBtn.dataset.id = pickup.entrance.id;
     const preview = app.querySelector('.rideshare-preview');
     const gate360Btn = preview?.querySelector('[data-rideshare-360]');
-    if (gate360Btn) gate360Btn.setAttribute('href', pathFor('navigate', 'arrival', pickup.entrance.id));
+    if (gate360Btn) gate360Btn.setAttribute('href', pathFor('navigate', 'arrival', pickup.entrance.id, 'streetview'));
     const mapBtn = preview?.querySelector('a[href^="#/navigate/from"]');
     if (mapBtn) mapBtn.setAttribute('href', pathFor('navigate', 'from', pickup.entrance.id));
     const waBtn = preview?.querySelector('a[href^="https://wa.me/"]');

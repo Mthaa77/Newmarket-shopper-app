@@ -41,7 +41,7 @@ export function renderArrivalPlan(gate, travelMode) {
     <div class="arrival-plan-toolbar">
       <div>
         <h2>Entrance map</h2>
-        <p>Tap a pin to centre it and see directions.</p>
+        <p>Tap an entrance pin to open its 360° approach.</p>
       </div>
       <div class="arrival-plan-tools" role="group" aria-label="Entrance map controls">
         ${button('arrival-plan-control', `${icon('layers')} Landmarks`, 'arrival-plan-control', 'data-plan-action="landmarks" aria-pressed="false" aria-controls="arrival-map-landmarks arrival-map-landmark-links"')}
@@ -128,14 +128,10 @@ export function connectArrivalPlan(root) {
   for (const [action, control] of controls) control.addEventListener('click', () => useControl(action));
 
   return {
-    focusGate(id, { reveal = false } = {}) {
+    focusGate(id) {
       const point = plan.entrances[id];
       if (!point) return;
       setZoom(Math.max(zoom, viewport.clientWidth < 480 ? 2 : 1.5));
-      if (reveal) {
-        const { top, bottom } = map.getBoundingClientRect();
-        if (top < 80 || bottom > window.innerHeight) map.scrollIntoView({ block: 'start', behavior: 'instant' });
-      }
       centre(point[0] / plan.width, point[1] / plan.height);
     },
   };

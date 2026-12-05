@@ -235,7 +235,7 @@ test('enterprise trust pages, verification metadata, 18+ notices and hub governa
 });
 
 test('arrival view renders Smart-Gate Entrance A-E selector, coordinate directions and 360 links', async () => {
-  const { arrivalGates, gateById, smartDirectionsTarget } = await import('../src/mall-location.js');
+  const { arrivalGates, gateById, smartDirectionsTarget, streetViewForGate } = await import('../src/mall-location.js');
   const { gateWalkPreview, nearestGateForPlace } = await import('../src/mall-experience.js');
   const { commuteView, homeView, placeView, savedView, transportView } = await import('../src/views.js');
 
@@ -259,8 +259,20 @@ test('arrival view renders Smart-Gate Entrance A-E selector, coordinate directio
   assert.equal((arrivalHtml.match(/class="arrival-plan-pin"/g) || []).length, 5);
   assert.match(arrivalHtml, /aria-label="Pin Entrance C · Ascot Road" aria-pressed="true"/);
   assert.match(arrivalHtml, /newmarket-entrance-plan\.webp/);
-  assert.match(arrivalHtml, /<iframe[^>]+title="360-degree Street View from Heidelberg Road/);
-  assert.match(arrivalHtml, /This view stays on Heidelberg Road while you choose a route/);
+  assert.match(arrivalHtml, /<iframe[^>]+title="Street View · Entrance C · Ascot Road approach/);
+  assert.match(arrivalHtml, /Drag to look around · Captured Mar 2026/);
+  const panoramas = arrivalGates.map(gate => {
+    const camera = streetViewForGate(gate.id);
+    const params = new URL(camera.link).searchParams;
+    const gatePage = mapArrivalView('driving', { gate: gate.id, view: 'streetview' });
+    assert.equal(params.get('pano'), camera.pano);
+    assert.equal(params.get('heading'), String(camera.heading));
+    assert.match(gatePage, /data-view-mode="streetview"/);
+    assert.ok(gatePage.includes(camera.embed));
+    assert.ok(camera.embed.includes(camera.pano));
+    return camera.pano;
+  });
+  assert.equal(new Set(panoramas).size, 5);
   assert.match(arrivalHtml, /Step onto Mall Map at Entrance C/);
   assert.match(arrivalHtml, /Copy pickup point/);
   assert.match(arrivalHtml, /Inside walk from Entrance C to My Visit/);

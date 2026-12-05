@@ -1,3 +1,6 @@
+import { streetViewForGate } from './mall-location.js';
+import { renderGateStreetView } from './map-arrival.js';
+
 const frameWait = 8000;
 
 function loadFrame(pane, frame, signal) {
@@ -41,9 +44,11 @@ export function connectPublicArrivalViewer(root, signal) {
   const dialogBody = dialog.querySelector('.arrival-dialog-body');
   const dialogTitle = dialog.querySelector('#arrival-dialog-title');
   const panes = [...publicViews.querySelectorAll('[data-arrival-pane]')];
+  const streetPane = panes.find(pane => pane.dataset.arrivalPane === 'streetview');
   const loads = new Map();
   let stopExpanded;
   let expandButton;
+  let selectedGate = stage.dataset.selectedGate;
 
   const frameFor = (pane) => pane.querySelector('template').content.firstElementChild.cloneNode();
 
@@ -53,6 +58,18 @@ export function connectPublicArrivalViewer(root, signal) {
   };
 
   const syncVisibleViews = () => {
+    if (stage.dataset.selectedGate !== selectedGate) {
+      selectedGate = stage.dataset.selectedGate;
+      const camera = streetViewForGate(selectedGate);
+      loads.get(streetPane)?.();
+      loads.delete(streetPane);
+      streetPane.querySelector('.arrival-embed-slot').replaceChildren();
+      streetPane.querySelector('template').innerHTML = renderGateStreetView(camera);
+      streetPane.setAttribute('aria-label', camera.title);
+      streetPane.querySelector('.arrival-viewer-caption strong').textContent = camera.title;
+      streetPane.querySelector('.arrival-viewer-caption small').textContent = `Drag to look around · Captured ${camera.captured}`;
+      streetPane.querySelector('.arrival-googling').href = camera.link;
+    }
     if (publicViews.hidden) return;
     for (const pane of panes) {
       const mode = stage.dataset.viewMode;
@@ -61,7 +78,7 @@ export function connectPublicArrivalViewer(root, signal) {
   };
 
   const observer = new MutationObserver(syncVisibleViews);
-  observer.observe(stage, { attributes: true, attributeFilter: ['data-view-mode'] });
+  observer.observe(stage, { attributes: true, attributeFilter: ['data-view-mode', 'data-selected-gate'] });
   observer.observe(publicViews, { attributes: true, attributeFilter: ['hidden'] });
   signal.addEventListener('abort', () => observer.disconnect(), { once: true });
 

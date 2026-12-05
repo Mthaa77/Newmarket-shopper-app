@@ -1,6 +1,7 @@
 export const mallLocation = {
   name: 'Mall at Newmarket',
   area: 'Newmarket Park, Alberton',
+  center: { lat: -26.278689, lng: 28.128697 },
   address: 'Corner of Heidelberg Road and Ring Road East, Newmarket Park, Alberton',
 };
 
@@ -16,8 +17,6 @@ export const arrivalGates = [
     curbsideTag: 'Hardware & loading',
     parkingBay: 'Voortrekker Road surface bays · wide contractor & trolley lanes',
     anchorIds: ['builders-warehouse', 'pna', 'mugg-and-bean'],
-    placeQuery: 'Builders Warehouse, Mall at Newmarket, Alberton',
-    roadQuery: 'Voortrekker Road, Newmarket Park, Alberton',
     note: 'Best for Builders Warehouse, PNA, outdoor loading bays and East wing access.',
   },
   {
@@ -28,8 +27,6 @@ export const arrivalGates = [
     curbsideTag: 'Hypermarket & ATMs',
     parkingBay: 'Heidelberg Road West surface lot · direct kerbside drop-off',
     anchorIds: ['checkers-hyper', 'checkers-liquor', 'fnb-and-atms'],
-    placeQuery: 'Checkers Hyper, Mall at Newmarket, Alberton',
-    roadQuery: 'Heidelberg Road, Newmarket Park, Alberton',
     note: 'Closest kerbside access for Checkers Hyper, banking ATMs and West surface bays.',
   },
   {
@@ -40,8 +37,6 @@ export const arrivalGates = [
     curbsideTag: 'Market & coffee',
     parkingBay: 'Ascot Road North-West bays · quick produce & café pickup',
     anchorIds: ['food-lovers-market', 'seattle-coffee-company', 'checkers-hyper'],
-    placeQuery: 'Food Lovers Market, Mall at Newmarket, Alberton',
-    roadQuery: 'Ascot Road, Newmarket Park, Alberton',
     note: 'Direct approach for Food Lover’s Market, Seattle Coffee and produce pickup bays.',
   },
   {
@@ -52,8 +47,6 @@ export const arrivalGates = [
     curbsideTag: 'Gym & dining',
     parkingBay: 'Ring Road East piazza bays · evening dining & gym access',
     anchorIds: ['virgin-active', 'spur', 'rocomamas'],
-    placeQuery: 'Virgin Active, Mall at Newmarket, Alberton',
-    roadQuery: 'Ring Road East, Newmarket Park, Alberton',
     note: 'Convenient drop-off for Spur, Panarottis, RocoMamas and Virgin Active.',
   },
   {
@@ -64,8 +57,6 @@ export const arrivalGates = [
     curbsideTag: 'Pharmacy & central',
     parkingBay: 'Ring Road West spine bays · step-free central walkway entry',
     anchorIds: ['dis-chem', 'woolworths', 'yuppiechef'],
-    placeQuery: 'Dis-Chem, Mall at Newmarket, Alberton',
-    roadQuery: 'Ring Road West, Newmarket Park, Alberton',
     note: 'Quick entry for Dis-Chem, central fashion walkways and Mugg & Bean.',
   },
 ];
@@ -98,10 +89,46 @@ export function googleDirections(mode = 'driving', target = destination) {
 export const googleMapLink = 'https://www.google.com/maps/search/?' + new URLSearchParams({ api: '1', query: destination });
 export const googleMapEmbed = 'https://www.google.com/maps?' + new URLSearchParams({ q: destination, z: '16', output: 'embed' });
 
-// Public Street View embed shared from Google Maps at the Heidelberg Road approach.
-export const heidelbergStreetView = {
-  embed: 'https://www.google.com/maps/embed?pb=!4v1796408780303!6m8!1m7!1sPmi_ZkK9ieTH96OfwEZ37w!2m2!1d-26.27944560971258!2d28.12542381069305!3f71.07131242659416!4f0!5f0.7820865974627469',
-  link: 'https://www.google.com/maps/@?' + new URLSearchParams({
-    api: '1', map_action: 'pano', viewpoint: '-26.2794456,28.1254238', pano: 'Pmi_ZkK9ieTH96OfwEZ37w', heading: '71',
-  }),
+// Street View roadside cameras checked in Google Maps and captured via its Share → Embed control.
+const approachCameras = {
+  a: {
+    location: { lat: -26.27515595705388, lng: 28.12332397080212 },
+    pano: '24iBdtAK0g8bXbQdijSH2g', heading: 125, captured: 'Mar 2026',
+    share: '!4v1796436178341!6m8!1m7!1s24iBdtAK0g8bXbQdijSH2g!2m2!1d-26.27515595705388!2d28.12332397080212!3f125!4f0!5f0.4000000000000002',
+  },
+  b: {
+    location: { lat: -26.27944560971258, lng: 28.12542381069305 },
+    pano: 'Pmi_ZkK9ieTH96OfwEZ37w', heading: 71, captured: 'Mar 2026',
+    share: '!4v1796408780303!6m8!1m7!1sPmi_ZkK9ieTH96OfwEZ37w!2m2!1d-26.27944560971258!2d28.12542381069305!3f71.07131242659416!4f0!5f0.7820865974627469',
+  },
+  c: {
+    location: { lat: -26.28044961167183, lng: 28.12582891785896 },
+    pano: 'POQu-AmNBzNgu30KiLPTyg', heading: 28, captured: 'Mar 2026',
+    share: '!4v1796436206616!6m8!1m7!1sPOQu-AmNBzNgu30KiLPTyg!2m2!1d-26.28044961167183!2d28.12582891785896!3f28!4f0!5f0.4000000000000002',
+  },
+  d: {
+    location: { lat: -26.27446569744841, lng: 28.12374220856312 },
+    pano: 'C2UzKhtYoy_0wG5ajK-LOQ', heading: 162, captured: 'Feb 2026',
+    share: '!4v1796436214720!6m8!1m7!1sC2UzKhtYoy_0wG5ajK-LOQ!2m2!1d-26.27446569744841!2d28.12374220856312!3f162!4f0!5f0.4000000000000002',
+  },
+  e: {
+    location: { lat: -26.27770460303, lng: 28.123047972619 },
+    pano: 'SFBVipegPyGujmoElMH0UA', heading: 66, captured: 'Mar 2026',
+    share: '!4v1796436232263!6m8!1m7!1sSFBVipegPyGujmoElMH0UA!2m2!1d-26.27770460303!2d28.123047972619!3f66!4f0!5f0.4000000000000002',
+  },
 };
+
+export function streetViewForGate(gateId) {
+  const gate = gateById(gateId);
+  const camera = approachCameras[gate.id];
+  const { lat, lng } = camera.location;
+  const params = new URLSearchParams({
+    api: '1', map_action: 'pano', viewpoint: `${lat},${lng}`, pano: camera.pano, heading: camera.heading,
+  });
+  return {
+    ...camera,
+    title: `Entrance ${gate.label} · ${gate.road} approach`,
+    embed: 'https://www.google.com/maps/embed?pb=' + camera.share,
+    link: 'https://www.google.com/maps/@?' + params,
+  };
+}

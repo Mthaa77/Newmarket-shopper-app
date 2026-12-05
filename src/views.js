@@ -130,16 +130,16 @@ export function homeView(state, selected) {
         <div class="home-arrival-head">
           <div class="home-arrival-copy">
             <h2 id="home-arrival-title">${smart ? `Recommended entry: Gate ${safe(smart.entrance.label)} · ${safe(smart.entrance.name)}` : 'See the approach in 360°'}</h2>
-            <p>${smart ? `Matched to your ${state.wander.length} saved ${state.wander.length === 1 ? 'stop' : 'stops'}.` : 'Look around Heidelberg Road and choose an entrance for your visit.'}</p>
+            <p>${smart ? `Matched to your ${state.wander.length} saved ${state.wander.length === 1 ? 'stop' : 'stops'}.` : 'Explore all five approaches in Street View and choose your entrance.'}</p>
           </div>
           <div class="home-arrival-actions">
-            ${link(pathFor('navigate', 'arrival', featuredGateId), `${icon('route')} Open 360° Explorer`, 'pill light')}
+            ${link(pathFor('navigate', 'arrival', featuredGateId, 'streetview'), `${icon('route')} Open 360° Explorer`, 'pill light')}
             ${external(mall.directions, `Get directions ${icon('arrow')}`, 'pill outline-light')}
           </div>
         </div>
         <nav class="home-arrival-gates" aria-label="Entrance directions">
           ${arrivalGates.map(gate => link(
-            pathFor('navigate', 'arrival', gate.id),
+            pathFor('navigate', 'arrival', gate.id, 'streetview'),
             `<span class="home-gate-top"><span>Gate ${safe(gate.label)}</span>${icon('right')}</span><strong>${safe(gate.road)}</strong><small>${safe(gate.curbsideTag)}</small>`,
             `home-gate-card${smart?.entrance?.id === gate.id ? ' is-smart' : ''}`,
           )).join('')}
@@ -249,8 +249,8 @@ export function placeView(place,state) {
       <p class="store-trust-bar"><span>Directory audit: ${safe(trustMetadata.auditShort)}</span><span aria-hidden="true">·</span><span>${safe(placeLocation(place))}</span><span aria-hidden="true">·</span><span>${place.phone ? 'Published tenant number' : 'Assisted via reception'}</span></p>
       <p>${safe(place.description)}.</p>
       ${isAgeRestricted(place) ? '<p class="age-restriction-notice" role="note"><strong>18+ Responsible Retail:</strong> Valid South African ID is required at point of sale under applicable law.</p>' : ''}
-      <div class="detail-actions">${locationAction}${nearestGate ? link(pathFor('navigate', 'arrival', nearestGate.id), `${icon('route')} Gate ${safe(nearestGate.label)} in 360°`, 'pill') : ''}${button('wander',`${icon(saved ? 'check' : 'pin')} ${saved ? 'Pinned to My Visit' : 'Pin to My Visit'}`,'pill',`data-id="${place.id}" aria-pressed="${saved}"`)}${quickAction ? link(quickAction.href, `${icon(quickAction.icon)} ${safe(quickAction.label)}`, 'pill') : ''}</div>
-      ${loadingBay ? `<div class="place-access-note">${icon('car')}<div><strong>Easy loading & access:</strong> ${safe(loadingBay.bay)} — ${safe(loadingBay.note)} ${link(pathFor('navigate', 'from', loadingBay.entranceId, place.id), 'Route from entrance', 'text-link')} · ${link(pathFor('navigate', 'arrival', loadingBay.entranceId), '360° gate preview', 'text-link')}</div></div>` : ''}
+      <div class="detail-actions">${locationAction}${nearestGate ? link(pathFor('navigate', 'arrival', nearestGate.id, 'streetview'), `${icon('route')} Gate ${safe(nearestGate.label)} in 360°`, 'pill') : ''}${button('wander',`${icon(saved ? 'check' : 'pin')} ${saved ? 'Pinned to My Visit' : 'Pin to My Visit'}`,'pill',`data-id="${place.id}" aria-pressed="${saved}"`)}${quickAction ? link(quickAction.href, `${icon(quickAction.icon)} ${safe(quickAction.label)}`, 'pill') : ''}</div>
+      ${loadingBay ? `<div class="place-access-note">${icon('car')}<div><strong>Easy loading & access:</strong> ${safe(loadingBay.bay)} — ${safe(loadingBay.note)} ${link(pathFor('navigate', 'from', loadingBay.entranceId, place.id), 'Route from entrance', 'text-link')} · ${link(pathFor('navigate', 'arrival', loadingBay.entranceId, 'streetview'), '360° gate preview', 'text-link')}</div></div>` : ''}
       <div class="rows">${phones.map(phone => row('tel:'+phone.replace(/[^0-9+]/g,''),'phone',phone,'Published store number')).join('')}${row(pathFor('service','guest-services'),'info','Ask mall reception','Confirm store-specific hours and facilities')}${row(correctionHref,'mail','Suggest a store correction',`Flag changed hours, phone or unit for ${place.name}`)}</div>${storeHours}
     </div></article>${nearbySection}`;
 }
@@ -271,7 +271,7 @@ export function commuteView(state, selectedGate = 'a') {
         <p id="rideshare-message">${safe(pickup.message)}</p>
         <div class="detail-actions">
           ${button('copy-rideshare', `${icon('check')} Copy pickup message`, 'pill primary', `data-id="${pickup.entrance.id}"`)}
-          ${link(pathFor('navigate', 'arrival', pickup.entrance.id), `${icon('expand')} 360° Gate preview`, 'pill', 'data-rideshare-360')}
+          ${link(pathFor('navigate', 'arrival', pickup.entrance.id, 'streetview'), `${icon('expand')} 360° Gate preview`, 'pill', 'data-rideshare-360')}
           ${link(pathFor('navigate', 'from', pickup.entrance.id), `${icon('map')} Show on map`, 'pill')}
           ${external('https://wa.me/?text=' + encodeURIComponent(pickup.message), 'Send on WhatsApp', 'pill')}
         </div>
@@ -286,7 +286,7 @@ export function commuteView(state, selectedGate = 'a') {
           <h3>${safe(store?.name)}</h3>
           <p><strong>${safe(zone.bay)}</strong></p>
           <p class="muted">${safe(zone.note)}</p>
-          <div class="loading-bay-links">${link(pathFor('navigate', 'from', zone.entranceId, zone.storeId), `Route to ${safe(store?.name)} ${icon('arrow')}`, 'text-link')} · ${link(pathFor('navigate', 'arrival', zone.entranceId), '360° bay preview', 'text-link')}</div>
+          <div class="loading-bay-links">${link(pathFor('navigate', 'from', zone.entranceId, zone.storeId), `Route to ${safe(store?.name)} ${icon('arrow')}`, 'text-link')} · ${link(pathFor('navigate', 'arrival', zone.entranceId, 'streetview'), '360° bay preview', 'text-link')}</div>
         </article>`;
       }).join('')}</div>
     </section>
@@ -306,7 +306,7 @@ export function transportView(id,state) {
       ${entrance ? `<p class="muted">Nearest entrance: Entrance ${entrance.label} · ${safe(entrance.name)}</p>` : ''}
       <div class="detail-actions">
         ${link(entrance ? pathFor('navigate','from',entrance.id) : pathFor('navigate','amenity','parking'),`${icon('map')} Show entrance on mall map`,'pill primary')}
-        ${entrance ? link(pathFor('navigate','arrival',entrance.id),`${icon('route')} 360° Entrance ${safe(entrance.label)}`,'pill') : ''}
+        ${entrance ? link(pathFor('navigate','arrival',entrance.id, 'streetview'),`${icon('route')} 360° Entrance ${safe(entrance.label)}`,'pill') : ''}
         ${state.carPhoto ? button('remove-car-photo','Remove photo','pill') : ''}
       </div>
     </div>
@@ -367,7 +367,7 @@ export function savedView(kind,state) {
     </div>
     <div class="detail-actions">
       ${pinnedCount ? link(pathFor('navigate','visit'),`${icon('map')} View stops on map`,'pill primary') : ''}
-      ${suggestion ? link(pathFor('navigate','arrival',suggestion.entrance.id),`${icon('expand')} 360° Entrance ${suggestion.entrance.label}`,'pill') : ''}
+      ${suggestion ? link(pathFor('navigate','arrival',suggestion.entrance.id, 'streetview'),`${icon('expand')} 360° Entrance ${suggestion.entrance.label}`,'pill') : ''}
       ${suggestion ? link(pathFor('navigate','from',suggestion.entrance.id),`Start at Entrance ${suggestion.entrance.label}`,'pill') : ''}
       ${pinnedCount >= 2 ? button('optimize-wander',`${icon('route')} Order by shortest walk`,'pill') : ''}
       ${button('copy-visit-invite',`${icon('share')} Copy invite card`,'pill')}
