@@ -44,6 +44,7 @@ const pages = {
       </section>
       <h2>On your device</h2>
       <p>You can browse without a shopper account. Favourites, saved stops, bookmarked offers, parking notes, optional parking photos and display preferences are saved only in this browser. In Settings, you can clear saved visit data, including local Weekend Pass copies, or restore display defaults.</p>
+      <p>Tour progress and suggestion drafts stay in the current browser tab. You can send a suggestion to Carter Digitals through your own WhatsApp or email app.</p>
       <p>${link(pathFor('settings'), 'Open Settings to manage or clear data', 'text-link')}</p>
       <h2>Promotions and Weekend Passes</h2>
       <p>Interaction counts for published campaigns include offer opens, saves, share taps and map taps. A tagged link can identify the poster or campaign placement used. Wayfinding QR links record a count for the printed starting point. Sample offers on the shopper demo do not add to campaign reports or issue passes.</p>

@@ -18,6 +18,7 @@ import { button, empty, heading, icon, iconButton, iconLink, link, mapHref, path
 import * as views from './views.js';
 import { trustFooter, trustView } from './trust.js';
 import { createShopperTour } from './tour.js';
+import { mountSuggestions } from './suggestions.js';
 import { hasEnteredApp, playWelcomeTransition, rememberAppEntry, welcomeView } from './welcome.js';
 import { playPressFeedback } from './interaction-motion.js';
 import {
@@ -29,7 +30,13 @@ applyPreferences();
 
 const app = document.querySelector('#app');
 const notice = document.querySelector('#notice');
-const shopperTour = createShopperTour(openPath);
+const shopperAssist = document.createElement('aside');
+shopperAssist.className = 'shopper-assist';
+shopperAssist.setAttribute('aria-label', 'Tour and suggestions');
+shopperAssist.hidden = true;
+app.after(shopperAssist);
+const shopperTour = createShopperTour(openPath, shopperAssist);
+mountSuggestions(shopperAssist);
 const blankState = () => ({ bookmarks:[], favourites:[], wander:[], visited:[], car:null });
 const key = 'newmarket-guide.v1';
 const carPhotoKey = 'newmarket.car-photo.v1';
@@ -166,6 +173,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
   arrivalPlan = undefined;
   revealObserver?.disconnect();
   if (awaitingWelcome && !location.hash) {
+    shopperAssist.hidden = true;
     if (!app.querySelector('.welcome')) {
       document.title = `Welcome · ${mall.name}`;
       document.body.classList.remove('map-full-open','place-open');
@@ -177,6 +185,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
     return;
   }
   const [page = 'home', id, option, context] = parseRoute();
+  shopperAssist.hidden = enteringWelcome || page === 'studio' || page === 'redeem-pass';
   if (page === 'studio') {
     document.title = 'Promotion Hub · '+mall.name;
     document.body.classList.remove('map-full-open','place-open');
@@ -380,6 +389,7 @@ async function enterShopperApp(welcome) {
     refreshAfterWelcome = false;
     enteringWelcome = false;
     if (entered && location.hash === pathFor('home')) {
+      shopperAssist.hidden = false;
       app.querySelector('#main')?.focus({preventScroll:true});
       shopperTour.maybeShow();
     }
@@ -827,7 +837,12 @@ app.addEventListener('click',async event => {
       el.setAttribute('aria-expanded','true');
     }
   } else if (action === 'close-menu') app.querySelector('#mall-menu').close();
-  else if (action === 'open-shopper-tour') shopperTour.open(el);
+  else if (action === 'open-shopper-tour') {
+    const menu = el.closest('#mall-menu');
+    const trigger = menu ? app.querySelector('[data-action="open-menu"][aria-expanded="true"]') : el;
+    menu?.close();
+    shopperTour.open(trigger);
+  }
   else if (action === 'clear-visit-data') {
     if (!window.confirm('Clear favourites, saved stops, offers, Weekend Passes and the parking note in this browser?')) return;
     Object.assign(state, blankState());

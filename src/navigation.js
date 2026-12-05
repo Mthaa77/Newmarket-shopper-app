@@ -89,6 +89,8 @@ export function menuView() {
       ${groups.map(([heading,items]) => `<section class="menu-group"><h3>${heading}</h3>
         ${items.map(([route,glyph,title,description]) => link(pathFor(...[route].flat()),
           `<span class="menu-glyph">${icon(glyph)}</span><span><strong>${title}</strong><small>${description}</small></span>${icon('right')}`,'menu-link')).join('')}
+        ${heading === 'App' ? `<button class="menu-link" type="button" data-action="open-shopper-tour" aria-haspopup="dialog">
+          <span class="menu-glyph">${icon('play')}</span><span><strong>Shopper tour</strong><small>Try the app’s main features</small></span>${icon('right')}</button>` : ''}
       </section>`).join('')}
     </nav>
   </dialog>`;
