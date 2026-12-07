@@ -3,6 +3,7 @@ import {
   serviceGroups, services, tradingHours, tradingStatus,
 } from './data.js';
 import { categoryImage, tenantImage } from './image-assets.js';
+import { groupPromotionHighlight } from './promotions.js';
 import {
   accessibilityHighlights, bulkyLoadingZones, mallTrails, nearestGateForPlace, trustMetadata,
 } from './mall-experience.js';
@@ -209,14 +210,22 @@ export function renderExploreView(group) {
     </div>
   </div>`;
 
+  const highlight = groupPromotionHighlight(group);
   const promoCard = link(
-    pathFor('promotions', 'All', group),
-    `<span class="explore-promo-top">${icon('tag')} ${safe(config.name)} offers</span>
-    <span class="explore-promo-main">
+    highlight ? pathFor('promotion', highlight.offer.id) : pathFor('promotions', 'All', group),
+    `<span class="explore-promo-top">${icon('tag')} ${safe(config.name)} offers${highlight?.count ? ` · ${highlight.count} active` : ''}</span>
+    ${highlight ? `<span class="explore-promo-preview">
+      <img class="explore-promo-thumb" src="${safe(highlight.photo)}" alt="" loading="lazy">
+      <span class="explore-promo-main">
+        <small class="explore-promo-store">${safe(highlight.store?.name || config.name)} · ${safe(highlight.tag)}</small>
+        <strong class="explore-promo-title">${safe(highlight.offer.title)}</strong>
+        <small class="explore-promo-desc">${safe(highlight.urgency)}</small>
+      </span>
+    </span>` : `<span class="explore-promo-main">
       <strong class="explore-promo-title">Current promotions & Weekend Passes</strong>
       <small class="explore-promo-desc">Browse live store deals & seasonal bundles.</small>
-    </span>
-    <span class="explore-promo-cta"><span>View ${safe(config.name.toLowerCase())} offers</span>${icon('arrow')}</span>`,
+    </span>`}
+    <span class="explore-promo-cta"><span>${highlight ? `View ${safe(highlight.store?.name || config.name)} deal` : `View ${safe(config.name.toLowerCase())} offers`}</span>${icon('arrow')}</span>`,
     'explore-promotion',
   );
 

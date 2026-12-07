@@ -215,19 +215,55 @@
   flex: none;
   margin: 0;
 }
+.page-explore .explore-promotion .explore-promo-preview {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 13px;
+  align-items: center;
+  width: 100%;
+}
+.page-explore .explore-promotion .explore-promo-thumb {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  width: 76px;
+  height: 76px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .24);
+  background: #0d1f2e;
+}
 .page-explore .explore-promotion .explore-promo-main {
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 5px;
+  min-width: 0;
+}
+.page-explore .explore-promotion .explore-promo-store {
+  font-size: .74rem;
+  font-weight: 700;
+  color: #f7da8d;
+  letter-spacing: .02em;
 }
 .page-explore .explore-promotion .explore-promo-title {
-  font: 700 clamp(1.32rem, 1.15rem + .6vw, 1.62rem)/1.18 var(--display);
+  font: 700 clamp(1.22rem, 1.08rem + .55vw, 1.52rem)/1.18 var(--display);
   color: #fffaf0;
 }
 .page-explore .explore-promotion .explore-promo-desc {
-  font-size: .86rem;
-  line-height: 1.45;
+  font-size: .84rem;
+  line-height: 1.4;
   color: #d1e6ec;
+}
+@media (max-width: 380px) {
+  .page-explore .explore-promotion .explore-promo-preview {
+    grid-template-columns: 60px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .page-explore .explore-promotion .explore-promo-thumb {
+    width: 60px;
+    height: 60px;
+  }
 }
 .page-explore .explore-promotion .explore-promo-cta {
   align-items: center;

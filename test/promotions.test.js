@@ -41,3 +41,44 @@ test('an empty live catalogue shows labelled samples without tracking or issuing
  promos.track('preview-0','view');
  assert.deepEqual(writes,[]);
 });
+
+test('urgency labels, cross-category filters, saved deal wallet and group highlights work accurately', async t => {
+ globalThis.fetch = async () => new Response(null, { status: 404 });
+ const originalLocation = globalThis.location;
+ globalThis.location = { href: 'https://newmarket.example/#/promotions' };
+ t.after(() => { globalThis.location = originalLocation; });
+ await promos.refresh();
+
+ assert.equal(promos.daysRemaining('2026-12-08', '2026-12-06'), 2);
+ assert.equal(promos.urgencyLabel('2026-12-05', '2026-12-06'), 'Offer ended');
+ assert.equal(promos.urgencyLabel('2026-12-06', '2026-12-06'), 'Ends today');
+ assert.equal(promos.urgencyLabel('2026-12-07', '2026-12-06'), 'Ends tomorrow');
+ assert.equal(promos.urgencyLabel('2026-12-09', '2026-12-06'), '3 days left');
+ assert.match(promos.urgencyLabel('2026-12-12', '2026-12-06'), /^Until /);
+
+ const all = samples('2026-12-06');
+ assert.ok(promos.filterCampaigns(all, { period: 'EndingSoon', day: '2026-12-06' }).length >= 2);
+ assert.ok(promos.filterCampaigns(all, { group: 'shop', day: '2026-12-06' }).some(c => c.store === 'woolworths'));
+ assert.ok(promos.filterCampaigns(all, { group: 'entertain', day: '2026-12-06' }).some(c => c.store === 'virgin-active'));
+ assert.ok(promos.filterCampaigns(all, { group: 'services', day: '2026-12-06' }).some(c => c.store === 'dis-chem'));
+ assert.equal(promos.filterCampaigns(all, { query: 'pharmacy', day: '2026-12-06' })[0]?.store, 'dis-chem');
+
+ const catWithWallet = promos.catalogue('All', 'all', { bookmarks: ['preview-0', 'preview-3'], wander: ['mugg-and-bean'] }, '');
+ assert.match(catWithWallet, /offers-wallet/);
+ assert.match(catWithWallet, /Pin 1 offer store to My Visit/);
+ assert.match(catWithWallet, /id="offer-search"/);
+ assert.doesNotMatch(catWithWallet, /<a\b[^>]*>(?:(?!<\/a>)[\s\S])*?<button/i);
+ assert.match(catWithWallet, /Nearest entry: Entrance [A-E] · [A-Z]/);
+
+ assert.deepEqual(promos.savedOfferStores(['preview-0', 'preview-3', 'preview-0']), ['mugg-and-bean', 'woolworths']);
+ for (const group of ['dine', 'shop', 'entertain', 'services']) {
+   const highlight = promos.groupPromotionHighlight(group);
+   assert.ok(highlight?.offer?.id, group);
+   assert.ok(highlight?.photo, group);
+ }
+
+ const detailMarkup = promos.detail('preview-0', { bookmarks: ['preview-0'], wander: [] });
+ assert.match(detailMarkup, /More offers at Newmarket/);
+ assert.match(detailMarkup, /Store details/);
+});
+

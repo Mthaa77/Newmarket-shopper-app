@@ -225,7 +225,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
       layout: current.dirLayout || 'cards',
       savedIds: state.wander,
     }); break;
-    case 'place': content = place && views.placeView(place,state)+promos.shelf(place.id); break;
+    case 'place': content = place && views.placeView(place,state)+promos.shelf(place.id,state); break;
     case 'navigate':
       if (id === 'arrival') {
         const requestedGate = option && ['a','b','c','d','e'].includes(option) ? option : (current.arrivalGate || '');
@@ -251,7 +251,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
     case 'favourites':
     content = views.savedView(page,state); break;
     case 'wander': content = views.savedView(page,state)+promos.saved(state); break;
-    case 'promotions': case 'offers': content=promos.catalogue(id,option);break;
+    case 'promotions': case 'offers': content=promos.catalogue(id,option,state,current.offerQuery || '');break;
     case 'promotion':
       promos.rememberPlacement(id,option,context);
       content=promos.detail(id,state);
@@ -264,7 +264,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
       content=views.sharedVisitView(stops);break;
     }
 
-    case 'offer': content = promos.catalogue(); break;
+    case 'offer': content = promos.catalogue(undefined,undefined,state,current.offerQuery || ''); break;
     case 'account': case 'rewards': case 'notifications': content = views.moreView(state); break;
     case 'events': content = views.eventsView(); break;
     case 'event': content = views.eventView(id); break;
@@ -782,8 +782,18 @@ app.addEventListener('click',async event => {
   if(page==='promotion'){const href=event.target.closest('a')?.getAttribute('href')||'';if(href.startsWith('#/navigate'))promos.track(campaignId,'map');if(href.startsWith('https://wa.me/'))promos.track(campaignId,'share');}
   const promo=event.target.closest('[data-promo]');
   if(promo){const {promo:action,id}=promo.dataset;
-    if(action==='bookmark'){if(!state.bookmarks.includes(id))promos.track(id,'save');state.bookmarks=state.bookmarks.includes(id)?state.bookmarks.filter(x=>x!==id):[...state.bookmarks,id];save('Saved offers updated');}
-    else if(action==='stop'){if(!state.wander.includes(id)){state.wander.push(id);save('Store added');}openPath('#/wander');return;}
+    if(action==='bookmark'){if(!state.bookmarks.includes(id))promos.track(id,'save');state.bookmarks=state.bookmarks.includes(id)?state.bookmarks.filter(x=>x!==id):[...state.bookmarks,id];save(state.bookmarks.includes(id)?'Offer saved to your shortlist':'Removed from saved offers');}
+    else if(action==='stop'){
+      const isCardToggle = promo.classList.contains('promo-toggle-btn') || promo.classList.contains('promo-quick-btn');
+      if (isCardToggle) {
+        const exists = state.wander.includes(id);
+        state.wander = exists ? state.wander.filter(x => x !== id) : [...state.wander, id];
+        save(exists ? 'Store removed from My Visit' : 'Store pinned to My Visit');
+      } else {
+        if(!state.wander.includes(id)){state.wander.push(id);save('Store added to My Visit');}
+        openPath('#/wander');return;
+      }
+    }
     else if(action==='show-placement'){promos.selectPlacement(id);}
     else {
       if (promo.disabled) return;
@@ -880,6 +890,18 @@ app.addEventListener('click',async event => {
   }
   else if (action === 'open-now-directory') {
     openPath(pathFor('directory', 'shop'), { openOnly: true });
+  }
+  else if (action === 'add-saved-offers-to-visit') {
+    const stores = promos.savedOfferStores(state.bookmarks);
+    const added = stores.filter(storeId => !state.wander.includes(storeId));
+    if (added.length) {
+      state.wander = [...state.wander, ...added];
+      save(`Added ${added.length} offer ${added.length === 1 ? 'store' : 'stores'} to My Visit.`);
+    } else {
+      toast('All saved offer stores are already in My Visit.');
+    }
+    if (parseRoute()[0] === 'wander') render();
+    else openPath(pathFor('wander'));
   }
   else if (action === 'clear-visit-data') {
     if (!window.confirm('Clear favourites, saved stops, offers, Weekend Passes and the parking note in this browser?')) return;
@@ -1179,6 +1201,15 @@ app.addEventListener('input',event => {
   }
   if (input.form?.id === 'campaign-submit' && (input.name === 'title' || input.type === 'date')) {
     updateCampaignPreview(input.form);
+  }
+  if (input.id === 'offer-search') {
+    current.offerQuery = input.value;
+    const filtersEl = app.querySelector('.offer-filters');
+    const resultsEl = app.querySelector('#offer-catalogue-results');
+    if (resultsEl) {
+      resultsEl.innerHTML = promos.catalogueResults(filtersEl?.dataset.period || 'All', filtersEl?.dataset.group || 'all', state, input.value);
+    }
+    return;
   }
   if (input.id === 'map-search') {
     activeMap.query = input.value;

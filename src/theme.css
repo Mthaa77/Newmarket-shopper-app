@@ -671,3 +671,68 @@
   color: var(--night-accent);
 }
 
+[data-appearance="dark"] .offers-wallet {
+  background: var(--night-gradient);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .offers-wallet-copy .eyebrow {
+  color: var(--night-accent);
+}
+[data-appearance="dark"] .offers-wallet-link {
+  background: var(--night-input);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .offers-wallet-link:hover {
+  background: var(--night-hover);
+  border-color: var(--night-accent);
+}
+[data-appearance="dark"] .offer-filters .search-field {
+  background: var(--night-input);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .offer-feature-copy .eyebrow {
+  color: #f3ca65;
+}
+[data-appearance="dark"] .offer-feature-gate {
+  color: var(--night-accent);
+}
+[data-appearance="dark"] .promo-editorial-card {
+  background: var(--night-raised);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .promo-editorial-card h3 a {
+  color: var(--heading-ink);
+}
+[data-appearance="dark"] .promo-deadline,
+[data-appearance="dark"] .promo-editorial-gate svg,
+[data-appearance="dark"] .promo-card-open {
+  color: var(--night-accent);
+}
+[data-appearance="dark"] .promo-deadline.is-urgent {
+  color: #ffa699;
+}
+[data-appearance="dark"] .promo-toggle-btn {
+  background: var(--night-input);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .promo-toggle-btn:hover {
+  background: var(--night-hover);
+  border-color: var(--night-accent);
+}
+[data-appearance="dark"] .promo-toggle-btn.is-saved {
+  background: #4b1d27;
+  border-color: #a8485a;
+  color: #ffced5;
+}
+[data-appearance="dark"] .promo-toggle-btn.is-pinned {
+  background: #173c3a;
+  border-color: #48978d;
+  color: #b7f2e7;
+}
+
+

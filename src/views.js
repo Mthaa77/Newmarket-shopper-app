@@ -177,7 +177,7 @@ export function homeView(state, selected) {
         `overview-tile overview-tile--${portal.theme}`,
       )).join('')}</div>
     </section>
-    ${promos.shelf()}
+    ${promos.shelf(null, state)}
     <div class="home-concierge-band">
       <section class="centre-brief-strip" aria-label="Right now at Newmarket">
         <div class="centre-brief-lead">
