@@ -163,6 +163,8 @@ export function mapOverview(arrival = false) {
   <nav class="map-destinations" aria-label="Map sections">
     ${link(pathFor('navigate'), `${icon('map')} <span>Inside the mall</span>`, 'map-destination', arrival ? '' : 'aria-current="page"')}
     ${link(pathFor('navigate', 'arrival'), `${icon('route')} <span>360° Entrances &amp; arrival</span>`, 'map-destination', arrival ? 'aria-current="page"' : '')}
+    ${arrival ? link(pathFor('commute'), `${icon('compass')} <span>Rideshare &amp; bays</span>`, 'map-destination') : ''}
+    ${arrival ? link(pathFor('transport', 'find-my-car'), `${icon('car')} <span>Find my car</span>`, 'map-destination') : ''}
   </nav>`;
 }
 

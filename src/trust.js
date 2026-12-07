@@ -147,6 +147,7 @@ export function trustFooter() {
     </div>
     <nav aria-label="Privacy, governance and visitor support">
       ${previewLinks.map(([page, label]) => link(pathFor(page), label, 'text-link')).join('')}
+      ${button('open-suggestions', 'App suggestions', 'text-link', 'aria-haspopup="dialog" aria-controls="newmarket-suggestions"')}
     </nav>
   </footer>`;
 }

@@ -8,10 +8,11 @@ import { categoryImage, tenantImage } from './image-assets.js';
 import { galleryView } from './gallery.js';
 import { entranceForParking, entrancePins, nearestEntranceForStops, shopPins } from './map-layout.js';
 import {
-  accessibilityHighlights, bulkyLoadingZones, centreNotices, centreTrustPillars, closingSoonStops,
-  isAgeRestricted, mallTrails, nearbyPairings, nearestGateForPlace, passportStatus, provenanceSources, rideshareNote,
-  storeQuickAction, trustMetadata, visitMoment,
+  accessibilityHighlights, bulkyLoadingZones, carMeetupNote, centreNotices, centreTrustPillars, closingSoonStops,
+  companionsAlongRoute, estimateVisitRoute, isAgeRestricted, mallTrails, nearbyPairings, nearestGateForPlace,
+  passportStatus, provenanceSources, rideshareNote, storeQuickAction, tradingCountdownLabel, trustMetadata, visitMoment,
 } from './mall-experience.js';
+import { exploreGroupThemes, renderDirectoryResults, renderDirectoryView, renderExploreView } from './explore-directory.js';
 
 const browse = group => pathFor('explore',group);
 import { arrivalGates, googleDirections } from './mall-location.js';
@@ -29,12 +30,57 @@ export function carousel(id, items, template, panelLabel, controls = '') {
     </div>
   </div>`;
 }
-const shortcuts = [
-  ['bag','Shop','Groceries, fashion and home essentials',directory('shop')],
-  ['dine','Eat & drink','Cafés, restaurants and takeaways',directory('dine')],
-  ['spark','Lifestyle','Fitness and things to do',browse('entertain')],
-  ['info','Services','Banks, pharmacies and reception',browse('services')],
+const explorePortals = [
+  {
+    id: 'shop',
+    theme: 'gold',
+    glyph: 'bag',
+    title: 'Shop',
+    copy: 'Groceries, fashion, home & tech',
+    cta: 'Browse stores',
+    path: directory('shop'),
+  },
+  {
+    id: 'dine',
+    theme: 'red',
+    glyph: 'dine',
+    title: 'Eat & drink',
+    copy: 'Cafés, sit-down dining & takeaways',
+    cta: 'View dining',
+    path: directory('dine'),
+  },
+  {
+    id: 'entertain',
+    theme: 'blue',
+    glyph: 'spark',
+    title: 'Lifestyle',
+    copy: 'Fitness club, gaming & leisure',
+    cta: 'See lifestyle',
+    path: browse('entertain'),
+  },
+  {
+    id: 'services',
+    theme: 'royal',
+    glyph: 'info',
+    title: 'Services',
+    copy: 'Banks, pharmacies, optics & care',
+    cta: 'Find services',
+    path: browse('services'),
+  },
 ];
+
+export function exploreMallTiles(allPlaces = places) {
+  return explorePortals.map(portal => {
+    const count = allPlaces.filter(place => place.group === portal.id).length;
+    const unit = portal.id === 'shop' ? 'stores' : portal.id === 'dine' ? 'spots' : portal.id === 'entertain' ? 'venues' : 'services';
+    return {
+      ...portal,
+      count,
+      countLabel: `${count} ${unit}`,
+    };
+  });
+}
+
 const featured = {
   shop:['checkers-hyper','food-lovers-market','woolworths','builders-warehouse'],
   dine:['mugg-and-bean','rocomamas','spur','seattle-coffee-company'],
@@ -66,6 +112,7 @@ export function homeView(state, selected) {
   const centreStatus = tradingStatus();
   const moment = visitMoment();
   const notices = centreNotices();
+  const mallPortals = exploreMallTiles();
   const activities = events.map(event => ({
     title: event.name,
     label: event.label,
@@ -101,26 +148,56 @@ export function homeView(state, selected) {
         '<button type="button" class="spotlight-play" data-rotation>Pause</button>' +
         link(pathFor('promotions'), 'All offers ' + icon('arrow'), 'text-link spotlight-offers'))}
     </section>
-    ${section('Explore the mall',`<div class="overview-grid">${shortcuts.map(([glyph,title,copy,path]) => link(path,`<span class="shortcut-icon">${icon(glyph)}</span><div><strong>${title}</strong><small>${copy}</small></div>${icon('arrow')}`,'overview-tile')).join('')}</div>`)}
-    ${promos.shelf()}
-    <section class="centre-brief-strip" aria-label="Right now at Newmarket">
-      <div class="centre-brief-lead">
-        <p class="eyebrow">${safe(moment.focusNote)}</p>
-        <h2>${safe(moment.heading)}</h2>
-        <p class="muted">${safe(moment.summary)}</p>
-        <div class="detail-actions">
-          ${link(pathFor('events'), `${icon('spark')} Explore 3-stop trails`, 'pill')}
-          ${link(pathFor('service', 'accessibility'), `${icon('access')} Step-free & family info`, 'pill')}
+    <section class="section explore-mall-section" aria-labelledby="explore-mall-title">
+      <div class="section-heading explore-mall-head">
+        <div class="explore-mall-heading-copy">
+          <p class="explore-mall-kicker">Browse by precinct</p>
+          <h2 id="explore-mall-title">Explore the mall</h2>
+          <p class="explore-mall-sub">Jump directly into ${places.length} verified stores, dining spots, lifestyle venues and everyday services.</p>
+        </div>
+        <div class="explore-mall-head-actions">
+          ${button('open-now-directory', `${icon('clock')} Open right now`, 'explore-mall-open-btn')}
+          ${link(directory('shop'), `Full directory ${icon('arrow')}`, 'explore-mall-all')}
         </div>
       </div>
-      <div class="centre-brief-facts">
-        ${notices.map(item => `<div class="centre-fact"><span class="centre-fact-icon">${icon(item.icon)}</span><div><strong>${safe(item.title)}</strong><small>${safe(item.detail)}</small></div></div>`).join('')}
-      </div>
+      <div class="overview-grid">${mallPortals.map(portal => link(
+        portal.path,
+        `<span class="overview-tile-top">
+          <span class="shortcut-icon" aria-hidden="true">${icon(portal.glyph)}</span>
+          <span class="overview-count">${safe(portal.countLabel)}</span>
+        </span>
+        <div class="overview-tile-body">
+          <strong>${safe(portal.title)}</strong>
+          <small>${safe(portal.copy)}</small>
+        </div>
+        <span class="overview-tile-cta">
+          <span>${safe(portal.cta)}</span>
+          <span class="overview-tile-arrow" aria-hidden="true">${icon('arrow')}</span>
+        </span>`,
+        `overview-tile overview-tile--${portal.theme}`,
+      )).join('')}</div>
     </section>
-    <section class="planner-panel" aria-labelledby="planner-title">
-      <div class="planner-intro"><span class="planner-icon">${icon('list')}</span><h2 id="planner-title">Make the most of your visit</h2><p>Pick a ready-made itinerary, then keep your stops together in My Visit.</p></div>
-      <div id="visit-planner">${plannerView(selected || moment.plan, state)}</div>
-    </section>
+    ${promos.shelf()}
+    <div class="home-concierge-band">
+      <section class="centre-brief-strip" aria-label="Right now at Newmarket">
+        <div class="centre-brief-lead">
+          <p class="eyebrow">${safe(moment.focusNote)}</p>
+          <h2>${safe(moment.heading)}</h2>
+          <p class="muted">${safe(moment.summary)}</p>
+          <div class="detail-actions">
+            ${link(pathFor('events'), `${icon('spark')} Explore 3-stop trails`, 'pill')}
+            ${link(pathFor('service', 'accessibility'), `${icon('access')} Step-free & family info`, 'pill')}
+          </div>
+        </div>
+        <div class="centre-brief-facts">
+          ${notices.map(item => `<div class="centre-fact"><span class="centre-fact-icon">${icon(item.icon)}</span><div><strong>${safe(item.title)}</strong><small>${safe(item.detail)}</small></div></div>`).join('')}
+        </div>
+      </section>
+      <section class="planner-panel" aria-labelledby="planner-title">
+        <div class="planner-intro"><span class="planner-icon">${icon('list')}</span><h2 id="planner-title">Make the most of your visit</h2><p>Pick a ready-made itinerary, then keep your stops together in My Visit.</p></div>
+        <div id="visit-planner">${plannerView(selected || moment.plan, state)}</div>
+      </section>
+    </div>
     ${section('A look around Newmarket',galleryView())}
     ${section('Shop the essentials',pile(featured.shop.map(findPlace),'tile-rail'),directory('shop'))}
     ${(() => {
@@ -148,47 +225,13 @@ export function homeView(state, selected) {
     })()}`;
 }
 export function exploreView(group) {
-  if (!Object.hasOwn(groups, group)) return null;
-  const config = groups[group];
-  const listings = places.filter(place => place.group === group);
-  const hero = `<div class="explore-cover">${image(config.image,'','fetchpriority="high"')}<div>
-    <h1>${config.title}</h1>
-    ${link(directory(group), 'See all listings ' + icon('arrow'), 'explore-directory')}
-    </div></div>`;
-  const categories = Object.entries(config.categories).map(([category, photo]) => {
-    const count = listings.filter(place => place.category === category).length;
-    return link(directory(group,category), `${['Groceries','Restaurants','Cafés'].includes(category) ? image(photo) : ''}<span class="explore-category-copy"><strong>${safe(category)}</strong><small>${count} ${count === 1 ? 'place' : 'places'}</small></span>${icon('right')}`, 'explore-category');
-  }).join('');
-  const picks = (featured[group] || []).map(findPlace).filter(Boolean);
-  let highlights = '';
-  if (group === 'services') {
-    highlights = section('Visitor assistance', row(pathFor('service','guest-services'),'info','Mall reception') +
-      `<div class="accordions">${serviceGroups.map(item => `<details><summary>${icon(item.icon)}<strong>${item.name}</strong>${icon('down')}</summary><div>${item.items.map(([id,name]) => row(pathFor('service',id),item.icon,name)).join('')}</div></details>`).join('')}</div>`);
-  } else if (group === 'entertain') {
-    highlights = section('Things to do',pile(listings,'attraction-grid'));
-  } else {
-    highlights = section(group === 'shop' ? 'Store spotlight' : 'Dining spotlight', pile(picks,'tile-rail'));
-  }
-  return `<div class="explore-top"><span>Explore Newmarket</span>${iconLink(pathFor('search'),'search','Search the mall')}</div>
-    ${exploreTabs(group)}<div class="explore-feature">${hero}
-      ${link(pathFor('promotions','All',group), `<span>${icon('tag')}<strong>${config.name} promotions</strong>${icon('arrow')}</span>`,'explore-promotion')}</div>
-    ${section('Find what you came for', `<div class="explore-categories">${categories}</div>`)}
-    ${highlights}`;
+  return renderExploreView(group);
 }
-export function directoryResults(group, category, query, openOnly = false) {
-  const matched = findMatches(places.filter(item => item.group === group && (!category || item.category === category)),query);
-  const items = openOnly ? matched.filter(item => isOpenNow(item)) : matched;
-  return items.length ? `<p class="result-count">${items.length} ${items.length === 1 ? 'place' : 'places'}${openOnly ? ' · Open now' : ''}</p><div class="rows">${items.map(item => placeRow(item, tradingStatus(item))).join('')}</div>` : empty('No matching places', openOnly ? 'No matching places are open right now. Try turning off the Open now filter.' : 'Try another search or category.');
+export function directoryResults(group, category, query, openOnly = false, options = {}) {
+  return renderDirectoryResults(group, category, query, openOnly, options);
 }
-export function directoryView(group, category, openOnly = false) {
-  const config = groups[group];
-  if (!Object.hasOwn(groups,group) || (category && !Object.hasOwn(config.categories,category))) return null;
-  const openChip = button('toggle-open-now',`${icon('clock')} Open now`,`chip open-filter-chip${openOnly ? ' active' : ''}`,`aria-pressed="${Boolean(openOnly)}"`);
-  return `${heading(safe(category || (group === 'shop' ? 'Store directory' : group === 'dine' ? 'Dining directory' : group === 'services' ? 'Services directory' : 'Lifestyle directory')), '',`Explore · ${config.name}`)}
-    ${searchInput('directory-search','Search this directory')}
-    <p class="directory-audit-line">${places.length} verified centre listings <span aria-hidden="true">·</span> Audited ${safe(trustMetadata.auditDate)} <span aria-hidden="true">·</span> ${link(pathFor('support'), 'Report a correction', 'text-link')} <span aria-hidden="true">·</span> ${external(mall.directory,'Official mall directory','text-link')}</p>
-    <nav class="chips" aria-label="Categories">${openChip}${[['','All places'], ...Object.keys(config.categories).map(key => [key,key])].map(([key,name]) => link(directory(group,key),safe(name),`chip ${key === (category || '') ? 'active' : ''}`,key === (category || '') ? 'aria-current="page"' : '')).join('')}</nav>
-    <div id="directory-results" aria-live="polite">${directoryResults(group,category,'',openOnly)}</div>`;
+export function directoryView(group, category, openOnly = false, options = {}) {
+  return renderDirectoryView(group, category, openOnly, options);
 }
 const quickSearchTerms = ['Coffee','Banks & ATMs','Pharmacy','Groceries','Hardware','Optometrist'];
 export function searchResults(query, { recent = [], openOnly = false } = {}) {
@@ -210,20 +253,62 @@ export function searchView(query = '', options = {}) {
   const openOnly = Boolean(options.openOnly);
   return `${heading('Search Newmarket','Know where you’re headed? Search by name, category or shop number.')}${searchInput('global-search','Search Newmarket',query)}<div class="search-filter-bar">${button('toggle-open-now',`${icon('clock')} Open now`,`chip open-filter-chip${openOnly ? ' active' : ''}`,`aria-pressed="${openOnly}"`)}</div><div id="search-results" class="search-results" aria-live="polite">${searchResults(query, options)}</div>`;
 }
+const arriveHubNav = active => `<nav class="arrive-hub-nav" aria-label="Arrival & parking tools">
+  ${link(pathFor('navigate', 'arrival'), `${icon('route')} <span>360° Gates A–E</span>`, `arrive-hub-link${active === 'arrival' ? ' is-active' : ''}`, active === 'arrival' ? 'aria-current="page"' : '')}
+  ${link(pathFor('commute'), `${icon('compass')} <span>Rideshare &amp; bays</span>`, `arrive-hub-link${active === 'commute' ? ' is-active' : ''}`, active === 'commute' ? 'aria-current="page"' : '')}
+  ${link(pathFor('transport', 'find-my-car'), `${icon('car')} <span>Find my car</span>`, `arrive-hub-link${active === 'car' ? ' is-active' : ''}`, active === 'car' ? 'aria-current="page"' : '')}
+</nav>`;
+
+const meetupSpotOptions = [
+  ['', 'Car bay only (no store meetup)'],
+  ['checkers-hyper', 'Checkers Hyper · Shop 11'],
+  ['mugg-and-bean', 'Mugg & Bean · Entrance terrace'],
+  ['seattle-coffee-company', 'Seattle Coffee · At Food Lover’s Market'],
+  ['spur', 'Spur Steak Ranches · Family dining'],
+  ['dis-chem', 'Dis-Chem Pharmacy · West concourse'],
+  ['woolworths', 'Woolworths · Centre concourse'],
+];
+
 export function placeView(place,state) {
   const saved = state.wander.includes(place.id);
   const visited = Boolean(state.visited?.includes(place.id));
-  const status = tradingStatus(place);
+  const rawStatus = tradingStatus(place);
+  const status = { ...rawStatus, label: tradingCountdownLabel(place) };
   const phones = place.phone.split(/\s*\/\s*/).filter(Boolean);
   const quickAction = storeQuickAction(place);
   const loadingBay = bulkyLoadingZones.find(item => item.storeId === place.id);
   const nearby = nearbyPairings(place.id, 3);
-  const storeHours = place.hours?.some(Boolean) ? `<dl class="store-hours">${tradingHours.map(({days}, index) => place.hours[index] ? `<div><dt>${safe(days)}</dt><dd>${safe(place.hours[index])}</dd></div>` : '').join('')}</dl>` : '';
+  const nearestGate = nearestGateForPlace(place.id);
+  const theme = exploreGroupThemes[place.group] || 'slate';
+  const initials = safe(place.name.split(/\s+/).filter(w => w !== '&').slice(0, 2).map(w => w[0]).join('').toUpperCase());
+  const scheduleRows = tradingHours.map(({ days, hours }, index) => ({
+    days,
+    hours: place.hours?.[index] || hours,
+  }));
+  const storeHours = `<div class="store-schedule-card">
+    <div class="store-schedule-head">
+      <h3>Trading hours</h3>
+      <span>${place.hours?.some(Boolean) ? 'Store-specific hours' : 'Published centre hours'}</span>
+    </div>
+    <dl class="store-hours">${scheduleRows.map(entry => `<div><dt>${safe(entry.days)}</dt><dd>${safe(entry.hours)}</dd></div>`).join('')}</dl>
+  </div>`;
   const locationAction = place.destination
     ? external(googleDirections('driving', place.destination), `${icon('map')} Get directions`, 'pill primary')
     : link(mapHref(place), `${icon('map')} View shop location`, 'pill primary');
   const photo = tenantImage(place.id);
-  const visual = photo ? `<div class="detail-visual"><img class="media" src="${photo.url}" alt="${safe(photo.label)}" fetchpriority="high"><span class="image-note">${safe(photo.label)}</span></div>` : '';
+  const visual = photo
+    ? `<div class="detail-visual${photo.isBrand ? ' is-brand' : ''}"><img class="media" src="${photo.url}" alt="${safe(photo.label)}" fetchpriority="high"><span class="image-note">${safe(photo.label)}</span></div>`
+    : `<div class="detail-visual detail-visual--crest detail-crest--${theme}">
+        <div class="detail-crest-top">
+          <span class="detail-crest-cat">${safe(place.category)}</span>
+          ${nearestGate ? `<span class="detail-crest-gate">Gate ${safe(nearestGate.label)} · ${safe(nearestGate.road)}</span>` : ''}
+        </div>
+        <div class="detail-crest-emblem" aria-hidden="true">${initials}</div>
+        <div class="detail-crest-foot">
+          <strong>${safe(place.name)}</strong>
+          <span>${safe(placeLocation(place))}${loadingBay ? ' · Easy trolley loading' : ''}</span>
+        </div>
+      </div>`;
   const nearbySection = nearby.length ? `<section class="nearby-section" aria-label="While you’re nearby">
     <div class="nearby-head"><h2>While you’re nearby</h2><p class="muted">Pair this stop with a quick coffee, meal or essential a short walk away.</p></div>
     <div class="nearby-grid">${nearby.map(({ place: peer, route }) => {
@@ -241,7 +326,6 @@ export function placeView(place,state) {
       </article>`;
     }).join('')}</div>
   </section>` : '';
-  const nearestGate = nearestGateForPlace(place.id);
   const correctionHref = 'mailto:' + mall.email + '?subject=' + encodeURIComponent(`Store listing update: ${place.name}`) + '&body=' + encodeURIComponent(`Store: ${place.name} (${placeLocation(place)})\nRequested update:\n`);
   return `<article class="detail">${visual}
     <div class="detail-copy">${heading(safe(place.name),safe(placeLocation(place)),safe(place.category))}
@@ -256,7 +340,7 @@ export function placeView(place,state) {
 }
 export function commuteView(state, selectedGate = 'a') {
   const pickup = rideshareNote(selectedGate);
-  return `${heading('Plan your arrival',mall.address,'Getting here')}
+  return `${heading('Plan your arrival',mall.address,'Getting here')}${arriveHubNav('commute')}
     <section class="parking-highlight">${mallImage('exterior',{eager:true})}<div class="arrival-content"><h2>Arriving by car</h2><div class="detail-actions">${external(mall.directions,`Get directions ${icon('arrow')}`,'pill light')}${link(pathFor('transport','find-my-car'),`${state.car ? 'View saved parking' : 'Save where I parked'}`,'pill outline-light')}</div></div></section>
     <section class="section rideshare-card" aria-label="E-hailing and pickup gate">
       <div>
@@ -298,6 +382,7 @@ export function transportView(id,state) {
   const areaName = car ? parking.find(area => area.id === car.garage)?.name : '';
   const entranceId = car?.entrance || (car ? entranceForParking(car.garage) : '');
   const entrance = entrancePins.find(pin => pin.id === entranceId);
+  const meetup = car ? carMeetupNote({ ...car, entrance: entranceId }, state.carMeetup || '', parking) : null;
   const savedCard = car ? `<section class="car-saved-card" aria-label="Saved parking spot">
     <div class="car-saved-copy">
       <p class="eyebrow">Parked here${car.savedAt ? ' · Saved at ' + safe(car.savedAt) + ' SAST' : ''}</p>
@@ -309,10 +394,20 @@ export function transportView(id,state) {
         ${entrance ? link(pathFor('navigate','arrival',entrance.id, 'streetview'),`${icon('route')} 360° Entrance ${safe(entrance.label)}`,'pill') : ''}
         ${state.carPhoto ? button('remove-car-photo','Remove photo','pill') : ''}
       </div>
+      ${meetup ? `<div class="car-meetup-strip">
+        <label class="car-meetup-select">Family / lift meetup spot
+          <select name="car-meetup" data-car-meetup>${meetupSpotOptions.map(([val, label]) => `<option value="${safe(val)}"${(state.carMeetup || '') === val ? ' selected' : ''}>${safe(label)}</option>`).join('')}</select>
+        </label>
+        <p class="car-meetup-preview" data-car-meetup-msg>${safe(meetup.message)}</p>
+        <div class="detail-actions">
+          ${button('copy-car-meetup', `${icon('share')} Copy car & meetup pin`, 'pill small')}
+          ${external(meetup.whatsapp, `${icon('whatsapp')} Share on WhatsApp`, 'pill small', 'data-car-whatsapp')}
+        </div>
+      </div>` : ''}
     </div>
     ${state.carPhoto ? `<img class="car-saved-photo" src="${state.carPhoto}" alt="Saved photo of your parking bay">` : ''}
   </section>` : '';
-  return `${heading('Find my car','Save your bay, nearest entrance and an optional photo before you head in. Everything stays on this device.','Getting here')}
+  return `${heading('Find my car','Save your bay, nearest entrance and an optional photo before you head in. Everything stays on this device.','Getting here')}${arriveHubNav('car')}
   ${savedCard}
   <form class="form-card" id="parking-form">
     <label>Parking area<select name="garage" required><option value="">Choose an area</option>${parking.map(area => `<option value="${area.id}" ${car?.garage === area.id ? 'selected' : ''}>${safe(area.name)}</option>`).join('')}</select></label>
@@ -348,10 +443,12 @@ export function savedView(kind,state) {
   const pinnedCount = wander ? items.filter(item => Object.hasOwn(shopPins, item.id)).length : 0;
   const suggestion = wander && items.length ? nearestEntranceForStops(items.map(item => item.id)) : null;
   const suggestedArea = suggestion ? parking.find(area => area.id === suggestion.parking)?.name : '';
+  const routeEstimate = wander && items.length ? estimateVisitRoute(items.map(item => item.id), suggestion?.entrance?.id) : null;
+  const companions = wander && items.length ? companionsAlongRoute(items.map(item => item.id), 3) : [];
   const closingSoon = wander && items.length ? closingSoonStops(items.map(item => item.id)) : [];
   const passport = wander ? passportStatus(state) : null;
   const closingBanner = closingSoon.length ? `<section class="closing-alert-card" role="status">
-    <div><strong>Closing soon on this list:</strong> ${closingSoon.map(c => `${safe(c.place.name)} (${safe(c.status.label)})`).join(', ')}</div>
+    <div><strong>Closing soon on this list:</strong> ${closingSoon.map(c => `${safe(c.place.name)} (${safe(tradingCountdownLabel(c.place))})`).join(', ')}</div>
     ${items.length > 1 ? button('prioritize-closing', `${icon('clock')} Put closing-soon stops first`, 'pill small') : ''}
   </section>` : '';
   const progress = wander && items.length ? `<section class="visit-progress" aria-label="Trip progress">
@@ -361,10 +458,16 @@ export function savedView(kind,state) {
     <p class="visit-trail-note">${passport.completed ? `<strong>Trail unlocked:</strong> ${safe(passport.summary)} ` : safe(passport.summary)}${passport.completed ? link(pathFor('promotions'), 'Browse offers →', 'text-link') : ''}</p>
   </section>` : '';
   const shareUrl = new URL(pathFor('shared-visit',items.map(p=>p.id).join(',')),globalThis.location?.href||'https://newmarket.example/').href;
+  const routeMetricsBar = routeEstimate?.mappedCount ? `<div class="visit-route-metrics" aria-label="Visit walk and errand estimate">
+    <div><span>Best entrance</span><strong>Entrance ${safe(routeEstimate.gate.label)} · ${safe(routeEstimate.gate.road)}</strong></div>
+    <div><span>Estimated walk</span><strong>~${routeEstimate.walkMinutes} min · ${routeEstimate.totalMeters} m</strong></div>
+    <div><span>Suggested budget</span><strong>~${routeEstimate.errandMinutes} min total trip</strong></div>
+  </div>` : '';
   const plannerCard = wander && items.length ? `<section class="visit-suggestion-card" aria-label="Trip wayfinding">
     <div><p class="eyebrow">Smart trip tools</p>
       ${suggestion ? `<p><strong>Suggested entrance: Entrance ${suggestion.entrance.label} · ${safe(suggestion.entrance.name)}</strong>${suggestedArea ? ` (${safe(suggestedArea)})` : ''}</p>` : '<p><strong>Share or map your saved stops</strong></p>'}
     </div>
+    ${routeMetricsBar}
     <div class="detail-actions">
       ${pinnedCount ? link(pathFor('navigate','visit'),`${icon('map')} View stops on map`,'pill primary') : ''}
       ${suggestion ? link(pathFor('navigate','arrival',suggestion.entrance.id, 'streetview'),`${icon('expand')} 360° Entrance ${suggestion.entrance.label}`,'pill') : ''}
@@ -374,12 +477,30 @@ export function savedView(kind,state) {
       ${link('https://wa.me/?text='+encodeURIComponent('Join my Newmarket visit · '+items.map(p=>p.name).join(', ')+(suggestion ? ' (Suggested entrance: '+suggestion.entrance.label+')' : '')+' '+shareUrl),'Share on WhatsApp','pill','target="_blank" rel="noopener noreferrer"')}
     </div>
   </section>` : '';
+  const companionsSection = wander && companions.length ? `<section class="section wander-companions" aria-label="On your route">
+    <div class="section-heading"><h2>On your route</h2><p class="muted">Quick coffee, pharmacy or meal stops near your pinned stores.</p></div>
+    <div class="nearby-grid">${companions.map(({ place: peer, route }) => {
+      const peerStatus = tradingStatus(peer);
+      const walkLabel = route ? `~${route.minutes} min detour · ${route.meters} m` : safe(placeLocation(peer));
+      return `<article class="nearby-card">
+        <div class="nearby-card-meta"><span>${safe(peer.category)}</span><span aria-hidden="true">·</span><span>${walkLabel}</span></div>
+        <h3>${link(placeHref(peer), safe(peer.name))}</h3>
+        <p class="nearby-card-status">${statusBadge(peerStatus)}</p>
+        <div class="nearby-card-actions">
+          ${button('wander', `${icon('pin')} Pin stop`, 'pill small', `data-id="${peer.id}" aria-pressed="false"`)}
+          ${link(mapHref(peer), 'Map', 'text-link')}
+        </div>
+      </article>`;
+    }).join('')}</div>
+  </section>` : '';
   return `${heading(title,wander ? 'Keep your stops in order, tick them off as you go and share your plan when you’re ready.' : 'Find the shops and restaurants you’d like to come back to.','Your visit')}
     ${closingBanner}${progress}${plannerCard}
     ${items.length ? `<div class="rows">${items.map(item => {
       const done = wander && visitedSet.has(item.id);
-      return `<div class="saved-row${done ? ' is-visited' : ''}">${wander ? button('toggle-visited',icon('check'),`icon-button visited-toggle${done ? ' is-visited' : ''}`,`data-id="${item.id}" aria-pressed="${done}" aria-label="${done ? 'Mark not visited' : 'Mark visited'} ${safe(item.name)}"`) : ''}${placeRow(item, tradingStatus(item))}${wander?[-1,1].map(step=>button('move-stop',step<0?'↑':'↓','pill',`data-id="${item.id}" data-step="${step}" aria-label="Move ${safe(item.name)} ${step<0?'up':'down'}" ${!items[items.indexOf(item)+step]?'disabled':''}`)).join(''):''}${button(wander ? 'wander' : 'favourite',icon('close'),'icon-button',`data-id="${item.id}" aria-label="Remove ${safe(item.name)}"`)}</div>`;
-    }).join('')}</div>` : empty(`Your ${title.toLowerCase()} is empty`,wander ? 'Open a place and pin it to build your visit. You can also load one of our 3-stop mall trails.' : 'Tap the heart on any listing to keep it handy.',link(wander ? pathFor('events') : browse('shop'),wander ? 'Explore 3-stop trails' : 'Explore stores','pill primary'))}`;
+      const rowStatus = { ...tradingStatus(item), ...(done ? {} : {}) };
+      const loadingZone = wander ? bulkyLoadingZones.find(z => z.storeId === item.id) : null;
+      return `<div class="saved-row${done ? ' is-visited' : ''}">${wander ? button('toggle-visited',icon('check'),`icon-button visited-toggle${done ? ' is-visited' : ''}`,`data-id="${item.id}" aria-pressed="${done}" aria-label="${done ? 'Mark not visited' : 'Mark visited'} ${safe(item.name)}"`) : ''}<div class="saved-row-main">${placeRow(item, rowStatus)}${loadingZone ? `<p class="saved-trolley-hint">${icon('car')} ${safe(loadingZone.bay)}</p>` : ''}</div>${done ? '<span class="status-badge visit-done-pill" data-status="visited">Visited</span>' : ''}${wander?[-1,1].map(step=>button('move-stop',step<0?'↑':'↓','pill',`data-id="${item.id}" data-step="${step}" aria-label="Move ${safe(item.name)} ${step<0?'up':'down'}" ${!items[items.indexOf(item)+step]?'disabled':''}`)).join(''):''}${button(wander ? 'wander' : 'favourite',icon('close'),'icon-button',`data-id="${item.id}" aria-label="Remove ${safe(item.name)}"`)}</div>`;
+    }).join('')}</div>${companionsSection}` : empty(`Your ${title.toLowerCase()} is empty`,wander ? 'Open a place and pin it to build your visit. You can also load one of our 3-stop mall trails.' : 'Tap the heart on any listing to keep it handy.',link(wander ? pathFor('events') : browse('shop'),wander ? 'Explore 3-stop trails' : 'Explore stores','pill primary'))}`;
 }
 export function sharedVisitView(stopIds) {
   const stops = [...new Set(stopIds)].map(findPlace).filter(Boolean);

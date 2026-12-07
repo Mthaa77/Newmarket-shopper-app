@@ -153,7 +153,7 @@ function startEntranceBar(state) {
 export function mapView(state, { visitStops = [], carNote = null } = {}) {
   return mapOverview() + `<div class="map-layout">
     <section class="map-sheet" aria-label="Store locator"><h2>Find a shop or facility</h2>
-      ${searchInput('map-search','Search by store or shop number',state.query)}
+      ${searchInput('map-search','Search store or shop #',state.query)}
       ${startEntranceBar(state)}
       <details class="entrance-picker"><summary>Entrance guide</summary><div class="entrance-options">${entrancePins.map(pin => button('map-entrance-pin',`<b>${pin.label}</b> ${pin.name}`,'entrance-option',`data-id="${pin.id}"`)).join('')}</div></details>
       <div class="amenity-grid">${amenities.map(item => button('amenity',`${icon(item.icon)}<span>${item.name}</span>`,'amenity',`data-id="${item.id}" aria-pressed="${item.id === state.amenity}"`)).join('')}</div>

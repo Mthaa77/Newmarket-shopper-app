@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { experiences, findMatches, findPlace, groups, isOpenNow, mall, offers, placeLocation, places, todayHours, tradingStatus } from '../src/data.js';
+import { experiences, findMatches, findPlace, groups, isOpenNow, mall, offers, parking, placeLocation, places, todayHours, tradingStatus } from '../src/data.js';
 import { initialMap, listedMarkers, mapResults, mapView } from '../src/map.js';
 import { mapArrivalView } from '../src/map-arrival.js';
 import { googleDirections, googleEntranceDirections, googleEntranceEmbed, googleEntrancePin } from '../src/mall-location.js';
@@ -301,3 +301,130 @@ test('arrival view renders Smart-Gate Entrance A-E selector, coordinate directio
   assert.match(transportView('find-my-car', { car: { garage: 'heidelberg', entrance: 'b', bay: 'Row 4' } }), /360° Entrance B/);
   assert.match(mapResults(initialMap('from', 'c')), /Find a shop from here/);
 });
+
+test('explore the mall portals render gold, red, blue and royal cards with real listing counts', async () => {
+  const { exploreMallTiles, homeView } = await import('../src/views.js');
+  const portals = exploreMallTiles();
+  assert.deepEqual(portals.map(item => item.theme), ['gold', 'red', 'blue', 'royal']);
+  assert.equal(portals.reduce((sum, item) => sum + item.count, 0), places.length);
+
+  const html = homeView({ wander: [] });
+  assert.match(html, /class="section explore-mall-section"/);
+  assert.match(html, /Full directory/);
+  for (const portal of portals) {
+    assert(html.includes(`overview-tile--${portal.theme}`));
+    assert(html.includes(portal.countLabel));
+    assert(html.includes(portal.cta));
+  }
+});
+
+test('revamped explore view renders themed hubs and precinct guide cleanly', async () => {
+  const { renderExploreView } = await import('../src/explore-directory.js');
+  assert.equal(renderExploreView('constructor'), null);
+
+  const shopExplore = exploreView('shop');
+  assert.match(shopExplore, /explore-tab--gold/);
+  assert.match(shopExplore, /Browse by category/);
+  assert.match(shopExplore, /Store spotlight/);
+
+  const precinctExplore = exploreView('precinct');
+  assert.match(precinctExplore, /More around Mall at Newmarket/);
+  assert.match(precinctExplore, /Five entrance gates at a glance/);
+  assert.match(precinctExplore, /Gate E/);
+});
+
+test('directory sorting, A-Z grouping, compact list layout and inline details render accurately', async () => {
+  const { groupPlacesByLetter, sortDirectoryPlaces } = await import('../src/explore-directory.js');
+  const { directoryResults } = await import('../src/views.js');
+
+  const shopPlaces = places.filter(p => p.group === 'shop');
+  const byUnit = sortDirectoryPlaces(shopPlaces, 'unit');
+  const firstUnitMatch = String(byUnit[0].unit || '').match(/^(\d+)/);
+  assert.ok(firstUnitMatch && Number(firstUnitMatch[1]) <= 10);
+
+  const mixedSample = [
+    { id: 'closed-one', name: 'Zebra Store', hours: ['08:00–12:00', '08:00–12:00', 'Closed'] },
+    { id: 'open-one', name: 'Alpha Store', hours: ['08:00–20:00', '08:00–20:00', '08:00–20:00'] },
+  ];
+  const openFirst = sortDirectoryPlaces(mixedSample, 'open', new Date('2026-12-01T15:00:00+02:00'));
+  assert.equal(openFirst[0].id, 'open-one');
+
+  const buckets = groupPlacesByLetter(sortDirectoryPlaces(shopPlaces, 'az'));
+  assert.ok(buckets.length >= 10);
+  assert.ok(buckets.every(b => b.letter.length === 1 && b.items.length > 0));
+
+  const cardsHtml = directoryView('shop', '', false, { sort: 'az', layout: 'cards', savedIds: ['checkers-hyper'] });
+  assert.match(cardsHtml, /directory-az-bar/);
+  assert.match(cardsHtml, /directory-card-grid/);
+  assert.match(cardsHtml, /Hours, phone & access/);
+  assert.match(cardsHtml, /In My Visit/);
+
+  const listHtml = directoryResults('shop', '', '', false, { sort: 'unit', layout: 'list', savedIds: ['checkers-hyper'] });
+  assert.match(listHtml, /Sorted by shop number/);
+  assert.match(listHtml, /directory-compact-rows/);
+  assert.doesNotMatch(listHtml, /directory-az-bar/);
+});
+
+test('trip estimators, route companions, closing countdown and car meetup sharing work cleanly', async () => {
+  const {
+    carMeetupNote, companionsAlongRoute, estimateVisitRoute, tradingCountdownLabel,
+  } = await import('../src/mall-experience.js');
+  const { menuView } = await import('../src/navigation.js');
+  const { catalogue } = await import('../src/promotions.js');
+  const { commuteView, homeView, placeView, savedView, transportView } = await import('../src/views.js');
+
+  const estimate = estimateVisitRoute(['checkers-hyper', 'dis-chem', 'mugg-and-bean']);
+  assert.equal(estimate.stopCount, 3);
+  assert.equal(estimate.mappedCount, 3);
+  assert.ok(estimate.gate?.label);
+  assert.ok(estimate.totalMeters > 0 && estimate.walkMinutes >= 2 && estimate.errandMinutes > estimate.walkMinutes);
+
+  const companions = companionsAlongRoute(['checkers-hyper', 'builders-warehouse'], 3);
+  assert.equal(companions.length, 3);
+  assert.ok(companions.every(c => c.place && c.place.id !== 'checkers-hyper' && c.place.id !== 'builders-warehouse'));
+
+  const countdown = tradingCountdownLabel(null, new Date('2026-12-01T17:45:00+02:00'));
+  assert.equal(countdown, 'Closes in 15 min');
+
+  const meetup = carMeetupNote({ garage: 'heidelberg', entrance: 'b', bay: 'Row 2' }, 'mugg-and-bean', parking);
+  assert.match(meetup.message, /Heidelberg Road/);
+  assert.match(meetup.message, /Mugg & Bean/);
+  assert.match(meetup.whatsapp, /^https:\/\/wa\.me\/\?text=/);
+
+  const nonPhotoHtml = placeView(findPlace('builders-warehouse'), { wander: [], visited: [] });
+  assert.match(nonPhotoHtml, /detail-visual--crest/);
+  assert.match(nonPhotoHtml, /store-schedule-card/);
+  assert.match(nonPhotoHtml, /Published centre hours/);
+
+  const homeHtml = homeView({ wander: [] });
+  assert.match(homeHtml, /home-concierge-band/);
+  assert.match(homeHtml, /data-action="open-now-directory"/);
+
+  const wanderHtml = savedView('wander', {
+    wander: ['checkers-hyper', 'builders-warehouse'],
+    visited: ['checkers-hyper'],
+    favourites: [],
+  });
+  assert.match(wanderHtml, /visit-route-metrics/);
+  assert.match(wanderHtml, /visit-done-pill/);
+  assert.match(wanderHtml, /On your route/);
+  assert.match(wanderHtml, /saved-trolley-hint/);
+
+  const carHtml = transportView('find-my-car', {
+    car: { garage: 'heidelberg', entrance: 'b', bay: 'Bay 12' },
+    carMeetup: 'mugg-and-bean',
+  });
+  assert.match(carHtml, /arrive-hub-nav/);
+  assert.match(carHtml, /data-car-meetup/);
+  assert.match(carHtml, /Copy car &amp; meetup pin|Copy car & meetup pin/);
+  assert.match(commuteView({ wander: [], car: null }, 'a'), /arrive-hub-nav/);
+
+  const menuHtml = menuView();
+  assert.doesNotMatch(menuHtml, /Decathlon/i);
+  assert.match(menuHtml, /data-action="open-suggestions"/);
+
+  assert.match(catalogue('All', 'all'), /offer-filter-group/);
+});
+
+
+

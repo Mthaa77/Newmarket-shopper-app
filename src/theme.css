@@ -66,7 +66,7 @@
   border-color: var(--line);
 }
 
-[data-appearance="dark"] :is(.mall-menu, .share-dialog, .photo-dialog, .detail-dock) {
+[data-appearance="dark"] :is(.mall-menu, .share-dialog, .photo-dialog) {
   background: var(--night-raised);
   color: var(--ink);
 }
@@ -237,9 +237,10 @@
   color: var(--ink);
 }
 [data-appearance="dark"] .visit-progress-bar > span { background: var(--night-accent); }
-[data-appearance="dark"] .visit-suggestion-card svg,
+[data-appearance="dark"] .visit-suggestion-card .pill:not(.primary) svg,
 [data-appearance="dark"] .map-route-summary svg,
 [data-appearance="dark"] .entrance-start-label { color: var(--night-accent); }
+[data-appearance="dark"] .visit-suggestion-card .pill.primary svg { color: var(--night-accent-ink); }
 
 [data-appearance="dark"] .visited-toggle.is-visited,
 [data-appearance="dark"] .visited-toggle[aria-pressed="true"] {
@@ -582,3 +583,91 @@
 [data-appearance="dark"] .car-saved-valet {
   color: var(--night-accent);
 }
+
+[data-appearance="dark"] .explore-mall-open-btn {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .explore-mall-open-btn:hover {
+  background: var(--night-hover);
+  border-color: var(--night-accent);
+}
+[data-appearance="dark"] .explore-mall-open-btn svg {
+  color: var(--night-accent);
+}
+[data-appearance="dark"] .offer-filter-label {
+  color: var(--muted);
+}
+
+[data-appearance="dark"] .detail-visual--crest {
+  --crest-bg: linear-gradient(150deg, #162b3b 0%, #0f1e2b 100%);
+  --crest-border: var(--line);
+  --crest-ink: var(--heading-ink);
+  --crest-muted: var(--muted);
+  --crest-badge-bg: linear-gradient(135deg, #275e66, #163b42);
+  --crest-badge-ink: #d4f7f1;
+}
+[data-appearance="dark"] .detail-crest--gold {
+  --crest-bg: linear-gradient(150deg, #332711 0%, #1b1408 100%);
+  --crest-border: #8a6a24;
+  --crest-ink: #fff5d9;
+  --crest-muted: #e5c676;
+  --crest-badge-bg: linear-gradient(135deg, #e0b64f, #a8770f);
+  --crest-badge-ink: #1d1404;
+}
+[data-appearance="dark"] .detail-crest--red {
+  --crest-bg: linear-gradient(150deg, #381620 0%, #1d0b10 100%);
+  --crest-border: #963c4e;
+  --crest-ink: #ffecee;
+  --crest-muted: #f2a2ae;
+  --crest-badge-bg: linear-gradient(135deg, #db5468, #9c2135);
+  --crest-badge-ink: #fff5f6;
+}
+[data-appearance="dark"] .detail-crest--blue {
+  --crest-bg: linear-gradient(150deg, #132844 0%, #0b182a 100%);
+  --crest-border: #3a68a6;
+  --crest-ink: #ebf3ff;
+  --crest-muted: #98c5ff;
+  --crest-badge-bg: linear-gradient(135deg, #4b8be0, #2359a3);
+  --crest-badge-ink: #f5f9ff;
+}
+[data-appearance="dark"] .detail-crest--royal {
+  --crest-bg: linear-gradient(150deg, #172a43 0%, #0f1a29 66%, #242113 100%);
+  --crest-border: #5a7294;
+  --crest-ink: #f3f6fc;
+  --crest-muted: #ebd082;
+  --crest-badge-bg: linear-gradient(135deg, #294c7a, #172d4b);
+  --crest-badge-ink: #f7df9d;
+}
+
+[data-appearance="dark"] :is(
+  .store-schedule-card, .visit-route-metrics, .arrive-hub-nav
+) {
+  background: var(--night-raised);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .arrive-hub-link {
+  color: var(--muted);
+}
+[data-appearance="dark"] .arrive-hub-link:hover {
+  background: var(--night-hover);
+  color: var(--ink);
+}
+[data-appearance="dark"] .arrive-hub-link.is-active {
+  background: var(--night-accent);
+  color: var(--night-accent-ink);
+}
+[data-appearance="dark"] .car-meetup-select select {
+  background: var(--night-input);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-appearance="dark"] .car-meetup-preview {
+  color: var(--ink);
+}
+[data-appearance="dark"] .saved-trolley-hint svg {
+  color: var(--night-accent);
+}
+

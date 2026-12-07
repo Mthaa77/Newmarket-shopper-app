@@ -37,20 +37,13 @@ function compose({ screen, topic, details }) {
   ].join('\n');
 }
 
-export function mountSuggestions(assist) {
-  const launcher = document.createElement('button');
-  launcher.type = 'button';
-  launcher.className = 'assist-button assist-suggest';
-  launcher.setAttribute('aria-haspopup', 'dialog');
-  launcher.setAttribute('aria-controls', 'newmarket-suggestions');
-  launcher.innerHTML = `${icon('chat')}<span>Suggestions</span>`;
-  assist.append(launcher);
-
+export function mountSuggestions() {
   let dialog;
   let form;
   let status;
   let copyArea;
   let clearDraft;
+  let lastTrigger = null;
   let draft = readDraft();
 
   function formDraft() {
@@ -144,7 +137,9 @@ export function mountSuggestions(assist) {
     copyArea = dialog.querySelector('.suggestion-copy-area');
     clearDraft = dialog.querySelector('.suggestion-clear');
     dialog.querySelector('[data-close-suggestion]').addEventListener('click', () => dialog.close());
-    dialog.addEventListener('close', () => launcher.focus({ preventScroll: true }));
+    dialog.addEventListener('close', () => {
+      if (lastTrigger?.isConnected) lastTrigger.focus({ preventScroll: true });
+    });
     form.addEventListener('input', persist);
     form.addEventListener('submit', handOff);
     clearDraft.addEventListener('click', () => {
@@ -156,12 +151,15 @@ export function mountSuggestions(assist) {
     document.body.append(dialog);
   }
 
-  launcher.addEventListener('click', () => {
+  function open(trigger = null) {
+    lastTrigger = trigger || document.activeElement;
     if (!dialog) build();
     form.elements.screen.value = draft.details && Object.hasOwn(screens, draft.screen) ? draft.screen : routeScreen();
     form.elements.topic.value = topics.includes(draft.topic) ? draft.topic : topics[0];
     form.elements.details.value = typeof draft.details === 'string' ? draft.details : '';
     persist();
     dialog.showModal();
-  });
+  }
+
+  return { open };
 }

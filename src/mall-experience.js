@@ -2,7 +2,7 @@ import { findPlace, localTimeSAST, placeLocation, places, tradingHours, tradingS
 import { isPublicHoliday } from './public-holidays.js';
 import { today } from './campaigns.js';
 import { gateById, googleEntrancePin } from './mall-location.js';
-import { entrancePins, nearestEntranceForStops, shopPins, walkingRoute } from './map-layout.js';
+import { entrancePins, nearestEntranceForStops, orderStopsForWalk, shopPins, walkingRoute } from './map-layout.js';
 
 function minutesNowSAST(date = new Date()) {
   const [h, m] = localTimeSAST(date).split(':').map(Number);
@@ -398,4 +398,131 @@ export function nearestGateForPlace(placeId) {
   return suggestion?.entrance ? gateById(suggestion.entrance.id) : null;
 }
 
+const anchorBrowseIds = new Set([
+  'checkers-hyper', 'food-lovers-market', 'builders-warehouse', 'makro',
+  'woolworths', 'dis-chem', 'virgin-active', 'mr-price-home',
+]);
+
+export function estimateVisitRoute(stopIds = [], gateId = '') {
+  const uniqueIds = [...new Set(stopIds)].filter(findPlace);
+  if (!uniqueIds.length) {
+    return {
+      stopCount: 0, mappedCount: 0, gate: null,
+      totalMeters: 0, walkMinutes: 0, errandMinutes: 0, orderedIds: [],
+    };
+  }
+  const suggestion = nearestEntranceForStops(uniqueIds);
+  const resolvedGateId = gateId || suggestion?.entrance?.id || 'a';
+  const gate = gateById(resolvedGateId);
+  const entrance = entrancePins.find(pin => pin.id === gate.id);
+  const orderedIds = orderStopsForWalk(uniqueIds, gate.id);
+  const mappedOrdered = orderedIds.filter(id => Object.hasOwn(shopPins, id));
+
+  let totalMeters = 0;
+  let prevPoint = entrance?.point || (mappedOrdered[0] ? shopPins[mappedOrdered[0]] : null);
+  for (const id of mappedOrdered) {
+    const targetPoint = shopPins[id];
+    if (prevPoint && targetPoint && prevPoint !== targetPoint) {
+      const segment = walkingRoute(prevPoint, targetPoint);
+      if (segment) totalMeters += segment.meters;
+    }
+    prevPoint = targetPoint;
+  }
+
+  const walkMinutes = mappedOrdered.length ? Math.max(2, Math.round(totalMeters / 75)) : 0;
+  const stopMinutes = uniqueIds.reduce((sum, id) => {
+    const place = findPlace(id);
+    if (!place) return sum;
+    if (anchorBrowseIds.has(id)) return sum + 18;
+    if (place.group === 'dine') return sum + 15;
+    return sum + 9;
+  }, 0);
+
+  return {
+    stopCount: uniqueIds.length,
+    mappedCount: mappedOrdered.length,
+    gate,
+    totalMeters,
+    walkMinutes,
+    errandMinutes: walkMinutes + stopMinutes,
+    orderedIds,
+  };
+}
+
+export function companionsAlongRoute(stopIds = [], limit = 3) {
+  const savedSet = new Set(stopIds.filter(findPlace));
+  const mappedStops = [...savedSet].filter(id => Object.hasOwn(shopPins, id));
+  const candidatePool = places.filter(p => !savedSet.has(p.id) && Object.hasOwn(shopPins, p.id));
+  if (!mappedStops.length) {
+    return ['seattle-coffee-company', 'mugg-and-bean', 'dis-chem']
+      .filter(id => !savedSet.has(id))
+      .slice(0, limit)
+      .map(id => ({ place: findPlace(id), route: null }))
+      .filter(entry => entry.place);
+  }
+
+  const centroid = [
+    mappedStops.reduce((s, id) => s + shopPins[id][0], 0) / mappedStops.length,
+    mappedStops.reduce((s, id) => s + shopPins[id][1], 0) / mappedStops.length,
+  ];
+  const hasDine = [...savedSet].some(id => findPlace(id)?.group === 'dine');
+  const hasHealth = [...savedSet].some(id => findPlace(id)?.category === 'Health & personal care');
+
+  const scored = candidatePool.map(place => {
+    const route = walkingRoute(centroid, shopPins[place.id]);
+    let bonus = 0;
+    if (!hasDine && (place.category === 'Cafés' || place.category === 'Quick bites')) bonus -= 95;
+    else if (!hasDine && place.group === 'dine') bonus -= 55;
+    if (!hasHealth && place.category === 'Health & personal care') bonus -= 45;
+    return {
+      place,
+      route,
+      score: (route?.meters || 200) + bonus,
+    };
+  }).sort((a, b) => a.score - b.score);
+
+  const picked = [];
+  const usedCats = new Set();
+  for (const item of scored) {
+    if (picked.length >= limit) break;
+    if (usedCats.has(item.place.category) && picked.length < limit - 1) continue;
+    usedCats.add(item.place.category);
+    picked.push(item);
+  }
+  return picked;
+}
+
+export function carMeetupNote(car, meetupPlaceId = '', parkingAreas = []) {
+  if (!car) return null;
+  const gate = gateById(car.entrance || 'a');
+  const entrance = entrancePins.find(item => item.id === gate.id) || entrancePins[0];
+  const area = parkingAreas.find(a => a.id === car.garage)?.name || 'Surface parking';
+  const meetupStore = meetupPlaceId ? findPlace(meetupPlaceId) : null;
+  const pin = googleEntrancePin(entrance.id);
+  const meetupPart = meetupStore
+    ? ` Let’s meet at ${meetupStore.name} (${placeLocation(meetupStore)}).`
+    : '';
+  const message = `Parked at Mall at Newmarket · ${area} near Entrance ${entrance.label} (${entrance.name}) — ${car.bay}.${meetupPart}`;
+  const shareText = `${message}\n${pin}`;
+  return {
+    gate,
+    entrance,
+    area,
+    meetupStore,
+    pin,
+    message,
+    shareText,
+    whatsapp: 'https://wa.me/?text=' + encodeURIComponent(shareText),
+  };
+}
+
+export function tradingCountdownLabel(place = null, date = new Date()) {
+  const status = tradingStatus(place, date);
+  if (status.state !== 'closing' || !status.hours) return status.label;
+  const match = /^\d{2}:\d{2}\s*[–-]\s*(\d{2}):(\d{2})$/.exec(status.hours);
+  if (!match) return status.label;
+  const closeMinutes = Number(match[1]) * 60 + Number(match[2]);
+  const remaining = Math.max(1, closeMinutes - minutesNowSAST(date));
+  return remaining <= 60 ? `Closes in ${remaining} min` : status.label;
+}
 

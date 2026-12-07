@@ -12,8 +12,8 @@ import { gateById } from './mall-location.js';
 import { controlStreetView, mountArrivalExplorer, setArrivalStageView, switchArrivalGate, updateArrivalTravelMode } from './google-maps-explorer.js';
 import { connectMapCamera, focusMapPoint, operateMapCamera, resetMapCamera } from './map-camera.js';
 import { connectMapModel } from './map-model.js';
-import { entrancePins, nearestEntranceForStops, orderStopsForWalk, shopPins } from './map-layout.js';
-import { mallTrails, prioritizeClosingStops, rideshareNote } from './mall-experience.js';
+import { entranceForParking, entrancePins, nearestEntranceForStops, orderStopsForWalk, shopPins } from './map-layout.js';
+import { carMeetupNote, mallTrails, prioritizeClosingStops, rideshareNote } from './mall-experience.js';
 import { button, empty, heading, icon, iconButton, iconLink, link, mapHref, pathFor, safe } from './ui.js';
 import * as views from './views.js';
 import { trustFooter, trustView } from './trust.js';
@@ -36,8 +36,8 @@ shopperAssist.setAttribute('aria-label', 'Tour and suggestions');
 shopperAssist.hidden = true;
 app.after(shopperAssist);
 const shopperTour = createShopperTour(openPath, shopperAssist);
-mountSuggestions(shopperAssist);
-const blankState = () => ({ bookmarks:[], favourites:[], wander:[], visited:[], car:null });
+const suggestions = mountSuggestions();
+const blankState = () => ({ bookmarks:[], favourites:[], wander:[], visited:[], car:null, carMeetup:'' });
 const key = 'newmarket-guide.v1';
 const carPhotoKey = 'newmarket.car-photo.v1';
 const recentSearchKey = 'newmarket.recent-searches.v1';
@@ -101,6 +101,7 @@ function readState() {
       wander: Array.isArray(saved.wander) ? saved.wander.filter(findPlace) : [],
       visited: Array.isArray(saved.visited) ? saved.visited.filter(findPlace) : [],
       car: typeof saved.car?.bay === 'string' && parking.some(garage => garage.id === saved.car.garage) ? saved.car : null,
+      carMeetup: typeof saved.carMeetup === 'string' && findPlace(saved.carMeetup) ? saved.carMeetup : '',
     };
     if (['profile','claimed','readNotice'].some(field => Object.hasOwn(saved, field))) {
       try { localStorage.setItem(key, JSON.stringify(visit)); } catch {}
@@ -134,6 +135,7 @@ function parseRoute() {
 }
 const details = {
   settings:'Settings', studio:'Promotion Hub', 'redeem-pass':'Weekend Pass redemption',promotions:'Promotions',promotion:'Promotion', 'submit-promotion':'Retailer submission','shared-visit':'Shared visit',directory:'Directory', place:'Place details', service:'Service details', transport:'Transport',
+  commute:'Directions & parking', explore:'Explore Newmarket', more:'Visitor tools',
   search:'Search', events:'Things to do', event:'Visit ideas', notifications:'Notifications',
   hours:'Trading hours', favourites:'Favourites', wander:'Wander List', offers:'Offers',
   offer:'Promotions', account:'Your visit', rewards:'Your visit', reference:'About this preview',
@@ -218,7 +220,11 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
   switch (page) {
     case 'home': content = views.homeView(state,current.plan); break;
     case 'explore': content = views.exploreView(activeExplore); break;
-    case 'directory': content = views.directoryView(id,option,Boolean(current.openOnly)); break;
+    case 'directory': content = views.directoryView(id, option, Boolean(current.openOnly), {
+      sort: current.dirSort || 'az',
+      layout: current.dirLayout || 'cards',
+      savedIds: state.wander,
+    }); break;
     case 'place': content = place && views.placeView(place,state)+promos.shelf(place.id); break;
     case 'navigate':
       if (id === 'arrival') {
@@ -285,8 +291,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
     <main id="main" class="container page-${safe(page)}" tabindex="-1">${page === 'home' ? link(pathFor('reference'),'Independent preview','preview-disclosure') : ''}${content || empty('Page unavailable','This destination could not be found.',link(pathFor('home'),'Back to home','pill primary'))}
       ${trustFooter()}
     </main>
-    ${navigationDock(destination,state.wander.length)}${menuView()}
-    ${place ? `<div class="detail-dock">${link(mapHref(place),`${icon('map')} View shop location`,'pill primary')}</div>` : ''}`;
+    ${navigationDock(destination,state.wander.length)}${menuView()}`;
   refreshPassTimer(app,render);
   const campaignForm = app.querySelector('#campaign-submit');
   if(campaignForm) updateCampaignPreview(campaignForm);
@@ -336,10 +341,11 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
     }
   }
   for (const detail of app.querySelectorAll('details')) {
+    if (detail.classList.contains('directory-more')) continue;
     if (current.details?.includes(detail.querySelector('summary').textContent)) detail.open = true;
     detail.addEventListener('toggle', () => {
       if (!detail.isConnected) return;
-      current.details = [...app.querySelectorAll('details[open] summary')].map(item => item.textContent);
+      current.details = [...app.querySelectorAll('details:not(.directory-more)[open] summary')].map(item => item.textContent);
     });
   }
   for (const carousel of app.querySelectorAll('.carousel')) wireCarousel(carousel);
@@ -400,7 +406,7 @@ function observeReveals(main) {
   if (!('IntersectionObserver' in window) || reduceMotion()) return;
   current.revealed ??= new Set();
   const revealed = current.revealed;
-  const targets = main.querySelectorAll(':scope > .section, :scope > .campaign-section, :scope > .visit-strip, :scope > .centre-brief-strip, :scope > .planner-panel, :scope > .home-arrival-studio, :scope > .location-panel, :scope > .nearby-section, :scope > .offer-gallery > .campaign-card');
+  const targets = main.querySelectorAll(':scope > .section, :scope > .campaign-section, :scope > .visit-strip, :scope > .home-concierge-band, :scope > .centre-brief-strip, :scope > .planner-panel, :scope > .home-arrival-studio, :scope > .location-panel, :scope > .nearby-section, :scope > .offer-gallery > .campaign-card');
   const keys = new Map(Array.from(targets, (element, index) => [element, index]));
   revealObserver = new IntersectionObserver((entries, observer) => {
     for (const entry of entries) {
@@ -441,8 +447,8 @@ function fadeTo(commit) {
 
   pendingNavigation = commit;
   const fade = content.animate(
-    [{ opacity: getComputedStyle(content).opacity }, { opacity: 0 }],
-    { duration: 180, easing: 'ease-in-out', fill: 'forwards' },
+    [{ opacity: getComputedStyle(content).opacity }, { opacity: .25 }],
+    { duration: 95, easing: 'ease-out', fill: 'forwards' },
   );
   const finish = () => {
     const navigate = pendingNavigation;
@@ -455,15 +461,29 @@ function fadeTo(commit) {
   };
   fade.finished.then(finish, finish);
 }
-function openPath(path) {
+function openPath(path, entryState = null) {
   const menu = app.querySelector('#mall-menu[open]');
   menu?.close();
-  if (location.hash === path) return;
+  if (location.hash === path) {
+    if (entryState) {
+      Object.assign(current, entryState);
+      render({scroll:0,focus:'main'});
+    }
+    return;
+  }
   fadeTo(() => {
+    const prev = current;
+    const sameDirectory = location.hash.startsWith('#/directory') && path.startsWith('#/directory');
     if (renderedPath === location.hash) snapshot();
     const id = ++serial;
     history.pushState({newmarket:id},'',path);
     setEntry(id,true);
+    if (sameDirectory && prev) {
+      current.openOnly = prev.openOnly;
+      current.dirSort = prev.dirSort;
+      current.dirLayout = prev.dirLayout;
+    }
+    if (entryState) Object.assign(current, entryState);
     render({scroll:0,focus:'main'});
   });
 }
@@ -601,15 +621,23 @@ function toggleSaved(field,id) {
   if (field === 'wander' && exists) state.visited = state.visited.filter(saved => saved !== id);
   const name = field === 'wander' ? 'My Visit' : 'favourites';
   save(exists ? `Removed from ${name}.` : `Added to ${name}.`);
-  if (field === 'wander' && document.querySelector('.place-open')) {
+  if (field === 'wander' && (document.querySelector('.place-open') || document.querySelector('.page-directory'))) {
     const controls = [...app.querySelectorAll(`[data-action="wander"][data-id="${CSS.escape(id)}"]`)];
     if (controls.length) {
       for (const control of controls) {
-        const compact = Boolean(control.closest('.nearby-card'));
-        control.setAttribute('aria-pressed',String(!exists));
-        control.innerHTML = compact
-          ? `${icon(exists ? 'pin' : 'check')} ${exists ? 'Pin stop' : 'In My Visit'}`
-          : `${icon(exists ? 'pin' : 'check')} ${exists ? 'Pin to My Visit' : 'Pinned to My Visit'}`;
+        const iconOnly = control.classList.contains('directory-pin-icon');
+        const compact = Boolean(control.closest('.nearby-card')) || control.classList.contains('directory-pin-btn');
+        control.setAttribute('aria-pressed', String(!exists));
+        control.classList.toggle('is-pinned', !exists);
+        if (iconOnly) {
+          const placeName = findPlace(id)?.name || 'stop';
+          control.setAttribute('aria-label', exists ? `Pin ${placeName} to My Visit` : `Remove ${placeName} from My Visit`);
+          control.innerHTML = icon(exists ? 'pin' : 'check');
+        } else {
+          control.innerHTML = compact
+            ? `${icon(exists ? 'pin' : 'check')} ${exists ? 'Pin stop' : 'In My Visit'}`
+            : `${icon(exists ? 'pin' : 'check')} ${exists ? 'Pin to My Visit' : 'Pinned to My Visit'}`;
+        }
       }
       return;
     }
@@ -844,6 +872,15 @@ app.addEventListener('click',async event => {
     menu?.close();
     shopperTour.open(trigger);
   }
+  else if (action === 'open-suggestions') {
+    const menu = el.closest('#mall-menu');
+    const trigger = menu ? app.querySelector('[data-action="open-menu"][aria-expanded="true"]') : el;
+    menu?.close();
+    suggestions.open(trigger);
+  }
+  else if (action === 'open-now-directory') {
+    openPath(pathFor('directory', 'shop'), { openOnly: true });
+  }
   else if (action === 'clear-visit-data') {
     if (!window.confirm('Clear favourites, saved stops, offers, Weekend Passes and the parking note in this browser?')) return;
     Object.assign(state, blankState());
@@ -898,6 +935,17 @@ app.addEventListener('click',async event => {
       toast('Visit invite copied.');
     } catch {
       toast('Use Share on WhatsApp to send your invite.');
+    }
+  }
+  else if (action === 'copy-car-meetup') {
+    if (!state.car) return;
+    const entranceId = state.car.entrance || entranceForParking(state.car.garage);
+    const note = carMeetupNote({ ...state.car, entrance: entranceId }, state.carMeetup || '', parking);
+    try {
+      await navigator.clipboard.writeText(note.shareText);
+      toast('Car bay & meetup pin copied.');
+    } catch {
+      toast('Use Share on WhatsApp to send the pin.');
     }
   }
   else if (action === 'arrival-gate') {
@@ -983,10 +1031,42 @@ app.addEventListener('click',async event => {
   }
   else if (action === 'toggle-open-now') {
     current.openOnly = !current.openOnly;
-    el.setAttribute('aria-pressed', String(current.openOnly));
-    el.classList.toggle('active', current.openOnly);
+    for (const btn of app.querySelectorAll('[data-action="toggle-open-now"]')) {
+      btn.setAttribute('aria-pressed', String(current.openOnly));
+      if (btn.classList.contains('open-filter-chip')) btn.classList.toggle('active', current.openOnly);
+    }
     const input = document.querySelector('#global-search, #directory-search');
     if (input) renderSearch(input);
+  }
+  else if (action === 'directory-sort') {
+    const nextSort = el.dataset.sort || 'az';
+    current.dirSort = nextSort;
+    for (const btn of app.querySelectorAll('[data-action="directory-sort"]')) {
+      const selected = btn.dataset.sort === nextSort;
+      btn.classList.toggle('is-active', selected);
+      btn.setAttribute('aria-pressed', String(selected));
+    }
+    const input = document.querySelector('#directory-search');
+    if (input) renderSearch(input);
+  }
+  else if (action === 'directory-layout') {
+    const nextLayout = el.dataset.layout || 'cards';
+    current.dirLayout = nextLayout;
+    for (const btn of app.querySelectorAll('[data-action="directory-layout"]')) {
+      const selected = btn.dataset.layout === nextLayout;
+      btn.classList.toggle('is-active', selected);
+      btn.setAttribute('aria-pressed', String(selected));
+    }
+    const input = document.querySelector('#directory-search');
+    if (input) renderSearch(input);
+  }
+  else if (action === 'directory-jump') {
+    const letter = el.dataset.letter || '';
+    const section = app.querySelector(`[data-letter-section="${CSS.escape(letter)}"]`);
+    section?.scrollIntoView({ behavior: reduceMotion() ? 'instant' : 'smooth', block: 'start' });
+  }
+  else if (action === 'directory-top') {
+    window.scrollTo({ top: 0, behavior: reduceMotion() ? 'instant' : 'smooth' });
   }
   else if (action === 'use-recent-search') {
     const query = el.dataset.query || '';
@@ -1025,6 +1105,7 @@ app.addEventListener('click',async event => {
   else if (mapActions.includes(action) && parseRoute()[0] === 'navigate') mapAction(action,el);
   else if (action === 'clear-parking') {
     state.car = null;
+    state.carMeetup = '';
     writeCarPhoto('');
     save('Parking location cleared.');
     render({focus:'main'});
@@ -1035,7 +1116,17 @@ function renderSearch(input) {
     document.querySelector('#search-results').innerHTML = views.searchResults(input.value, { recent: readRecentSearches(), openOnly: Boolean(current.openOnly) });
   } else {
     const [,group,category] = parseRoute();
-    document.querySelector('#directory-results').innerHTML = views.directoryResults(group,category,input.value,Boolean(current.openOnly));
+    document.querySelector('#directory-results').innerHTML = views.directoryResults(
+      group,
+      category,
+      input.value,
+      Boolean(current.openOnly),
+      {
+        sort: current.dirSort || 'az',
+        layout: current.dirLayout || 'cards',
+        savedIds: state.wander,
+      },
+    );
   }
 }
 function resetCarouselOverrides() {
@@ -1052,6 +1143,18 @@ app.addEventListener('change', event => {
       const gate = app.querySelector('#gmp-arrival-stage')?.dataset.selectedGate;
       syncArrivalDeckDOM(app, gate, { travelMode: select.value, visitStops: state.wander });
     }
+    return;
+  }
+  if (select.matches('[data-car-meetup]')) {
+    if (!state.car) return;
+    state.carMeetup = findPlace(select.value)?.id || '';
+    const entranceId = state.car.entrance || entranceForParking(state.car.garage);
+    const note = carMeetupNote({ ...state.car, entrance: entranceId }, state.carMeetup, parking);
+    const msg = app.querySelector('[data-car-meetup-msg]');
+    if (msg) msg.textContent = note.message;
+    const wa = app.querySelector('[data-car-whatsapp]');
+    if (wa) wa.href = note.whatsapp;
+    save(state.carMeetup ? 'Meetup spot updated.' : 'Meetup set to car bay.');
     return;
   }
   if (select.id === 'hub-campaign-status') {

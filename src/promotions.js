@@ -103,7 +103,7 @@ export function catalogue(period,group){
    filterLink(pathFor('promotions',value,selectedGroup),value,value===selectedPeriod));
  const categories = Object.entries(labels).map(([value,label]) =>
    filterLink(pathFor('promotions',selectedPeriod,value),label,value===selectedGroup));
- const filters = `<div class="offer-filters"><nav class="chips" aria-label="Promotion period">${periods.join('')}</nav><nav class="chips" aria-label="Store category">${categories.join('')}</nav></div>`;
+ const filters = `<div class="offer-filters"><div class="offer-filter-group"><span class="offer-filter-label">Schedule</span><nav class="chips" aria-label="Promotion period">${periods.join('')}</nav></div><div class="offer-filter-group"><span class="offer-filter-label">Category</span><nav class="chips" aria-label="Store category">${categories.join('')}</nav></div></div>`;
  let results;
  if(rows.length){
    results = `${featured ? `<article class="offer-feature">

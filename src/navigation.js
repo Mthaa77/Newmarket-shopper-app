@@ -9,7 +9,7 @@ const groups = [
   ['Discover',[
     ['promotions','tag','Promotions','Weekly and monthly offers'],
     ['events','spark','Things to do','Ideas for your next visit'],
-    [['explore','precinct'],'compass','Newmarket precinct','Makro, Decathlon, markets & hospital'],
+    [['explore','precinct'],'compass','Newmarket precinct','Entrances A–E, backup power & neighbourhood'],
     ['favourites','heart','Favourites','Stores you’ve saved'],
   ]],
   ['Plan your visit',[
@@ -91,7 +91,9 @@ export function menuView() {
         ${items.map(([route,glyph,title,description]) => link(pathFor(...[route].flat()),
           `<span class="menu-glyph">${icon(glyph)}</span><span><strong>${title}</strong><small>${description}</small></span>${icon('right')}`,'menu-link')).join('')}
         ${heading === 'App' ? `<button class="menu-link" type="button" data-action="open-shopper-tour" aria-haspopup="dialog">
-          <span class="menu-glyph">${icon('play')}</span><span><strong>Shopper tour</strong><small>Try the app’s main features</small></span>${icon('right')}</button>` : ''}
+          <span class="menu-glyph">${icon('play')}</span><span><strong>Shopper tour</strong><small>Try the app’s main features</small></span>${icon('right')}</button>
+          <button class="menu-link" type="button" data-action="open-suggestions" aria-haspopup="dialog" aria-controls="newmarket-suggestions">
+          <span class="menu-glyph">${icon('chat')}</span><span><strong>Suggestions</strong><small>Share feedback or report a fix</small></span>${icon('right')}</button>` : ''}
       </section>`).join('')}
     </nav>
   </dialog>`;
