@@ -1,9 +1,10 @@
 import { photos } from './media.js';
 import { campaignImage } from './image-assets.js';
-import { places, findPlace, placeLocation, tradingStatus } from './data.js';
+import { places, findPlace, findMatches, placeLocation, tradingStatus } from './data.js';
 import { button, empty, safe, mapHref, pathFor, placeHref, link, heading, icon, searchInput, statusBadge } from './ui.js';
 import { active, ordered, sampleOffer, samples, shopperOffers, today } from './campaigns.js';
 import { nearestGateForPlace } from './mall-experience.js';
+import { shopPins } from './map-layout.js';
 import { placementId, reportCsv, reportRows } from './campaign-report.js';
 import { placementPath, reportStoreName, studioPageHeading } from './studio-tools.js';
 import { wayfindingPoint } from './wayfinding-points.js';
@@ -117,10 +118,8 @@ export async function refresh() {
   let response;
   try {
     response = await fetch('/api/campaigns');
-    if (!response.ok && response.status !== 404) throw Error();
-    const data = response.status === 404 || response.headers.get('content-type')?.includes('text/html')
-      ? { mode: 'preview' }
-      : await response.json();
+    if (!response.ok || response.headers.get('content-type')?.includes('text/html')) throw Error();
+    const data = await response.json();
     mode = data.mode;
     previewDeployment = Boolean(data.isPreview);
     if (mode === 'live') staff.enabled = Boolean(data.namedAccounts);
@@ -357,7 +356,8 @@ export function detail(id, state) {
   const point = wayfindingPoint(source?.point);
   const sharePath = source ? placementPath({ campaign: c.id, id: source.id }) : '/p/' + c.id;
   const url = new URL(mode === 'live' && !sampleOffer(c) ? sharePath : pathFor('promotion', id), location.href);
-  const directions = point ? pathFor('navigate', 'from', point.id, store.id) : mapHref(store);
+  const mapped = store && Object.hasOwn(shopPins, store.id);
+  const directions = mapped ? (point ? pathFor('navigate', 'from', point.id, store.id) : mapHref(store)) : pathFor('navigate');
   const gate = store ? nearestGateForPlace(store.id) : null;
   const storeStatus = store ? tradingStatus(store) : null;
   const moreDeals = live().filter(other => other.id !== c.id).slice(0, 3);
@@ -372,7 +372,7 @@ export function detail(id, state) {
       <p>${safe(c.terms)}</p>
       <div class="detail-actions">
         ${on ? act(id, 'bookmark', state.bookmarks.includes(id) ? 'Remove saved offer' : 'Save offer', state.bookmarks.includes(id) ? 'pill primary' : 'pill') : ''}
-        ${pill(directions, 'Find this store')}
+        ${pill(directions, mapped ? 'Find this store' : 'View centre map')}
         ${store ? link(placeHref(store), 'Store details', 'pill') : ''}
         ${act(store.id, 'stop', state.wander.includes(store.id) ? 'Open My Visit' : 'Add store to My Visit')}
         ${pill(pathFor('support'), 'Get help with this offer')}
@@ -409,13 +409,18 @@ export function saved(state) {
   </section>`;
 }
 
-export function matches(q) {
-  const query = q?.toLowerCase().trim();
-  return query
-    ? live().filter(c => (c.title + ' ' + findPlace(c.store)?.name).toLowerCase().includes(query)).map(c => pill(pathFor('promotion', c.id), safe(c.title))).join(' ')
-    : '';
+const searchOffers = new WeakMap();
+export function matches(query) {
+ if (!query.trim()) return '';
+ const entries = live().map(offer => {
+   let entry = searchOffers.get(offer);
+   if (!entry) { entry = { id:offer.id, name:offer.title, offer }; searchOffers.set(offer, entry); }
+   entry.description = findPlace(offer.store)?.name;
+   return entry;
+ });
+ return findMatches(entries,query).map(({offer}) =>
+   pill(pathFor('promotion',offer.id), safe(offer.title) + (sampleOffer(offer) ? ' · Demo offer' : ''))).join(' ');
 }
-
 export function retailerSubmission(store) {
   if (mode === 'loading' || mode === 'error') return heading('Retailer submission', mode === 'loading' ? 'Loading…' : 'Campaign service unavailable');
   if (staff.enabled && !staff.account) return studioPageHeading('Retailer submission', 'Sign in with the account issued for your store.') +
@@ -444,6 +449,7 @@ export async function lockStudio() {
 }
 
 async function api(body, login = admin, query = '?studio=1') {
+  if (globalThis.navigator?.onLine === false) throw Error('Campaign actions are unavailable offline.');
   const r = await fetch(body ? '/api/campaigns' : '/api/campaigns' + query, {
     method: body ? 'POST' : 'GET',
     headers: { 'Content-Type': 'application/json', ...(login ? { Authorization: 'Bearer ' + login } : {}) },
@@ -478,6 +484,7 @@ async function reloadStudio() {
 }
 
 async function mutate(b) {
+  if (globalThis.navigator?.onLine === false) throw Error('Campaign actions are unavailable offline.');
   if (mode === 'live') {
     const result = await api(b);
     await refresh();
@@ -616,7 +623,7 @@ export async function moderate(id, action) {
     return { message: 'Demo campaign ready', to: studioPath('campaigns', result.id) };
   }
   await mutate({ id, action });
-  const messages = { approve: 'Campaign approved', withdraw: 'Campaign withdrawn', feature: 'Campaign featured' };
+  const messages = mode === 'preview' ? { approve:'Approved on this device only', withdraw:'Withdrawn on this device only', feature:'Featured on this device only' } : { approve: 'Campaign approved', withdraw: 'Campaign withdrawn', feature: 'Campaign featured' };
   return { message: messages[action] || 'Campaign updated' };
 }
 

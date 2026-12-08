@@ -4,7 +4,7 @@ An independent, mobile-first shopper app preview for Mall at Newmarket in Albert
 
 ## Run locally
 
-Requires Node.js 20 or newer and Python 3 for the static development server. Run `npm ci` before testing or building. The static preview runs without environment variables.
+Requires Node.js 20 or newer and Python 3 for the static development server. Run `npm ci` before testing or building. Set `PROMOTIONS_PREVIEW_FIXTURES=1` for the device-only preview; without explicit fixture or shared-preview configuration, campaign storage is unavailable.
 
 ```sh
 npm test
@@ -36,7 +36,7 @@ Offers, notification content, profile and rewards are demonstrations. Favourites
 - `src/media.js` records the original source URLs. Optimised photographs are served with the app and gallery captions link to the original publishers. The supplied reference JPEG is bundled with the app.
 
 ## Promotions and My Visit
-Open #/promotions for campaigns and #/studio for the marketing workspace (also accessible from More). Static hosting runs the labelled device-only preview. In preview mode marketing can submit, approve, feature and withdraw campaigns in the same browser. Shared retailer links require live mode to collect submissions from other devices.
+Open #/promotions for campaigns and #/studio for the marketing workspace (also accessible from More). Explicit fixture mode runs the labelled device-only preview. In preview mode marketing can submit, approve, feature and withdraw campaigns in the same browser. Shared retailer links require live mode to collect submissions from other devices.
 
 For shared publication, connect an Upstash Redis database to the Vercel project. Confirm that the Production environment has `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (or the `KV_REST_API_URL` and `KV_REST_API_TOKEN` pair). Add a long, random `PROMOTION_ADMIN_KEY` as a server-side environment variable and redeploy. A configured app returns `mode: live` from `/api/campaigns`. An incomplete configuration reports a service error so staff cannot mistake a device-only draft for a shared submission.
 
@@ -52,7 +52,7 @@ In Promotion Hub, approve a campaign and create a placement for each poster, cou
 
 Wayfinding signs route to an entrance on the published layout. Confirm routes on site before using printed signs. Points such as information desks need a confirmed position on the layout before they can be added.
 
-For a shared Vercel preview, set `PROMOTIONS_PREVIEW_NAMESPACE` and a separate `PROMOTION_ADMIN_KEY` for the preview branch. The Redis REST credentials can be reused because all of that preview's campaign, placement and analytics records use the preview namespace. With no namespace or `PROMOTIONS_PREVIEW_FIXTURES=1`, Vercel previews use device-only fixtures. Leave the weekly report in manual export mode until recipients and a delivery channel are agreed.
+For a shared Vercel preview, set `PROMOTIONS_PREVIEW_NAMESPACE` and a separate `PROMOTION_ADMIN_KEY` for the preview branch. The Redis REST credentials can be reused because all of that preview's campaign, placement and analytics records use the preview namespace. Missing or invalid shared-preview configuration is unavailable. Device-only fixtures require the explicit `PROMOTIONS_PREVIEW_FIXTURES=1` opt-in outside production. Leave the weekly report in manual export mode until recipients and a delivery channel are agreed.
 
 ### Newmarket Weekend Pass
 
@@ -93,14 +93,7 @@ Proposed ownership for Newmarket to confirm before launch:
 
 For rollback, record the prior Ready deployment before promoting a release. In Vercel, roll back or reassign the production alias to that deployment, then check the homepage, directory and public campaign API. Redis records are independent of deployment rollbacks. Restore data separately from an approved backup after checking the effect on live campaigns and vouchers. An older deployment can use legacy staff permissions, so check its auth behaviour before reverting after named access is live.
 
-For a first production release with named accounts, set `PROMOTION_NAMED_ACCOUNTS=1`.
-If the production account has not been created through the Studio bootstrap endpoint,
-set the production-only `PROMOTION_INITIAL_STAFF` value to a JSON object with `id`,
-`name`, and `codeHash` (the hexadecimal SHA-256 digest of a privately generated
-32-byte base64url access code). The production build creates and audits the named
-marketing account in Redis if that ID is absent. Builds never overwrite or
-reactivate an existing account. Remove this provisioning variable after confirming
-the first production sign-in. Preview builds ignore it.
+The initial named marketing account is created explicitly through the bootstrap endpoint. Bootstrap succeeds only while the account store is empty; remove the bootstrap key after provisioning. Ordinary builds never create accounts or write to Redis.
 
 Shopper responses contain an image URL for an uploaded cover. The JPEG is fetched
 separately from the campaign image route. Draft images remain in the authenticated

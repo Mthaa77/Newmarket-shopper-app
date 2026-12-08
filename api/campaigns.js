@@ -6,6 +6,7 @@ import {createPlacement, readReport, recordActivity} from '../lib/campaign-attri
 import {readCampaignForm, seedDemoCampaign} from '../lib/campaign-forms.js';
 import { campaignImagePath, campaignJpeg } from '../lib/campaign-image.js';
 import { auditEntry, auditKey, namedAccounts, studioActor } from '../lib/studio-access.js';
+import { allowedWrite } from '../lib/write-origin.js';
 
 const saveNamedCampaign = `
  local prior = redis.call('HGET', KEYS[1], ARGV[1]) or ''
@@ -53,7 +54,7 @@ export default async function handler(req,res){
  }
  if(req.method!=='POST')return res.status(405).end();
  const b=req.body||{};
- if(named && req.headers['sec-fetch-site'] && !['same-origin','none'].includes(req.headers['sec-fetch-site'])) {
+ if(!allowedWrite(req)) {
    return res.status(403).json({error:'Use the Newmarket app to submit this request.'});
  }
  if(b.action==='metric'){

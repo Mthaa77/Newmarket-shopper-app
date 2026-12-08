@@ -39,7 +39,7 @@ async function request(handler, { body, query = {}, cookie, key } = {}) {
     code: 200, headers: {}, setHeader(name, value) { this.headers[name] = value; },
     status(code) { this.code = code; return this; }, json(data) { this.data = data; }, end() {},
   };
-  await handler({ body, query, method: body ? 'POST' : 'GET', headers: { cookie, authorization: key && 'Bearer ' + key } }, res);
+  await handler({ body, query, method: body ? 'POST' : 'GET', headers: { host:'localhost', origin:'http://localhost', 'sec-fetch-site':'same-origin', cookie, authorization: key && 'Bearer ' + key } }, res);
   return res;
 }
 

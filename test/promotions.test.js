@@ -15,6 +15,8 @@ test('shopper intent finds relevant listings',()=>{
 test('preview submission, approval, store placement and withdrawal',async()=>{
  const values=new Map();globalThis.localStorage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
  globalThis.fetch=async()=>new Response(null,{status:404});await promos.refresh();
+ assert.match(promos.catalogue('Weekly'),/temporarily unavailable/);
+ globalThis.fetch=async()=>Response.json({mode:'preview'});await promos.refresh();
  assert.match(promos.catalogue('Weekly'),/Make time for lunch/);
  await promos.moderate('preview-0','withdraw');assert.doesNotMatch(promos.shelf('mugg-and-bean'),/Make time for lunch/);
  await promos.moderate('preview-0','approve');assert.match(promos.shelf('mugg-and-bean'),/Make time for lunch/);
@@ -43,7 +45,7 @@ test('an empty live catalogue shows labelled samples without tracking or issuing
 });
 
 test('urgency labels, cross-category filters, saved deal wallet and group highlights work accurately', async t => {
- globalThis.fetch = async () => new Response(null, { status: 404 });
+ globalThis.fetch = async () => Response.json({mode:'preview'});
  const originalLocation = globalThis.location;
  globalThis.location = { href: 'https://newmarket.example/#/promotions' };
  t.after(() => { globalThis.location = originalLocation; });
@@ -81,4 +83,3 @@ test('urgency labels, cross-category filters, saved deal wallet and group highli
  assert.match(detailMarkup, /More offers at Newmarket/);
  assert.match(detailMarkup, /Store details/);
 });
-

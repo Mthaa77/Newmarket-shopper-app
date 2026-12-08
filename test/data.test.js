@@ -4,8 +4,8 @@ import { experiences, findMatches, findPlace, groups, isOpenNow, mall, offers, p
 import { initialMap, listedMarkers, mapResults, mapView } from '../src/map.js';
 import { mapArrivalView } from '../src/map-arrival.js';
 import { googleDirections, googleEntranceDirections, googleEntranceEmbed, googleEntrancePin } from '../src/mall-location.js';
-import { directoryView, eventView, exploreView, savedView, searchResults, transportView } from '../src/views.js';
-import { pathFor, safe } from '../src/ui.js';
+import { directoryView, eventView, exploreView, placeView, savedView, searchResults, transportView } from '../src/views.js';
+import { pathFor, placeRow, safe } from '../src/ui.js';
 
 test('mall listings have unique ids and configured categories', () => {
   assert.equal(places.length,72);
@@ -27,7 +27,25 @@ test('search handles name variants, accents, units, synonyms and missing entries
   assert(findMatches(places,'coffee').some(place => place.id === 'seattle-coffee-company'));
   assert(findMatches(places,'hardware').some(place => place.id === 'builders-warehouse'));
   assert(findMatches(places,'braai').some(place => place.id === 'bruchs-biltong'));
+  assert(findMatches(places,'chekers').some(place => place.id === 'checkers-hyper'));
+  const ranked = [{name:'Other',unit:'11',description:'Checkers',category:''},{name:'Checkers',unit:'12',description:'',category:''}];
+  assert.equal(findMatches(ranked,'checkers')[0].name,'Checkers');
+  assert.equal(findMatches(ranked,'11')[0].unit,'11');
+  assert.match(searchResults('coffee'),/Stores &amp; dining|Stores & dining/);
+  assert.match(searchResults('coffee'),/Visit trails/);
+  assert.match(searchResults('coffee open now'),/Open now|confirmed open hours/);
   assert.match(searchResults('no such store'),/No results/);
+});
+
+test('an unmapped retailer profile offers the general map and does not claim to be open', () => {
+  const place = {...findPlace('checkers-hyper'), id:'synthetic-unmapped', hours:[]};
+  const page = placeView(place,{wander:[],visited:[]});
+  assert.match(page,/detail-monogram/);
+  assert.match(page,/Retailer hours unconfirmed/);
+  assert.match(page,/View centre map/);
+  assert.doesNotMatch(page,/View shop location/);
+  assert.match(placeRow(place),/View centre map/);
+  assert.doesNotMatch(placeRow(place),/#\/navigate\/place\/synthetic-unmapped/);
 });
 
 test('store locator uses known units and directs visitors to the published layout', () => {
@@ -65,6 +83,9 @@ test('live tradingStatus and isOpenNow reflect SAST hours and store overrides', 
   assert.equal(tradingStatus(closedSundayPlace, new Date('2026-11-29T11:00:00+02:00')).state, 'closed');
   assert.equal(isOpenNow(closedSundayPlace, new Date('2026-11-29T11:00:00+02:00')), false);
   assert.equal(tradingStatus(closedSundayPlace, new Date('2026-12-01T08:30:00+02:00')).state, 'open');
+  assert.equal(tradingStatus({id:'unknown'}, new Date('2026-12-01T10:00:00+02:00')).state, 'unknown');
+  assert.equal(isOpenNow({id:'unknown'}, new Date('2026-12-01T10:00:00+02:00')), false);
+  assert.equal(tradingStatus({id:'partial',hours:['By appointment','','']}, new Date('2026-12-01T10:00:00+02:00')).state, 'unknown');
 });
 
 test('public and observed holidays use holiday hours in Johannesburg', () => {
@@ -425,6 +446,3 @@ test('trip estimators, route companions, closing countdown and car meetup sharin
 
   assert.match(catalogue('All', 'all'), /offer-filter-group/);
 });
-
-
-

@@ -52,6 +52,7 @@ const localTime = time => new Intl.DateTimeFormat('en-ZA', {
 }).format(new Date(time));
 
 export async function passRequest(body, key = '') {
+  if (globalThis.navigator?.onLine === false) throw Error('Weekend Pass actions are unavailable offline.');
   const response = await fetch('/api/passes', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: 'Bearer ' + key } : {}) },

@@ -1,5 +1,6 @@
 import { categoryImage, tenantImage } from './image-assets.js';
 import { groups, placeLocation } from './data.js';
+import { shopPins } from './map-layout.js';
 
 const icons = {
   home:'<path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/>',
@@ -65,7 +66,9 @@ export const row = (path, glyph, title, sub = '') => link(path, `<span class="ro
 export const statusBadge = (status, extra = '') => `<span class="status-badge" data-status="${safe(status.state)}">${safe(status.label)}${extra ? ' · ' + safe(extra) : ''}</span>`;
 export const placeHref = place => pathFor('place',place.id);
 export const mapHref = place => pathFor('navigate','place',place.id);
-export const directions = place => iconLink(mapHref(place),'map',`View location for ${place.name}`,'icon-button directions');
+export const directions = place => Object.hasOwn(shopPins,place.id)
+  ? iconLink(mapHref(place),'map',`View location for ${place.name}`,'icon-button directions')
+  : iconLink(pathFor('navigate'),'map','View centre map','icon-button directions');
 export function placeCard(place, eager = false) {
   const photo = tenantImage(place.id);
   const monogram = safe(place.name.split(/\s+/).filter(w => w !== '&').slice(0, 2).map(w => w[0]).join('').toUpperCase());
@@ -74,8 +77,8 @@ export function placeCard(place, eager = false) {
     : link(placeHref(place), `<span class="card-monogram-mark">${monogram}</span><span class="card-monogram-cat">${safe(place.category)}</span>`, 'card-image is-monogram', 'aria-hidden="true" tabindex="-1"');
   return `<article class="place-card">${visual}<div class="card-body"><div>${link(placeHref(place),safe(place.name),'card-title')}<p class="meta">${safe(place.category)} <span aria-hidden="true">·</span> ${safe(placeLocation(place))}</p></div>${directions(place)}</div></article>`;
 }
-export function placeRow(place, status = null) {
+export function placeRow(place, status = null, { showDirections = true } = {}) {
   const badge = status ? ` ${statusBadge(status)}` : '';
-  return `<article class="directory-row">${link(placeHref(place),`<span class="initials" aria-hidden="true">${safe(place.name.split(/\s+/).filter(word => word !== '&').slice(0,2).map(word => word[0]).join(''))}</span><span><strong>${safe(place.name)}</strong><small>${safe(placeLocation(place))}${badge}</small></span>`,'directory-name')}${directions(place)}</article>`;
+  return `<article class="directory-row">${link(placeHref(place),`<span class="initials" aria-hidden="true">${safe(place.name.split(/\s+/).filter(word => word !== '&').slice(0,2).map(word => word[0]).join(''))}</span><span><strong>${safe(place.name)}</strong><small>${safe(placeLocation(place))}${badge}</small></span>`,'directory-name')}${showDirections ? directions(place) : ''}</article>`;
 }
 export const exploreTabs = (active, home = false) => `<nav class="explore-tabs" aria-label="${home ? 'Quick explore' : 'Explore sections'}">${Object.entries(groups).filter(([key]) => !home || key !== 'services').map(([key,group]) => link(pathFor('explore',key),`${icon(group.icon)}${group.name}`, key === active ? 'selected' : '',key === active ? 'aria-current="page"' : '')).join('')}${home ? '' : link(pathFor('explore','precinct'),`${icon('compass')}Precinct`, active === 'precinct' ? 'selected' : '', active === 'precinct' ? 'aria-current="page"' : '')}</nav>`;

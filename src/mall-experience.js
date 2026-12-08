@@ -67,7 +67,7 @@ export function centreNotices(date = new Date()) {
     {
       id: 'hours',
       icon: 'clock',
-      title: holiday ? 'Public holiday hours' : 'Live Alberton trading',
+      title: status.state === 'unknown' ? 'Trading hours unavailable' : holiday ? 'Public holiday hours' : 'Live Alberton trading',
       detail: `${status.label} · ${localTimeSAST(date)} SAST`,
     },
   ];

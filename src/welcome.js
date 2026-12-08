@@ -7,7 +7,10 @@ const wordmark = '/public/brand/wordmark-white.png';
 
 export function hasEnteredApp() {
   try {
-    return sessionStorage.getItem(entryKey) === 'entered';
+    if (sessionStorage.getItem(entryKey) === 'entered') return true;
+  } catch {}
+  try {
+    return localStorage.getItem(entryKey) === 'entered';
   } catch {
     return false;
   }
@@ -16,9 +19,8 @@ export function hasEnteredApp() {
 export function rememberAppEntry() {
   try {
     sessionStorage.setItem(entryKey, 'entered');
-  } catch {
-    // Entry still works for the current page when browser storage is blocked.
-  }
+  } catch {}
+  try { localStorage.setItem(entryKey, 'entered'); } catch {}
 }
 
 export function welcomeView() {
@@ -59,16 +61,20 @@ export async function playWelcomeTransition(revealHome) {
   document.body.append(scene);
 
   try {
-    await scene.animate(
-      [{ opacity: 0 }, { opacity: 1 }],
-      { duration: 360, easing: 'cubic-bezier(.32,0,.28,1)', fill: 'forwards' },
-    ).finished.catch(() => {});
+    try {
+      await scene.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 360, easing: 'cubic-bezier(.32,0,.28,1)', fill: 'forwards' },
+      ).finished.catch(() => {});
+    } catch { /* Unsupported or failed animation must not block entry. */ }
 
     if (!revealHome()) return;
-    await scene.animate(
-      [{ opacity: 1 }, { opacity: 1, offset: .42 }, { opacity: 0 }],
-      { duration: 1100, easing: 'cubic-bezier(.42,0,.22,1)', fill: 'forwards' },
-    ).finished.catch(() => {});
+    try {
+      await scene.animate(
+        [{ opacity: 1 }, { opacity: 1, offset: .42 }, { opacity: 0 }],
+        { duration: 1100, easing: 'cubic-bezier(.42,0,.22,1)', fill: 'forwards' },
+      ).finished.catch(() => {});
+    } catch { /* The home view is already available. */ }
   } finally {
     scene.remove();
   }

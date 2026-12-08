@@ -1,0 +1,15 @@
+{
+  "name": "Mall at Newmarket",
+  "short_name": "Newmarket",
+  "description": "Explore shops, your visit and the mall map.",
+  "start_url": "/#/home",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#364a59",
+  "theme_color": "#364a59",
+  "icons": [
+    {"src":"/public/brand/icon.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"/public/brand/pwa/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"/public/brand/pwa/maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}

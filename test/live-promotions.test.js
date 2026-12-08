@@ -19,7 +19,7 @@ async function request(handler, { body, key, query = {} } = {}) {
     redirect(code, url) { this.statusCode = code; this.location = url; },
     end() {},
   };
-  await handler({ method: body ? 'POST' : 'GET', body, query, headers: { authorization: key && `Bearer ${key}` } }, response);
+  await handler({ method: body ? 'POST' : 'GET', body, query, headers: { host:'localhost', origin:'http://localhost', authorization: key && `Bearer ${key}` } }, response);
   return response;
 }
 
@@ -32,7 +32,7 @@ test('live campaigns need complete storage configuration and publish across requ
     });
     delete process.env[name];
   }
-  assert.deepEqual((await request(campaigns)).body, { mode: 'preview' });
+  assert.equal((await request(campaigns)).statusCode, 503);
   process.env.VERCEL_ENV = 'production';
   assert.equal((await request(campaigns)).statusCode, 503);
   delete process.env.VERCEL_ENV;

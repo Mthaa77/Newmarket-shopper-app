@@ -3,9 +3,13 @@ import { exhibitionEventPlaceholder, exhibitionPanel, handleExhibitionForm, hydr
 import { animateDock, captureDock, navigationDock, menuView, connectMenu, tabs, updateVisitBadge } from './navigation.js';
 import { preferences, applyPreferences, autoplayEnabled, reduceMotion, settingsView, writePreference } from './settings.js';
 import { connectGallery } from './gallery.js';
+import { directoryStatus } from './studio-admin.js';
+import { directoryNotice, loadDirectorySnapshot } from './offline.js';
+import { contextAction } from './context-actions.js';
+import { registerPwa, updatePwa } from './pwa.js';
 import * as promos from './promotions.js';
 import { applyCampaignFilter, updateCampaignPreview } from './studio-hub.js';
-import { findPlace, groups, localTimeSAST, mall, parking } from './data.js';
+import { findPlace, groups, localTimeSAST, mall, parking, setHoursVerified } from './data.js';
 import { initialMap, mapView, updateMap } from './map.js';
 import { mapArrivalView, syncArrivalDeckDOM } from './map-arrival.js';
 import { connectPublicArrivalViewer } from './arrival-viewer.js';
@@ -58,6 +62,7 @@ let stopGallery;
 let carouselPreferencesSignal;
 let revealObserver;
 let renderedPath;
+let renderedHomeContent;
 let pendingNavigation;
 let enteringWelcome = false;
 let refreshAfterWelcome = false;
@@ -163,15 +168,19 @@ function revealArrivalPreview(stage) {
   });
 }
 
-function render({scroll = window.scrollY, focus = ''} = {}) {
+function render({scroll = window.scrollY, focus = '', preserveGallery = false} = {}) {
   if (pendingNavigation) return;
+  const existingGallery = preserveGallery ? app.querySelector('.photo-gallery') : null;
   stopPassCamera();
   const previousCover=app.querySelector('[data-draft-photo]')?.dataset.objectUrl;
   if (previousCover) URL.revokeObjectURL(previousCover);
   clearInterval(spotlightTimer);
   carouselPreferencesSignal?.abort();
   carouselPreferencesSignal = new AbortController();
-  stopGallery?.();
+  if (!existingGallery) {
+    stopGallery?.();
+    stopGallery = undefined;
+  }
   closeMapModel?.();
   closeMapModel = undefined;
   arrivalExplorer?.abort();
@@ -192,6 +201,12 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
   }
   const [page = 'home', id, option, context] = parseRoute();
   shopperAssist.hidden = enteringWelcome || page === 'studio' || page === 'redeem-pass';
+  if (page === 'studio' && navigator.onLine === false) {
+    app.innerHTML = '<main id="main" tabindex="-1"><h1>Staff access unavailable offline</h1><p>Reconnect to manage campaigns or staff.</p><a href="#/home">Back to home</a></main>';
+    renderedPath = location.hash;
+    if (focus) app.querySelector('#main').focus({preventScroll:true});
+    return;
+  }
   if (page === 'studio') {
     document.title = 'Promotion Hub · '+mall.name;
     document.body.classList.remove('map-full-open','place-open');
@@ -223,7 +238,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
   const activeExplore = id || 'shop';
   let content;
   switch (page) {
-    case 'home': content = views.homeView(state,current.plan); break;
+    case 'home': content = renderedHomeContent = views.homeView(state,current.plan); break;
     case 'explore': content = views.exploreView(activeExplore); break;
     case 'directory': content = views.directoryView(id, option, Boolean(current.openOnly), {
       sort: current.dirSort || 'az',
@@ -244,13 +259,14 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
         break;
       }
       activeMap = current.map ?? initialMap(id,option,preferences.mapMode,context);
+      if (navigator.onLine === false) activeMap.mode = '2d';
       current.map = activeMap;
       if (id === 'from' && context === 'sign' && !current.counted) current.counted = promos.trackMapEntry(option);
       content = mapView(activeMap, { visitStops: state.wander, carNote: state.car });
       break;
     case 'commute': content = views.commuteView(state, current.rideshareGate || 'a'); break;
     case 'transport': content = views.transportView(id,viewState()); break;
-    case 'search': content = views.searchView(current.query ?? id, { recent: readRecentSearches(), openOnly: Boolean(current.openOnly) }); break;
+    case 'search': content = views.searchView(current.query ?? id, { recent: readRecentSearches(), openOnly: Boolean(current.openOnly), stops: state.wander }); break;
     case 'settings': content = settingsView(); break;
     case 'more': content = views.moreView(state); break;
     case 'favourites':
@@ -262,8 +278,8 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
       content=promos.detail(id,state);
       if(!current.counted && content.includes('campaign-detail')){promos.track(id,'view');current.counted=true;}
       break;
-    case 'redeem-pass': content=staffView(id,option);break;
-    case 'submit-promotion': content=promos.retailerSubmission(id);break;
+    case 'redeem-pass': content=navigator.onLine === false ? heading('Redemption unavailable offline','Reconnect before redeeming a pass.') : staffView(id,option);break;
+    case 'submit-promotion': content=navigator.onLine === false ? heading('Submission unavailable offline','Reconnect before submitting a campaign.') : promos.retailerSubmission(id);break;
     case 'shared-visit': {
       const stops=[...new Set((id||'').split(',').filter(findPlace))];
       content=views.sharedVisitView(stops);break;
@@ -300,10 +316,10 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
     <nav class="header-quick" aria-label="Mall shortcuts">${link(pathFor('promotions'),'Promotions')}${link(pathFor('hours'),'Hours')}${link(pathFor('settings'),'Settings')}</nav>
     <div class="header-actions">${actions}${iconButton('open-menu','menu','Open menu','aria-haspopup="dialog" aria-controls="mall-menu" aria-expanded="false"')}</div></div>
     </header>
-    <main id="main" class="container page-${safe(page)}" tabindex="-1">${page === 'home' ? link(pathFor('reference'),'Independent preview','preview-disclosure') : ''}${content || empty('Page unavailable','This destination could not be found.',link(pathFor('home'),'Back to home','pill primary'))}
+    <main id="main" class="container page-${safe(page)}" tabindex="-1">${page === 'home' ? link(pathFor('reference'),'Independent preview','preview-disclosure') : ''}${directoryStatus.unavailable && ['home','explore','directory','place','navigate','hours','search'].includes(page) ? `<p role="status">${safe(directoryNotice(directoryStatus))}</p>` : ''}${content || empty('Page unavailable','This destination could not be found.',link(pathFor('home'),'Back to home','pill primary'))}
       ${trustFooter()}
     </main>
-    ${navigationDock(destination,state.wander.length)}${menuView()}`;
+    ${navigationDock(destination,state.wander.length)}${(() => { const action = contextAction(page,state); return action ? link(pathFor(...action.route), `<strong>${safe(action.label)}</strong><span>${safe(action.detail)}</span>${icon('right')}`, 'dock-context') : ''; })()}${menuView()}`;
   hydrateExhibitions(app);
   refreshPassTimer(app,render);
   const campaignForm = app.querySelector('#campaign-submit');
@@ -363,7 +379,11 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
   }
   for (const carousel of app.querySelectorAll('.carousel')) wireCarousel(carousel);
   const gallery = app.querySelector('.photo-gallery');
-  stopGallery = gallery ? connectGallery(gallery,current) : undefined;
+  if (gallery && existingGallery) gallery.replaceWith(existingGallery);
+  else {
+    if (existingGallery) stopGallery?.();
+    stopGallery = gallery ? connectGallery(gallery,current) : undefined;
+  }
   for (const rail of app.querySelectorAll('.slides,.tile-rail')) enableMouseDrag(rail);
   const preferred = focus === 'main' && page === 'search' ? '#global-search' : focus === 'main' ? '#main' : focus;
   if (preferred) document.querySelector(preferred)?.focus({preventScroll:true});
@@ -371,7 +391,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
   const pageContent = document.getElementById('main');
   if (renderedPath !== location.hash) {
     renderedPath = location.hash;
-    if (!enteringWelcome) pageContent.classList.add('route-enter');
+    if (!enteringWelcome && !reduceMotion()) pageContent.classList.add('route-enter');
   }
   observeReveals(pageContent);
   if (page === 'home' && !enteringWelcome) shopperTour.maybeShow();
@@ -393,7 +413,8 @@ async function enterShopperApp(welcome) {
     return true;
   }
 
-  if (reduceMotion() || document.hidden || !welcome.animate) {
+  const wordmark = welcome.querySelector('.welcome-wordmark');
+  if (reduceMotion() || document.hidden || !welcome.animate || !wordmark?.complete || !wordmark.naturalWidth) {
     revealHome();
     return;
   }
@@ -459,10 +480,18 @@ function fadeTo(commit) {
   }
 
   pendingNavigation = commit;
-  const fade = content.animate(
-    [{ opacity: getComputedStyle(content).opacity }, { opacity: .25 }],
-    { duration: 95, easing: 'ease-out', fill: 'forwards' },
-  );
+  let fade;
+  try {
+    fade = content.animate(
+      [{ opacity: getComputedStyle(content).opacity }, { opacity: .25 }],
+      { duration: 95, easing: 'ease-out', fill: 'forwards' },
+    );
+  } catch {
+    const navigate = pendingNavigation;
+    pendingNavigation = undefined;
+    navigate();
+    return;
+  }
   const finish = () => {
     const navigate = pendingNavigation;
     pendingNavigation = undefined;
@@ -472,7 +501,7 @@ function fadeTo(commit) {
       fade.cancel();
     }
   };
-  fade.finished.then(finish, finish);
+  try { fade.finished.then(finish, finish); } catch { finish(); }
 }
 function openPath(path, entryState = null) {
   const menu = app.querySelector('#mall-menu[open]');
@@ -563,6 +592,11 @@ function wireCarousel(carousel) {
   const rotation = carousel.querySelector('[data-rotation]');
   if (!rotation) return;
   const entry = current;
+  let hoveringSlides = false;
+  slides.addEventListener('pointermove', event => {
+    if (event.pointerType === 'mouse') hoveringSlides = true;
+  });
+  slides.addEventListener('pointerleave', () => { hoveringSlides = false; });
   function paused() {
     return reduceMotion() || (entry.spotlightPaused ?? !autoplayEnabled());
   }
@@ -573,12 +607,15 @@ function wireCarousel(carousel) {
   }
   rotation.addEventListener('click', () => {
     entry.spotlightPaused = !paused();
+    hoveringSlides = false;
     syncButton();
   });
   syncButton();
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',syncButton,{signal:carouselPreferencesSignal.signal});
   spotlightTimer = setInterval(() => {
-    if (paused() || document.hidden || carousel.matches(':hover, :focus-within')) return;
+    const focus = document.activeElement;
+    const keyboardFocus = focus !== rotation && carousel.contains(focus) && focus.matches(':focus-visible');
+    if (paused() || document.hidden || hoveringSlides || keyboardFocus) return;
     const bounds = carousel.getBoundingClientRect();
     if (bounds.bottom <= 0 || bounds.top >= window.innerHeight) return;
     moveCarousel(carousel.querySelector('[data-dir="1"]'));
@@ -655,6 +692,12 @@ function toggleSaved(field,id) {
       return;
     }
   }
+  const searchStop = field === 'wander' && app.querySelector(`#search-results [data-action="wander"][data-id="${CSS.escape(id)}"]`);
+  if (searchStop) {
+    searchStop.setAttribute('aria-pressed', String(!exists));
+    searchStop.textContent = exists ? 'Add to My Visit' : 'In My Visit';
+    return;
+  }
   const favourite = field === 'favourites' && app.querySelector('header [data-action="favourite"]');
   if (favourite) {
     favourite.setAttribute('aria-pressed',String(!exists));
@@ -690,6 +733,7 @@ const cameraActions = ['map-mode','map-layer','map-expand','map-tilt','map-rotat
 const mapActions = ['amenity','marker','map-shop-pin','map-entrance-pin','map-start-pin','map-visit-layer','reset-map-filter',...cameraActions];
 function mapAction(action,el) {
   const map = activeMap;
+  if (navigator.onLine === false && action === 'map-mode' && el.dataset.modeChoice === '3d') { toast('3D is unavailable offline. Showing the 2D plan.'); return; }
   if (cameraActions.includes(action)) {
     operateMapCamera(action,el,map);
     updateMap(map,{results:action === 'map-mode', visitStops: state.wander, carNote: state.car});
@@ -834,6 +878,7 @@ app.addEventListener('click',async event => {
   const el = event.target.closest('[data-action]');
   if (!el) return;
   const {action,id} = el.dataset;
+  if (action === 'update-pwa') { toast(updatePwa()); return; }
   if (action === 'copy-mall-address') {
     try {
       await navigator.clipboard.writeText(mall.address);
@@ -1155,9 +1200,21 @@ app.addEventListener('click',async event => {
     render({focus:'main'});
   }
 });
+let searchTimer;
+let searchRefreshPending = false;
+function refreshSearchResults() {
+  const input = app.querySelector('#global-search');
+  if (!input) return false;
+  // Keep both the query and any focused result intact across background refreshes.
+  searchRefreshPending = Boolean(app.querySelector('#search-results :focus'));
+  if (!searchRefreshPending) renderSearch(input);
+  return true;
+}
 function renderSearch(input) {
+  clearTimeout(searchTimer);
   if (input.id === 'global-search') {
-    document.querySelector('#search-results').innerHTML = views.searchResults(input.value, { recent: readRecentSearches(), openOnly: Boolean(current.openOnly) });
+    searchRefreshPending = false;
+    document.querySelector('#search-results').innerHTML = views.searchResults(input.value, { recent: readRecentSearches(), openOnly: Boolean(current.openOnly), stops: state.wander });
   } else {
     const [,group,category] = parseRoute();
     document.querySelector('#directory-results').innerHTML = views.directoryResults(
@@ -1244,10 +1301,18 @@ app.addEventListener('input',event => {
     updateMap(activeMap, { visitStops: state.wander, carNote: state.car });
   } else if (['global-search','directory-search'].includes(input.id)) {
     current.query = input.value;
-    renderSearch(input);
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      if (input.isConnected) renderSearch(input);
+    }, 120);
   }
 });
 app.addEventListener('focusout', event => {
+  const results = app.querySelector('#search-results');
+  if (searchRefreshPending && results?.contains(event.target) && !results.contains(event.relatedTarget)) {
+    const input = app.querySelector('#global-search');
+    queueMicrotask(() => { if (input?.isConnected) refreshSearchResults(); });
+  }
   if (event.target?.id === 'global-search' && event.target.value.trim()) {
     pushRecentSearch(event.target.value);
   }
@@ -1387,14 +1452,54 @@ document.querySelector('.skip').addEventListener('click',event => {
   event.preventDefault();
   document.querySelector('#main').focus();
 });
+window.addEventListener('offline', () => {
+  setHoursVerified(false);
+  directoryStatus.unavailable = true;
+  directoryStatus.fetchedAt = loadDirectorySnapshot()?.fetchedAt || null;
+  for (const badge of app.querySelectorAll('.status-badge[data-status="open"],.status-badge[data-status="closing"],.status-badge[data-status="closed"]')) {
+    badge.dataset.status = 'unknown'; badge.textContent = 'Hours unavailable';
+  }
+  app.querySelectorAll('.closing-alert-card').forEach(card => { card.hidden = true; });
+  const main=app.querySelector('#main');
+  if (main && !main.querySelector('[data-directory-unavailable]')) {
+    const note=document.createElement('p'); note.dataset.directoryUnavailable=''; note.setAttribute('role','status');
+    note.textContent=directoryNotice(directoryStatus); main.prepend(note);
+  }
+});
+window.addEventListener('online', () => {
+  void promos.initialisePromotions().then(() => {
+    if (refreshSearchResults()) return;
+    if (!app.querySelector('form,dialog[open],.photo-gallery :focus') && !pendingNavigation)
+      render({preserveGallery:parseRoute()[0] === 'home'});
+  });
+});
 render({scroll:0});
+void registerPwa();
 
-promos.initialisePromotions().then(() => {
+promos.initialisePromotions().then(async () => {
+  // Show a failed directory refresh without replacing focused controls or the gallery.
+  const statusMain = app.querySelector('#main');
+  if (directoryStatus.unavailable && statusMain && !statusMain.querySelector('[data-directory-unavailable]')) {
+    const notice = document.createElement('p');
+    notice.dataset.directoryUnavailable = '';
+    notice.setAttribute('role', 'status');
+    notice.textContent = directoryNotice(directoryStatus);
+    statusMain.prepend(notice);
+  }
+  if (refreshSearchResults()) return;
   // The arrival page has no promotion content. Keep its active Google viewer and focus intact.
   if (app.querySelector('.arrival-theater')) return;
   if (enteringWelcome) {
     refreshAfterWelcome = true;
     return;
   }
-  if (!app.querySelector('form :focus, dialog[open]')) render();
+  const main = app.querySelector('#main');
+  const home = main?.classList.contains('page-home');
+  if (home && !directoryStatus.unavailable && renderedHomeContent === views.homeView(state,current.plan)) return;
+  // Loading offers must not replace the home DOM in the middle of its entrance.
+  const entrance = main?.getAnimations?.().find(animation => animation.animationName === 'page-fade-in');
+  if (entrance?.playState === 'running') await entrance.finished.catch(() => {});
+  if (main === app.querySelector('#main') && !app.querySelector('form :focus, dialog[open], .photo-gallery :focus')) {
+    render({preserveGallery:home});
+  }
 });

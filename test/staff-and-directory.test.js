@@ -44,7 +44,7 @@ async function request(handler, { body, query = {}, cookie, key } = {}) {
     status(code) { this.code = code; return this; }, json(data) { this.data = data; }, send(data) { this.data = data; },
     redirect(code, location) { this.code = code; this.location = location; }, end() {},
   };
-  await handler({ body, query, method: body ? 'POST' : 'GET', headers: { cookie, authorization: key && 'Bearer ' + key } }, res);
+  await handler({ body, query, method: body ? 'POST' : 'GET', headers: { host:'localhost', origin:'http://localhost', cookie, authorization: key && 'Bearer ' + key } }, res);
   return res;
 }
 
@@ -70,6 +70,7 @@ test('named staff enforce role and store scope, audit changes and redeem with a 
   const created = await request(studio, { key:variables.PROMOTION_BOOTSTRAP_KEY, body:{action:'bootstrap',id:'marketing',name:'Marketing Lead'} });
   assert.equal(created.code, 200);
   assert.equal(created.data.account.role, 'marketing');
+  assert.equal((await request(studio, { key:variables.PROMOTION_BOOTSTRAP_KEY, body:{action:'bootstrap',id:'second-marketing',name:'Second'} })).code,409);
   const signIn = async (id, code) => {
     const reply = await request(studio, { body:{action:'login',id,code} });
     assert.equal(reply.code, 200);

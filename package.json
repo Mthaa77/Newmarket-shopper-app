@@ -6,7 +6,9 @@
     "dev": "node server.js",
     "start": "node server.js",
     "build": "node build.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "test:e2e": "node tools/e2e-smoke.mjs",
+    "test:integration": "node tools/integration-runner.mjs"
   },
   "type": "module",
   "dependencies": {

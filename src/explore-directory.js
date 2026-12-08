@@ -3,6 +3,7 @@ import {
   serviceGroups, services, tradingHours, tradingStatus,
 } from './data.js';
 import { categoryImage, tenantImage } from './image-assets.js';
+import { shopPins } from './map-layout.js';
 import { groupPromotionHighlight } from './promotions.js';
 import {
   accessibilityHighlights, bulkyLoadingZones, mallTrails, nearestGateForPlace, trustMetadata,
@@ -196,11 +197,12 @@ export function renderExploreView(group) {
   const theme = exploreGroupThemes[group] || 'slate';
   const listings = places.filter(place => place.group === group);
   const openCount = listings.filter(place => isOpenNow(place)).length;
+  const hoursKnown = tradingStatus().state !== 'unknown';
 
   const hero = `<div class="explore-cover">
     ${image(config.image, '', 'fetchpriority="high"')}
     <div class="explore-cover-copy">
-      <p class="explore-hero-kicker">${safe(config.name)} · ${listings.length} verified ${listings.length === 1 ? 'listing' : 'listings'} · ${openCount} open now</p>
+      <p class="explore-hero-kicker">${safe(config.name)} · ${listings.length} verified ${listings.length === 1 ? 'listing' : 'listings'} · ${hoursKnown ? openCount + ' open now' : 'Hours unavailable'}</p>
       <h1>${safe(config.title)}</h1>
       <p class="explore-hero-summary">${safe(groupSummaries[group] || '')}</p>
       <div class="explore-hero-actions">
@@ -313,12 +315,12 @@ function renderDirectoryCard(place, stateSavedSet, theme) {
       <div class="directory-more-body">
         ${primaryPhone ? `<p><strong>Phone:</strong> <a class="text-link" href="tel:${safe(primaryPhone.replace(/[^0-9+]/g, ''))}">${safe(primaryPhone)}</a></p>` : '<p><strong>Enquiries:</strong> Assisted via mall reception (' + safe(mall.phone) + ')</p>'}
         ${gate ? `<p><strong>Best entrance:</strong> ${link(pathFor('navigate', 'arrival', gate.id, 'streetview'), `Gate ${safe(gate.label)} · ${safe(gate.road)} (360°)`, 'text-link')}</p>` : ''}
-        <p><strong>Trading:</strong> ${place.hours?.length ? `Mon–Fri ${safe(place.hours[0])} · Sat ${safe(place.hours[1] || place.hours[0])} · Sun ${safe(place.hours[2] || 'Check store')}` : `Standard centre hours (${safe(tradingHours[0].hours)} weekdays)`}</p>
+        <p><strong>Trading:</strong> ${place.hours?.length ? `Mon–Fri ${safe(place.hours[0])} · Sat ${safe(place.hours[1] || place.hours[0])} · Sun ${safe(place.hours[2] || 'Check store')}` : `Centre hours (${safe(tradingHours[0].hours)} weekdays); retailer may differ`}</p>
       </div>
     </details>
     <div class="directory-card-actions">
       ${button('wander', `${icon(saved ? 'check' : 'pin')} ${saved ? 'In My Visit' : 'Pin stop'}`, `pill small directory-pin-btn${saved ? ' is-pinned' : ''}`, `data-id="${place.id}" aria-pressed="${saved}"`)}
-      ${link(mapHref(place), `${icon('map')} Map`, 'pill small')}
+      ${link(Object.hasOwn(shopPins, place.id) ? mapHref(place) : pathFor('navigate'), `${icon('map')} ${Object.hasOwn(shopPins, place.id) ? 'Map' : 'Centre map'}`, 'pill small')}
       ${link(placeHref(place), `Details ${icon('right')}`, 'text-link directory-card-details')}
     </div>
   </article>`;
@@ -349,6 +351,7 @@ function renderDirectoryCompactItem(place, stateSavedSet) {
 }
 
 export function renderDirectoryResults(group, category, query = '', openOnly = false, options = {}) {
+  if (openOnly && tradingStatus().state === 'unknown') return empty('Open now unavailable','Reconnect to check trading hours.');
   const { sort = 'az', layout = 'cards', savedIds = [] } = options;
   const savedSet = new Set(savedIds);
   const theme = exploreGroupThemes[group] || 'slate';
@@ -407,6 +410,7 @@ export function renderDirectoryView(group, category, openOnly = false, options =
   const config = groups[group];
   if (!Object.hasOwn(groups, group) || (category && !Object.hasOwn(config.categories, category))) return null;
 
+  if (openOnly && tradingStatus().state === 'unknown') return empty('Open now unavailable','Reconnect to check trading hours.');
   const { sort = 'az', layout = 'cards', savedIds = [] } = options;
   const theme = exploreGroupThemes[group] || 'slate';
   const groupPlaces = places.filter(item => item.group === group);

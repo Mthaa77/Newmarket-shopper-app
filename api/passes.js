@@ -6,6 +6,7 @@ import { pathFor } from '../src/ui.js';
 import { promotionStorage } from '../lib/promotion-storage.js';
 import { namedAccounts, studioActor } from '../lib/studio-access.js';
 import { requestOrigin } from '../lib/request-origin.js';
+import { allowedWrite } from '../lib/write-origin.js';
 import {
   bearer, claimPass, confirmPass, issueStaffKey, passStatus, publicPass, setPassLimit,
   staffAuthorized, verifiedKey,
@@ -47,6 +48,7 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'GET') return passQr(req, res);
   if (req.method !== 'POST') return res.status(405).end();
+  if (!allowedWrite(req)) return res.status(403).json({ error: 'Use the Newmarket app to submit this request.' });
   const storage = promotionStorage();
   if (storage.mode !== 'live') {
     return res.status(503).json({ error: 'Weekend Passes require shared campaign storage.' });
@@ -60,9 +62,6 @@ export default async function handler(req, res) {
     }
     if (body.action === 'status') return response(res, await passStatus(storage, body));
     const named = namedAccounts();
-    if (named && req.headers['sec-fetch-site'] && !['same-origin','none'].includes(req.headers['sec-fetch-site'])) {
-      return res.status(403).json({ error: 'Use the Newmarket app to submit this request.' });
-    }
     const actor = named ? await studioActor(req, storage) : null;
     if (body.action === 'settings' || body.action === 'staff-key') {
       if (named ? actor?.role !== 'marketing' : !verifiedKey(secret, storage.adminKey)) return res.status(403).json({ error: 'Marketing access required.' });

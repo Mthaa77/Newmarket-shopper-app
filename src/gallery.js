@@ -1,4 +1,4 @@
-import { autoplayEnabled, reduceMotion } from './settings.js';
+import { preferences, reduceMotion } from './settings.js';
 import { photos } from './media.js';
 import { icon, link, pathFor, safe } from './ui.js';
 
@@ -34,8 +34,9 @@ export function galleryView() {
       <button type="button" data-step="-1" class="icon-button" aria-label="Previous gallery photo">${icon('left')}</button>
       <span class="photo-position" aria-hidden="true"></span>
       <button type="button" data-step="1" class="icon-button" aria-label="Next gallery photo">${icon('right')}</button>
-      <button type="button" data-gallery-play class="icon-button"></button>
+      <button type="button" data-gallery-play class="icon-button" aria-describedby="gallery-motion-note"></button>
     </div>
+    <p id="gallery-motion-note" class="photo-motion-note" hidden></p>
     <span class="visually-hidden photo-announcement" role="status"></span>
     <div class="photo-thumbnails" role="group" aria-label="Choose a photo">
       ${scenes.map(({photo},index) => `<button type="button" data-jump="${index}" aria-label="${safe(photo.label)}"><img src="${photo.url}" alt="" loading="lazy" decoding="async"></button>`).join('')}
@@ -59,6 +60,7 @@ export function connectGallery(gallery, entry) {
   const dialog = gallery.querySelector('dialog');
   const thumbnails = [...gallery.querySelectorAll('[data-jump]')];
   const play = gallery.querySelector('[data-gallery-play]');
+  const motionNote = gallery.querySelector('#gallery-motion-note');
   const positionText = gallery.querySelector('.photo-position');
   const announcement = gallery.querySelector('.photo-announcement');
   const preferencesSignal = new AbortController();
@@ -78,14 +80,18 @@ export function connectGallery(gallery, entry) {
   let suppressClickUntil = 0;
 
   function playing() {
-    return !reduceMotion() && (entry.galleryPlaying ?? autoplayEnabled());
+    return !reduced && (entry.galleryPlaying ?? (preferences.autoplay === 'on'));
   }
   function syncPlaybackButton() {
     const enabled = playing();
-    play.disabled = reduceMotion();
+    play.disabled = reduced;
+    motionNote.hidden = enabled;
+    motionNote.textContent = enabled ? '' : reduced
+      ? 'Reduced motion is on. Use the arrows or thumbnails to change photos.'
+      : 'Gallery paused. Press Play to start it.';
     play.innerHTML = icon(enabled ? 'pause' : 'play');
     play.setAttribute('aria-label', enabled ? 'Pause gallery autoplay' : 'Play gallery autoplay');
-    play.title = play.getAttribute('aria-label');
+    play.title = reduced ? motionNote.textContent : play.getAttribute('aria-label');
   }
   function updateDialog() {
     const {photo} = scenes[active];
@@ -126,7 +132,8 @@ export function connectGallery(gallery, entry) {
       card.style.transform = `translate(-50%, -50%) translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateY(${yaw.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
       card.style.zIndex = String(Math.round(depth * 100));
       card.style.opacity = String((.32 + depth * .68).toFixed(3));
-      card.dataset.frontHalf = String(depth > .48);
+      const frontHalf = String(depth > .48);
+      if (card.dataset.frontHalf !== frontHalf) card.dataset.frontHalf = frontHalf;
     }
   }
 
@@ -142,9 +149,10 @@ export function connectGallery(gallery, entry) {
 
   function tick(now) {
     frameId = undefined;
-    const seconds = Math.min((now - (lastFrame || now)) / 1000,.05);
+    // Keep the wheel moving at its intended speed even when a slow device drops frames.
+    const seconds = Math.max(0,Math.min((now - (lastFrame || now)) / 1000,.25));
     lastFrame = now;
-    if (!isVisible || document.hidden || reduced || start) return;
+    if (!isVisible || document.hidden || reduced || start || !gallery.isConnected) return;
     const focus = document.activeElement;
     const keyboardFocus = focus !== play && gallery.contains(focus) && focus.matches(':focus-visible');
     const delta = targetAngle - angle;
@@ -165,7 +173,7 @@ export function connectGallery(gallery, entry) {
   }
 
   function scheduleFrame() {
-    if (frameId === undefined && isVisible && !reduced && !document.hidden && !start) {
+    if (frameId === undefined && isVisible && !reduced && !document.hidden && !start && gallery.isConnected) {
       frameId = requestAnimationFrame(tick);
       if (!lastFrame) lastFrame = performance.now();
     }
@@ -206,6 +214,7 @@ export function connectGallery(gallery, entry) {
     }
     if (event.target.closest('[data-gallery-play]')) {
       entry.galleryPlaying = !playing();
+      hovering = false;
       if (!playing()) targetAngle = closestAngle(active,angle);
       syncPlaybackButton();
       scheduleFrame();
@@ -232,8 +241,11 @@ export function connectGallery(gallery, entry) {
     cards[active].focus({preventScroll:true});
     scheduleFrame();
   });
-  gallery.addEventListener('pointerenter',event => { hovering = event.pointerType === 'mouse'; });
-  gallery.addEventListener('pointerleave',() => { hovering = false; scheduleFrame(); });
+  // A mouse parked over the page while it scrolls must not stop autoplay.
+  stage.addEventListener('pointermove',event => {
+    if (event.pointerType === 'mouse') hovering = true;
+  });
+  stage.addEventListener('pointerleave',() => { hovering = false; scheduleFrame(); });
   gallery.addEventListener('focusout',scheduleFrame);
   stage.addEventListener('dragstart',event => event.preventDefault());
   stage.addEventListener('pointerdown',event => {
@@ -273,16 +285,35 @@ export function connectGallery(gallery, entry) {
   syncPlaybackButton();
   measure();
 
-  const resize = new ResizeObserver(measure);
-  resize.observe(stage);
-  const visibility = new IntersectionObserver(([event]) => {
-    isVisible = event.isIntersecting;
+  const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+  resize?.observe(stage);
+  function updateVisibility(visible) {
+    isVisible = visible;
     if (isVisible) {
       beginRise();
       scheduleFrame();
-    } else stopFrame();
-  },{threshold:.18});
-  visibility.observe(stage);
+    } else {
+      hovering = false;
+      stopFrame();
+    }
+  }
+  function checkViewport() {
+    const bounds = stage.getBoundingClientRect();
+    const visibleHeight = Math.min(bounds.bottom, window.innerHeight) - Math.max(bounds.top, 0);
+    updateVisibility(bounds.height > 0 && visibleHeight / bounds.height >= .18);
+  }
+  const visibility = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver(([event]) => updateVisibility(event.isIntersecting && event.intersectionRatio >= .18), {threshold:.18})
+    : null;
+  if (visibility) visibility.observe(stage);
+  else {
+    window.addEventListener('scroll', checkViewport, {passive:true,signal:preferencesSignal.signal});
+    checkViewport();
+  }
+  if (!resize || !visibility) window.addEventListener('resize', () => {
+    if (!resize) measure();
+    if (!visibility) checkViewport();
+  }, {signal:preferencesSignal.signal});
   document.addEventListener('visibilitychange',() => document.hidden ? stopFrame() : scheduleFrame(),
     {signal:preferencesSignal.signal});
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',() => {
@@ -291,13 +322,16 @@ export function connectGallery(gallery, entry) {
       stopFrame();
       angle = targetAngle = closestAngle(active,angle);
       draw();
-    } else if (isVisible) scheduleFrame();
+    } else if (isVisible) {
+      beginRise();
+      scheduleFrame();
+    }
     syncPlaybackButton();
   },{signal:preferencesSignal.signal});
   return () => {
     stopFrame();
-    resize.disconnect();
-    visibility.disconnect();
+    resize?.disconnect();
+    visibility?.disconnect();
     preferencesSignal.abort();
   };
 }

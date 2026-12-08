@@ -980,7 +980,7 @@
     --arrival-canvas-height: clamp(290px, 86vw, 420px);
     --arrival-pano-height: clamp(330px, 64svh, 620px);
   }
-  .page-navigate:has(.arrival-theater) .map-destination { white-space: normal; text-align: center; }
+  .page-navigate .map-destination { white-space: normal; text-align: center; }
   .gmp-split { grid-template-columns: minmax(0, 1fr); }
   .gmp-pano-pane { grid-row: 1; }
   .home-arrival-gates {

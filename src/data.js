@@ -58,46 +58,7 @@ export const amenities = [
   {id:'banking',name:'Banks & ATMs',icon:'gift',description:'Browse banks and ATM listings with their published unit numbers.',action:'banking'},
 ];
 
-function normalizeSearch(value) {
-  return value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ');
-}
-const searchSynonyms = {
-  chemist:['pharmacy'],
-  meds:['pharmacy','health'],
-  medicine:['pharmacy','health'],
-  scripts:['pharmacy'],
-  checkrs:['checkers'],
-  atm:['bank','atms'],
-  cash:['bank','atms'],
-  money:['bank','atms'],
-  specs:['optometrist','optical','eyewear'],
-  glasses:['optometrist','optical','eyewear'],
-  eyes:['optometrist','optical','eyewear'],
-  optom:['optometrist','optical'],
-  coffee:['cafe','cafes','coffee'],
-  latte:['cafe','cafes','coffee'],
-  espresso:['cafe','cafes','coffee'],
-  hardware:['hardware','builders','plumbing','diy'],
-  tools:['hardware','builders','diy'],
-  diy:['hardware','builders'],
-  braai:['groceries','butchery','biltong','meat'],
-  meat:['groceries','biltong','steakhouse'],
-  hair:['barber','beauty','salon'],
-  nails:['nail','beauty'],
-  gym:['fitness'],
-  workout:['fitness'],
-  wifi:['tech','mobile','connectivity'],
-};
-export function findMatches(items, query) {
-  const words = normalizeSearch(query).trim().split(/\s+/).filter(Boolean);
-  return items.filter(item => {
-    const text = normalizeSearch([item.name,item.category,item.unit,item.description,item.group==='dine'?'lunch food meal restaurant':''].join(' '));
-    return words.every(word => {
-      const variants = Object.hasOwn(searchSynonyms, word) ? [word, ...searchSynonyms[word]] : [word];
-      return variants.some(variant => text.includes(variant));
-    });
-  });
-}
+export { findMatches } from './search-index.js';
 
 export const experiences = [
   {id:'weekend-table',name:'A table for the weekend',label:'Food & drink',image:'dining',description:'Explore sit-down dining, coffee stops and family favourites.',path:['explore','dine']},
@@ -138,16 +99,23 @@ function toMinutes(hhmm) {
   const [h,m] = hhmm.split(':').map(Number);
   return h * 60 + m;
 }
+let hoursVerified = typeof window === 'undefined';
+export function setHoursVerified(value) { hoursVerified = Boolean(value); }
 export function tradingStatus(place = null, date = new Date()) {
+  if (!hoursVerified || globalThis.navigator?.onLine === false) return {state:'unknown',label:'Hours unavailable',hours:'',custom:false};
   const index = scheduleIndex(date);
   const dateKey = today(date);
-  const regularStoreHour = place?.hours?.[index] ?? (index === 3 ? place?.hours?.[2] : undefined);
-  const storeHour = place?.exceptionHours?.[dateKey] || (!centreExceptions[dateKey] ? regularStoreHour : '');
-  const hours = storeHour || centreExceptions[dateKey] || tradingHours[index].hours;
+  const centreException = centreExceptions[dateKey];
+  const storeSchedule = place?.hours;
+  const storeHour = place?.exceptionHours?.[dateKey] || (!centreException
+    ? storeSchedule?.[index] ?? (index === 3 ? storeSchedule?.[2] : undefined)
+    : '');
+  if (place && !storeHour) return {state:'unknown',label:'Retailer hours unconfirmed',hours:'',custom:false};
+  const hours = storeHour || centreException || tradingHours[index].hours;
   const custom = Boolean(storeHour);
   if (/^closed$/i.test(hours)) return { state:'closed', label:'Closed today', hours:'Closed', custom };
   const match = /^(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})$/.exec(hours);
-  if (!match) return { state:'open', label:hours, hours, custom };
+  if (!match) return { state:'unknown', label:'Hours unconfirmed', hours, custom };
   const [, openStr, closeStr] = match;
   const nowMin = toMinutes(localTimeSAST(date));
   const openMin = toMinutes(openStr);
@@ -158,5 +126,5 @@ export function tradingStatus(place = null, date = new Date()) {
   return { state:'open', label:`Open until ${closeStr}`, hours, custom };
 }
 export function isOpenNow(place = null, date = new Date()) {
-  return tradingStatus(place, date).state !== 'closed';
+  return ['open','closing'].includes(tradingStatus(place, date).state);
 }

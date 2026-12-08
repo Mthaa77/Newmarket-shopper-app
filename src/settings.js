@@ -8,8 +8,8 @@ const fields = {
     options:{midnight:'Old Navy', light:'Light'}},
   textSize: {label:'Text size', description:'Use larger type for easier reading.', icon:'list',
     options:{standard:'Standard', large:'Larger'}},
-  motion: {label:'Motion', description:'Follow your device setting or reduce movement in the app.', icon:'layers',
-    options:{system:'Use device setting', reduced:'Reduce motion'}},
+  motion: {label:'Motion', description:'Follow your device, use full motion just in Newmarket, or reduce movement. This does not change Windows settings.', icon:'layers',
+    options:{system:'Use device setting', full:'Full motion (Newmarket only)', reduced:'Reduce motion'}},
   autoplay: {label:'Carousel autoplay', description:'Rotate the home hero and photo gallery automatically when visible.', icon:'play',
     options:{on:'On', off:'Off'}},
   mapMode: {label:'Default map view', description:'Choose the view used when you open the map.', icon:'map',
@@ -29,13 +29,20 @@ function readPreferences() {
 }
 
 export const preferences = readPreferences();
+const motionQuery = '(prefers-reduced-motion: reduce)';
+const deviceMotion = globalThis.matchMedia?.(motionQuery);
 export function reduceMotion() {
-  return preferences.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return preferences.motion === 'reduced' ||
+    (preferences.motion === 'system' && (deviceMotion ?? globalThis.matchMedia?.(motionQuery))?.matches === true);
 }
 export function autoplayEnabled() {
   return preferences.autoplay === 'on' && !reduceMotion();
 }
 const deviceTheme = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+function applyMotion() {
+  document.documentElement.dataset.motion = reduceMotion() ? 'reduced' : 'full';
+}
+deviceMotion?.addEventListener?.('change', applyMotion);
 
 function applyAppearance() {
   const appearance = preferences.appearance === 'system'
@@ -50,8 +57,9 @@ deviceTheme?.addEventListener('change', () => {
 });
 
 export function applyPreferences() {
-  const { navigationColour, textSize, motion } = preferences;
-  Object.assign(document.documentElement.dataset, { textSize, motion });
+  const { navigationColour, textSize } = preferences;
+  Object.assign(document.documentElement.dataset, { textSize });
+  applyMotion();
   document.documentElement.setAttribute('data-navigation-colour', navigationColour);
   applyAppearance();
 }
@@ -88,6 +96,8 @@ export function settingsView() {
     </section>
     <section class="settings-panel settings-footer" aria-label="Saved preferences">
       <p>Preferences stay in this browser. Resetting them keeps your saved stores and visit plans.</p>
+      <p>To install: use your browser’s install option. On iPhone, open Share and choose Add to Home Screen.</p>
+      ${button('update-pwa','Install available update','pill')}
       ${button('open-shopper-tour','Replay shopper tour','pill')}
       ${button('reset-preferences','Restore defaults','pill')}
       ${button('clear-visit-data','Clear saved visit data','pill')}

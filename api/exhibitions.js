@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { allowedWrite } from '../lib/write-origin.js';
 import { promotionStorage } from '../lib/promotion-storage.js';
 import { auditEntry, auditKey, namedAccounts, studioActor } from '../lib/studio-access.js';
 import { today } from '../src/campaigns.js';
@@ -47,7 +48,6 @@ const saveEnquiry = `
 `;
 
 const digest = value => createHash('sha256').update(value).digest('hex');
-const sameSite = req => !req.headers['sec-fetch-site'] || ['same-origin', 'none'].includes(req.headers['sec-fetch-site']);
 const score = date => date.replaceAll('-', '');
 const parse = raw => raw.filter(Boolean).map(JSON.parse);
 const visibleToStaff = ({ fingerprint, ...record }) => record;
@@ -71,7 +71,10 @@ export default async function handler(req, res) {
       const values = ids.length ? await redis('HMGET', listings, ...ids) : [];
       return res.json({ mode: 'live', events: parse(values) });
     }
-    if (req.method === 'POST' && (!sameSite(req) || !req.body || Array.isArray(req.body) || typeof req.body !== 'object')) {
+    if (req.method === 'POST' && !allowedWrite(req)) {
+      return res.status(403).json({ error: 'Use the Newmarket app to submit this request.' });
+    }
+    if (req.method === 'POST' && (!req.body || Array.isArray(req.body) || typeof req.body !== 'object')) {
       return res.status(400).json({ error: 'Invalid exhibition request.' });
     }
     const body = req.body;

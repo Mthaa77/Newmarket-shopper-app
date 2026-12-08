@@ -44,6 +44,13 @@ app.all('/api/maps-config', invoke(mapsConfigHandler));
 app.get('/p/:id', (req, res, next) => invoke(previewHandler, { id: req.params.id })(req, res, next));
 app.get('/map/:point', (req, res, next) => invoke(wayfindingHandler, { point: req.params.point })(req, res, next));
 
+app.get('/sw.js', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+  res.type('application/javascript').sendFile(join(root, 'dist', 'sw.js'));
+});
+app.get('/manifest.webmanifest', (_req, res) => {
+  res.type('application/manifest+json').sendFile(join(staticRoot, 'manifest.webmanifest'));
+});
 app.use('/src', express.static(join(staticRoot, 'src')));
 app.use('/public', express.static(join(staticRoot, 'public')));
 app.get('/', (_req, res) => {
@@ -54,6 +61,7 @@ app.get('/index.html', (_req, res) => {
 });
 
 const port = Number(process.env.PORT) || 3000;
-app.listen(port, '0.0.0.0', () => {
-  console.log(`Mall at Newmarket server listening on http://0.0.0.0:${port}`);
+const host = process.env.HOST || '0.0.0.0';
+app.listen(port, host, () => {
+  console.log(`Mall at Newmarket server listening on http://${host}:${port}`);
 });

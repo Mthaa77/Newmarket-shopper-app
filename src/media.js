@@ -17,5 +17,6 @@ export const photos = {
 
 export function mallImage(key,{eager = false} = {}) {
   const photo = photos[key];
-  return `<div class="source-media"><img class="media" src="${photo.url}" alt="${safe(photo.alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'}><p class="source-fallback">${safe(photo.label)} <a href="${photo.source}" target="_blank" rel="noopener noreferrer">Open source</a></p></div>`;
+  const source = photo.source ? ` <a href="${safe(photo.source)}" target="_blank" rel="noopener noreferrer">Open source</a>` : '';
+  return `<div class="source-media"><img class="media" src="${photo.url}" alt="${safe(photo.alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'}><p class="source-fallback">${safe(photo.label)}${source}</p></div>`;
 }

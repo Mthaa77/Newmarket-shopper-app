@@ -1,5 +1,4 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { provisionInitialStaff } from './lib/initial-staff.js';
 
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist', { recursive: true });
@@ -17,4 +16,4 @@ if (deploymentHost) {
   await writeFile('dist/index.html', html.replace('content="' + socialPath + '"', 'content="' + imageUrl + '"'));
 }
 
-await provisionInitialStaff();
+await import('./build-pwa.mjs');

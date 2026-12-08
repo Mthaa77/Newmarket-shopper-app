@@ -3,9 +3,19 @@ import { readDirectoryUpdate } from '../src/directory-content.js';
 import { promotionStorage } from '../lib/promotion-storage.js';
 import {
   accountId, accountKey, accountSecret, auditEntry, auditKey, closeSession, hashAccountSecret,
-  namedAccounts, openSession, publicAccount, studioActor,
+  namedAccounts, openSession, publicAccount, studioActor, loginAllowed,
 } from '../lib/studio-access.js';
 import { bearer, verifiedKey } from '../lib/weekend-passes.js';
+import { allowedWrite } from '../lib/write-origin.js';
+
+const bootstrapOnce = `
+  if redis.call('EXISTS', KEYS[3]) == 1 or redis.call('HLEN', KEYS[1]) ~= 0 then return 0 end
+  redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
+  redis.call('SET', KEYS[3], '1')
+  redis.call('LPUSH', KEYS[2], ARGV[3])
+  redis.call('LTRIM', KEYS[2], 0, 1999)
+  return 1
+`;
 
 const saveWithAudit = `
   local previous = redis.call('HGET', KEYS[1], ARGV[1]) or ''
@@ -33,10 +43,11 @@ export default async function handler(req, res) {
       return res.json({ accounts: rawAccounts.map(raw => publicAccount(JSON.parse(raw))), audit: rawAudit.map(JSON.parse) });
     }
     if (req.method !== 'POST') return res.status(405).end();
-    if (req.headers['sec-fetch-site'] && !['same-origin', 'none'].includes(req.headers['sec-fetch-site'])) return res.status(403).end();
+    if (!allowedWrite(req)) return res.status(403).json({ error: 'Use the Newmarket app to submit this request.' });
     if (typeof req.body !== 'object' || !req.body || Array.isArray(req.body)) return res.status(400).end();
     const body = req.body;
     if (body.action === 'login') {
+      if (!await loginAllowed(storage, body.id)) return res.status(429).json({ error: 'Too many sign-in attempts. Try again later.' });
       const account = await openSession(req, res, storage, body.id, body.code);
       return account ? res.json({ account }) : res.status(401).json({ error: 'Check your account ID and personal access code.' });
     }
@@ -80,8 +91,10 @@ export default async function handler(req, res) {
       record = { id: body.id, name, role, store: role === 'retailer' ? body.store : '', active: true, codeHash: hashAccountSecret(code) };
     }
     const target = bootstrap ? actor || { id: 'bootstrap', name: 'Setup administrator' } : actor;
-    const saved = await redis('EVAL', saveWithAudit, 2, accounts, auditKey(key), body.id, previous,
-      JSON.stringify(record), auditEntry(target, 'staff.' + body.action, body.id));
+    const saved = bootstrap
+      ? await redis('EVAL', bootstrapOnce, 3, accounts, auditKey(key), key + ':bootstrap-used', body.id, JSON.stringify(record), auditEntry(target, 'staff.bootstrap', body.id))
+      : await redis('EVAL', saveWithAudit, 2, accounts, auditKey(key), body.id, previous,
+        JSON.stringify(record), auditEntry(target, 'staff.' + body.action, body.id));
     return saved ? res.json({ account: publicAccount(record), ...(code ? { code } : {}) })
       : res.status(409).json({ error: 'Account changed. Refresh and retry.' });
   } catch {

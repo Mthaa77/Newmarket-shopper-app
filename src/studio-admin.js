@@ -1,4 +1,5 @@
-import { places, findPlace, tradingHours } from './data.js';
+import { places, findPlace, tradingHours, setHoursVerified } from './data.js';
+import { saveDirectorySnapshot, loadDirectorySnapshot } from './offline.js';
 import { applyDirectory, centreId, hoursFields } from './directory-content.js';
 import { refreshShopPins } from './map-layout.js';
 import { link, pathFor, safe } from './ui.js';
@@ -6,8 +7,10 @@ import { studioPageHeading } from './studio-tools.js';
 
 export const staff = { enabled: false, account: null, accounts: [], audit: [], issued: null };
 let directory = {};
+export const directoryStatus = { unavailable: false, fetchedAt: null };
 
 export async function studioRequest(body, query = '') {
+  if (globalThis.navigator?.onLine === false) throw Error('Staff access is unavailable offline.');
   const response = await fetch('/api/studio' + query, body ? {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   } : {});
@@ -29,12 +32,25 @@ export async function loadAdmin() {
 }
 
 export async function refreshDirectory() {
-  const response = await fetch('/api/directory');
-  if (!response.ok) return;
-  const payload = await response.json();
-  directory = payload.records;
-  applyDirectory(directory);
-  refreshShopPins();
+  try {
+    const response = await fetch('/api/directory');
+    if (!response.ok) throw Error('Directory unavailable');
+    const payload = await response.json();
+    if (!payload.records || typeof payload.records !== 'object' || Array.isArray(payload.records)) throw Error('Invalid directory');
+    directory = payload.records;
+    applyDirectory(directory);
+    refreshShopPins();
+    directoryStatus.unavailable = false;
+    directoryStatus.fetchedAt = null;
+    setHoursVerified(true);
+    if (payload.source === 'live') saveDirectorySnapshot(directory);
+  } catch {
+    const snapshot = loadDirectorySnapshot();
+    if (snapshot) { directory = snapshot.records; applyDirectory(directory); refreshShopPins(); }
+    directoryStatus.unavailable = true;
+    directoryStatus.fetchedAt = snapshot?.fetchedAt || null;
+    setHoursVerified(false);
+  }
 }
 
 export async function signInStaff(id, code) {

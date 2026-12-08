@@ -1,0 +1,56 @@
+/* The build replaces this marker with the public shell's version and hashes. */
+const SHELL = __PUBLIC_SHELL__;
+const PREFIX = 'newmarket-shell-';
+const CACHE = PREFIX + SHELL.version;
+const files = new Map(SHELL.assets.map(asset => [asset.url, asset.sha256]));
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    for (const [url, expected] of files) {
+      const response = await fetch(url, {cache:'reload', credentials:'omit'});
+      if (!response.ok) throw Error('Public shell asset unavailable');
+      const data = await response.clone().arrayBuffer();
+      const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))].map(x => x.toString(16).padStart(2,'0')).join('');
+      if (digest !== expected) throw Error('Public shell changed during installation');
+      await cache.put(url, response);
+    }
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const name of await caches.keys()) {
+      if (name.startsWith(PREFIX) && name !== CACHE) await caches.delete(name);
+    }
+  })());
+});
+
+self.addEventListener('message', event => {
+  if (event.data?.type === 'ACTIVATE_UPDATE') event.waitUntil((async () => {
+    // A different open tab may contain an unsaved form or active pass.
+    const clients = await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    if (clients.length === 1 && clients[0].id === event.source?.id) await self.skipWaiting();
+    else event.source?.postMessage({type:'UPDATE_BLOCKED',reason:'Close other Newmarket tabs before updating.'});
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || /^\/(?:api|p|map)(?:\/|$)/.test(url.pathname)) return;
+  if (request.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const fresh = await fetch(request);
+        if (fresh.ok && (await fresh.clone().text()).includes(`name="newmarket-build" content="${SHELL.version}"`)) return fresh;
+      } catch {}
+      return (await cache.match('/index.html')) || Response.error();
+    })());
+    return;
+  }
+  if (!files.has(url.pathname) || url.search) return;
+  event.respondWith((async () => (await (await caches.open(CACHE)).match(url.pathname)) || Response.error())());
+});
