@@ -1,3 +1,5 @@
+import { aboutMallView, aroundAlbertonView, brochureDirectoryView, planTripView, sitePlanView } from './brochure-views.js';
+import { exhibitionEventPlaceholder, exhibitionPanel, handleExhibitionForm, hydrateExhibitions } from './exhibition-ui.js';
 import { animateDock, captureDock, navigationDock, menuView, connectMenu, tabs, updateVisitBadge } from './navigation.js';
 import { preferences, applyPreferences, autoplayEnabled, reduceMotion, settingsView, writePreference } from './settings.js';
 import { connectGallery } from './gallery.js';
@@ -139,9 +141,11 @@ const details = {
   search:'Search', events:'Things to do', event:'Visit ideas', notifications:'Notifications',
   hours:'Trading hours', favourites:'Favourites', wander:'Wander List', offers:'Offers',
   offer:'Promotions', account:'Your visit', rewards:'Your visit', reference:'About this preview',
+  'about-mall':'About Newmarket', 'around-alberton':'Around Alberton', 'site-plan':'Site plan', 'plan-trip':'Plan your visit',
+  'brochure-directory':'Directory reference', exhibitions:'Exhibit at Newmarket', 'exhibition-event':'Exhibition',
   privacy:'Privacy notice', terms:'Use of this preview', accessibility:'Accessibility and access', support:'Help and feedback',
 };
-const moreRoutes = ['favourites','wander','offers','offer','account','rewards','notifications','hours','reference','privacy','terms','accessibility','support','settings','studio','commute','transport','events','event'];
+const moreRoutes = ['about-mall','around-alberton','site-plan','plan-trip','brochure-directory','exhibitions','exhibition-event','favourites','wander','offers','offer','account','rewards','notifications','hours','reference','privacy','terms','accessibility','support','settings','studio','commute','transport','events','event'];
 function replaceArrivalHash(gateId, view) {
   if (!location.hash.startsWith('#/navigate/arrival')) return;
   const segments = view && view !== 'entrances' ? [gateId, view] : [gateId];
@@ -195,6 +199,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
     const tabsScroll=previousTabs?.scrollLeft || 0;
     const previousTab=previousTabs?.querySelector('[aria-current="page"]')?.getAttribute('href');
     app.innerHTML = promos.studio(id,option);
+    hydrateExhibitions(app);
     const tabs=app.querySelector('.hub-nav');
     const selected=tabs?.querySelector('[aria-current="page"]');
     if (selected && tabs.scrollWidth>tabs.clientWidth) {
@@ -266,9 +271,16 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
 
     case 'offer': content = promos.catalogue(undefined,undefined,state,current.offerQuery || ''); break;
     case 'account': case 'rewards': case 'notifications': content = views.moreView(state); break;
-    case 'events': content = views.eventsView(); break;
+    case 'events': content = exhibitionEventPlaceholder() + views.eventsView(); break;
+    case 'exhibition-event': content = exhibitionEventPlaceholder(id); break;
+    case 'exhibitions': content = exhibitionPanel(id); break;
+    case 'about-mall': content = aboutMallView(); break;
+    case 'around-alberton': content = aroundAlbertonView(id); break;
+    case 'site-plan': content = sitePlanView(id, option); break;
+    case 'plan-trip': content = planTripView(id, option); break;
+    case 'brochure-directory': content = brochureDirectoryView(); break;
     case 'event': content = views.eventView(id); break;
-    case 'service': content = views.serviceView(id); break;
+    case 'service': content = id === 'exhibitions' ? exhibitionPanel() : views.serviceView(id); break;
     case 'hours': content = views.hoursView(); break;
     case 'reference': content = views.referenceView(); break;
     case 'privacy': case 'terms': case 'accessibility': case 'support':
@@ -292,6 +304,7 @@ function render({scroll = window.scrollY, focus = ''} = {}) {
       ${trustFooter()}
     </main>
     ${navigationDock(destination,state.wander.length)}${menuView()}`;
+  hydrateExhibitions(app);
   refreshPassTimer(app,render);
   const campaignForm = app.querySelector('#campaign-submit');
   if(campaignForm) updateCampaignPreview(campaignForm);
@@ -821,6 +834,15 @@ app.addEventListener('click',async event => {
   const el = event.target.closest('[data-action]');
   if (!el) return;
   const {action,id} = el.dataset;
+  if (action === 'copy-mall-address') {
+    try {
+      await navigator.clipboard.writeText(mall.address);
+      toast('Mall address copied.');
+    } catch {
+      toast('Copy the address from the Contact section.');
+    }
+    return;
+  }
   if (action === 'pass-camera') {
     try { await scanStaffPass(app,campaignId); } catch (error) { toast(error.message); }
     return;
@@ -1260,6 +1282,11 @@ function buildTrustReport(form) {
 app.addEventListener('submit',async event => {
   const form = event.target;
   const formId = form.getAttribute('id');
+  if (formId?.startsWith('exhibition-') || form.dataset.exhibitionReview) {
+    event.preventDefault();
+    await handleExhibitionForm(form, event.submitter);
+    return;
+  }
   if (formId === 'trust-feedback-form') {
     event.preventDefault();
     const details = String(form.elements.details?.value ?? '').trim();

@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import campaignsHandler from './api/campaigns.js';
 import directoryHandler from './api/directory.js';
+import exhibitionsHandler from './api/exhibitions.js';
 import mapsConfigHandler from './api/maps-config.js';
 import passesHandler from './api/passes.js';
 import previewHandler from './api/preview.js';
@@ -33,6 +34,7 @@ function invoke(handler, extraQuery = {}) {
 
 app.all('/api/campaigns', invoke(campaignsHandler));
 app.all('/api/directory', invoke(directoryHandler));
+app.all('/api/exhibitions', invoke(exhibitionsHandler));
 app.all('/api/passes', invoke(passesHandler));
 app.all('/api/preview', invoke(previewHandler));
 app.all('/api/studio', invoke(studioHandler));

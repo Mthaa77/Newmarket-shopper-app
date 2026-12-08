@@ -105,3 +105,26 @@ the first production sign-in. Preview builds ignore it.
 Shopper responses contain an image URL for an uploaded cover. The JPEG is fetched
 separately from the campaign image route. Draft images remain in the authenticated
 Studio response until the campaign is approved and reaches its start date.
+
+## 2026 brochure and exhibitions
+
+The 2026 Building Brochure is linked from the mall property profile. The app’s
+brochure routes expose its site plan, access approaches, courts, catchment maps,
+photographs and reference directory. Reference units remain separate from the
+live directory. The site plan can be downloaded for offline use. Court QR codes
+open that court’s reference location. Use the final approved public URL for
+permanent signs and check placements and walking routes on site first.
+
+Open **Exhibit at Newmarket** on the shopper app and **Exhibition enquiries** in
+Promotion Hub. Device previews use a sample enquiry and a sample public event in
+the same tab. Shared enquiries require named accounts and Redis. Set
+`EXHIBITIONS_LIVE=1` only in the intended environment after the mall confirms who
+handles enquiries, approved rate and contract policies, and the data retention
+arrangements. A shared Vercel preview also requires an isolated promotion
+namespace and separate named staff setup. Each request records preferred dates.
+Marketing checks availability, enters an approved quote and records contract
+receipt before marking the reservation confirmed. Confirmed date ranges for the
+same court cannot overlap. Setup requires payment and contract to be recorded
+and public event publication also requires a title and description. The public
+event API serves those public fields and the location and dates. Booking ranges
+are inclusive in Johannesburg. Exhibition staff actions join the Studio audit.

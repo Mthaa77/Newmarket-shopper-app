@@ -1,3 +1,4 @@
+import { exhibitionStudioPanel } from './exhibition-ui.js';
 import { active, covers, today } from './campaigns.js';
 import { places, findPlace } from './data.js';
 import { campaignImage, categoryImage } from './image-assets.js';
@@ -35,7 +36,8 @@ function hubShell(content, current, preview, unlocked) {
   const tabs = staff.enabled ? [
     ...sections.filter(([route]) => route !== 'retailers'),
     ['directory','list','Directory & hours'], ['access','info','Staff access'], ['activity','clock','Activity'],
-  ] : sections;
+  ] : [...sections];
+  if (staff.enabled || preview === 'Device preview') tabs.push(['exhibitions','calendar','Exhibition enquiries']);
   const sidebar = unlocked && staff.account?.role !== 'retailer' ? `<nav class="hub-nav" aria-label="Promotion Hub sections">${tabs.map(([route,glyph,title]) =>
     link(route === 'overview' ? studioPath() : studioPath(route),icon(glyph)+`<span>${title}</span>`,'hub-nav-link',
       current === route ? 'aria-current="page"' : '')).join('')}</nav>` : '';
@@ -278,6 +280,7 @@ export function studioHub({ tab='overview', selected, mode, admin, previewDeploy
       (mode === 'live' ? passStudio(campaigns,issuedStaffKey,selected,staff.enabled) : '<p class="hub-panel">Weekend Passes use shared preview storage.</p>'),
     reports: () => reportView(campaigns,report,reportSelection ?? chosenCampaign),
     wayfinding: () => signView(report,signPoint,mode === 'live'),
+    ...(staff.enabled || mode === 'preview' ? { exhibitions: () => exhibitionStudioPanel(mode === 'preview') } : {}),
     ...(staff.enabled ? {
       directory: () => directoryView(selected),
       access: accountView,

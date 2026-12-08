@@ -1,4 +1,4 @@
-import { photos } from './media.js';
+import { brochureMedia } from './brochure-content.js';
 import { preferenceOptions } from './settings.js';
 import { icon } from './ui.js';
 
@@ -25,7 +25,7 @@ export function welcomeView() {
   return `
     <main id="main" class="welcome" tabindex="-1" aria-labelledby="welcome-title">
       <div class="welcome-visual">
-        <img src="${photos.entrance.url}" alt="" width="1000" height="569" fetchpriority="high">
+        <img src="${brochureMedia('entrance')}" alt="" width="1440" height="1155" fetchpriority="high">
       </div>
       <div class="welcome-panel">
         <div class="welcome-panel-top">

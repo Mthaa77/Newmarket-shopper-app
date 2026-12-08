@@ -49,6 +49,8 @@ const pages = {
       <h2>Promotions and Weekend Passes</h2>
       <p>Interaction counts for published campaigns include offer opens, saves, share taps and map taps. A tagged link can identify the poster or campaign placement used. Wayfinding QR links record a count for the printed starting point. Sample offers on the shopper demo do not add to campaign reports or issue passes.</p>
       <p>If you claim a Weekend Pass for a configured campaign, the app sends a random browser identifier. The service stores a pass code, a hash of that identifier, the campaign and any tagged placement, and reservation and redemption details. Clearing saved visit data removes your local copy. The service retains its own audit record.</p>
+      <h2>Exhibition enquiries</h2>
+      <p>If you submit an exhibition enquiry, the app sends the organisation, dates, contact details and proposal you provide to the mall’s enquiry workspace. Authorised marketing staff use them to review and respond. Only the event name, description, dates and court appear in public exhibition listings. Sample enquiries stay in the current browser tab.</p>
       <h2>Promotion Studio & audit logging</h2>
       <p>Staff sign-in sets an HTTP-only session cookie. Staff accounts include a name, account ID, role and an assigned store where applicable. The Hub maintains a dated audit trail showing who submits or changes a promotion, who approves it and when directory records are updated.</p>
       <h2>Third-party services used by the preview</h2>

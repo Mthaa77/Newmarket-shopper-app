@@ -165,6 +165,7 @@ export function mapOverview(arrival = false) {
     ${link(pathFor('navigate', 'arrival'), `${icon('route')} <span>360° Entrances &amp; arrival</span>`, 'map-destination', arrival ? 'aria-current="page"' : '')}
     ${arrival ? link(pathFor('commute'), `${icon('compass')} <span>Rideshare &amp; bays</span>`, 'map-destination') : ''}
     ${arrival ? link(pathFor('transport', 'find-my-car'), `${icon('car')} <span>Find my car</span>`, 'map-destination') : ''}
+    ${link(pathFor('site-plan', arrival ? 'approaches' : 'courts'), `${icon('layers')} <span>2026 site plan</span>`, 'map-destination')}
   </nav>`;
 }
 

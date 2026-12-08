@@ -116,18 +116,20 @@ export const parking = [
   {id:'other',name:'Other / unsure'},
 ];
 
+export const centreExceptions = Object.create(null);
 export const tradingHours = [
   {days:'Monday–Friday',hours:'09:00–18:00'},
   {days:'Saturday',hours:'09:00–17:00'},
-  {days:'Sunday & public holidays',hours:'09:00–15:00'},
+  {days:'Sunday',hours:'09:00–15:00'},
+  {days:'Public holidays',hours:'09:00–15:00'},
 ];
 function scheduleIndex(date = new Date()) {
-  if (isPublicHoliday(today(date))) return 2;
+  if (isPublicHoliday(today(date))) return 3;
   const day = new Intl.DateTimeFormat('en-GB',{weekday:'short',timeZone:'Africa/Johannesburg'}).format(date);
   return day === 'Sat' ? 1 : day === 'Sun' ? 2 : 0;
 }
 export function todayHours(date = new Date()) {
-  return tradingHours[scheduleIndex(date)].hours;
+  return centreExceptions[today(date)] || tradingHours[scheduleIndex(date)].hours;
 }
 export function localTimeSAST(date = new Date()) {
   return new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Africa/Johannesburg'}).format(date);
@@ -138,8 +140,10 @@ function toMinutes(hhmm) {
 }
 export function tradingStatus(place = null, date = new Date()) {
   const index = scheduleIndex(date);
-  const storeHour = place?.hours?.[index];
-  const hours = storeHour || tradingHours[index].hours;
+  const dateKey = today(date);
+  const regularStoreHour = place?.hours?.[index] ?? (index === 3 ? place?.hours?.[2] : undefined);
+  const storeHour = place?.exceptionHours?.[dateKey] || (!centreExceptions[dateKey] ? regularStoreHour : '');
+  const hours = storeHour || centreExceptions[dateKey] || tradingHours[index].hours;
   const custom = Boolean(storeHour);
   if (/^closed$/i.test(hours)) return { state:'closed', label:'Closed today', hours:'Closed', custom };
   const match = /^(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})$/.exec(hours);

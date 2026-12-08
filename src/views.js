@@ -1,3 +1,4 @@
+import { brochureHomeLinks, brochureSearch } from './brochure-views.js';
 import * as promos from './promotions.js';
 import { today } from './campaigns.js';
 import { isPublicHoliday } from './public-holidays.js';
@@ -142,6 +143,7 @@ export function homeView(state, selected) {
       ${link(pathFor('navigate'),`<span class="visit-icon">${icon('map')}</span><span><strong>Mall map</strong><small>Find a shop</small></span>${icon('right')}`,'visit-tile')}
       ${link(pathFor('navigate', 'arrival'),`<span class="visit-icon">${icon('route')}</span><span><strong>Getting here</strong><small>Directions &amp; 360°</small></span>${icon('right')}`,'visit-tile visit-tile-arrival')}
     </section>
+    ${brochureHomeLinks()}
     ${state.wander.length ? link(pathFor('wander'), `Continue my visit · ${state.wander.length} ${state.wander.length === 1 ? 'stop' : 'stops'} ${icon('right')}`, 'text-link home-resume') : ''}
     <section class="section home-spotlight" aria-label="Mall promotions and activities">
       ${carousel('home-spotlight', slides, renderSlide, 'Mall promotions and activities',
@@ -233,7 +235,7 @@ export function directoryResults(group, category, query, openOnly = false, optio
 export function directoryView(group, category, openOnly = false, options = {}) {
   return renderDirectoryView(group, category, openOnly, options);
 }
-const quickSearchTerms = ['Coffee','Banks & ATMs','Pharmacy','Groceries','Hardware','Optometrist'];
+const quickSearchTerms = ['Coffee','Banks & ATMs','Pharmacy','Groceries','Hardware','Optometrist','Exhibition courts'];
 export function searchResults(query, { recent = [], openOnly = false } = {}) {
   if (!query.trim()) {
     const recentMarkup = recent.length ? `<div class="search-suggestions"><div class="search-suggestions-head"><h2>Recent searches</h2>${button('clear-recent-searches','Clear','text-link')}</div><div class="chips">${recent.map(term => button('use-recent-search',safe(term),'chip',`data-query="${safe(term)}"`)).join('')}</div></div>` : '';
@@ -244,10 +246,11 @@ export function searchResults(query, { recent = [], openOnly = false } = {}) {
   const foundPlaces = openOnly ? matchedPlaces.filter(item => isOpenNow(item)) : matchedPlaces;
   const foundServices = openOnly ? [] : findMatches(services,query);
   const foundEvents = openOnly ? [] : findMatches(events,query);
-  const total = foundPlaces.length + foundServices.length + foundEvents.length;
+  const fromBrochure = openOnly ? [] : brochureSearch(query);
+  const total = foundPlaces.length + foundServices.length + foundEvents.length + fromBrochure.length;
   if (!total && promos.matches(query))return promos.matches(query);
   if (!total) return empty('No results', openOnly ? 'No matching places are open right now.' : 'Try a place name, category or service.');
-  return promos.matches(query)+`<p class="result-count">${total} ${total === 1 ? 'result' : 'results'}${openOnly ? ' · Open now' : ''}</p><div class="rows">${foundPlaces.map(item => placeRow(item, tradingStatus(item))).join('')}${foundServices.map(item => row(pathFor('service',item.id),item.icon,item.name,item.category)).join('')}${foundEvents.map(item => row(pathFor('event',item.id),'compass',item.name,item.label)).join('')}</div>`;
+  return promos.matches(query)+`<p class="result-count">${total} ${total === 1 ? 'result' : 'results'}${openOnly ? ' · Open now' : ''}</p><div class="rows">${foundPlaces.map(item => placeRow(item, tradingStatus(item))).join('')}${foundServices.map(item => row(pathFor('service',item.id),item.icon,item.name,item.category)).join('')}${foundEvents.map(item => row(pathFor('event',item.id),'compass',item.name,item.label)).join('')}${fromBrochure.join('')}</div>`;
 }
 export function searchView(query = '', options = {}) {
   const openOnly = Boolean(options.openOnly);
@@ -283,7 +286,7 @@ export function placeView(place,state) {
   const initials = safe(place.name.split(/\s+/).filter(w => w !== '&').slice(0, 2).map(w => w[0]).join('').toUpperCase());
   const scheduleRows = tradingHours.map(({ days, hours }, index) => ({
     days,
-    hours: place.hours?.[index] || hours,
+    hours: (place.hours?.[index] ?? (index === 3 ? place.hours?.[2] : '')) || hours,
   }));
   const storeHours = `<div class="store-schedule-card">
     <div class="store-schedule-head">
@@ -333,7 +336,7 @@ export function placeView(place,state) {
       <p class="store-trust-bar"><span>Directory audit: ${safe(trustMetadata.auditShort)}</span><span aria-hidden="true">·</span><span>${safe(placeLocation(place))}</span><span aria-hidden="true">·</span><span>${place.phone ? 'Published tenant number' : 'Assisted via reception'}</span></p>
       <p>${safe(place.description)}.</p>
       ${isAgeRestricted(place) ? '<p class="age-restriction-notice" role="note"><strong>18+ Responsible Retail:</strong> Valid South African ID is required at point of sale under applicable law.</p>' : ''}
-      <div class="detail-actions">${locationAction}${nearestGate ? link(pathFor('navigate', 'arrival', nearestGate.id, 'streetview'), `${icon('route')} Gate ${safe(nearestGate.label)} in 360°`, 'pill') : ''}${button('wander',`${icon(saved ? 'check' : 'pin')} ${saved ? 'Pinned to My Visit' : 'Pin to My Visit'}`,'pill',`data-id="${place.id}" aria-pressed="${saved}"`)}${quickAction ? link(quickAction.href, `${icon(quickAction.icon)} ${safe(quickAction.label)}`, 'pill') : ''}</div>
+      <div class="detail-actions">${locationAction}${place.destination ? '' : link(pathFor('plan-trip', place.id), icon('route') + ' Plan arrival', 'pill')}${nearestGate ? link(pathFor('navigate', 'arrival', nearestGate.id, 'streetview'), `${icon('route')} Gate ${safe(nearestGate.label)} in 360°`, 'pill') : ''}${button('wander',`${icon(saved ? 'check' : 'pin')} ${saved ? 'Pinned to My Visit' : 'Pin to My Visit'}`,'pill',`data-id="${place.id}" aria-pressed="${saved}"`)}${quickAction ? link(quickAction.href, `${icon(quickAction.icon)} ${safe(quickAction.label)}`, 'pill') : ''}</div>
       ${loadingBay ? `<div class="place-access-note">${icon('car')}<div><strong>Easy loading & access:</strong> ${safe(loadingBay.bay)} — ${safe(loadingBay.note)} ${link(pathFor('navigate', 'from', loadingBay.entranceId, place.id), 'Route from entrance', 'text-link')} · ${link(pathFor('navigate', 'arrival', loadingBay.entranceId, 'streetview'), '360° gate preview', 'text-link')}</div></div>` : ''}
       <div class="rows">${phones.map(phone => row('tel:'+phone.replace(/[^0-9+]/g,''),'phone',phone,'Published store number')).join('')}${row(pathFor('service','guest-services'),'info','Ask mall reception','Confirm store-specific hours and facilities')}${row(correctionHref,'mail','Suggest a store correction',`Flag changed hours, phone or unit for ${place.name}`)}</div>${storeHours}
     </div></article>${nearbySection}`;
@@ -341,6 +344,7 @@ export function placeView(place,state) {
 export function commuteView(state, selectedGate = 'a') {
   const pickup = rideshareNote(selectedGate);
   return `${heading('Plan your arrival',mall.address,'Getting here')}${arriveHubNav('commute')}
+    <div class="brochure-tabs">${link(pathFor('plan-trip'),'Plan a store visit','pill primary')}${link(pathFor('site-plan','approaches'),'2026 access plan','pill')}${link(pathFor('around-alberton'),'Around Alberton','pill')}</div>
     <section class="parking-highlight">${mallImage('exterior',{eager:true})}<div class="arrival-content"><h2>Arriving by car</h2><div class="detail-actions">${external(mall.directions,`Get directions ${icon('arrow')}`,'pill light')}${link(pathFor('transport','find-my-car'),`${state.car ? 'View saved parking' : 'Save where I parked'}`,'pill outline-light')}</div></div></section>
     <section class="section rideshare-card" aria-label="E-hailing and pickup gate">
       <div>
@@ -432,7 +436,7 @@ export function serviceView(id) {
 export function moreView(state) {
   return `${heading('Your visit','Pick up where you left off, check opening hours or get help with your visit.','More')}
   ${section('Your plans',`<div class="rows">${row(pathFor('favourites'),'heart','Favourites',`${state.favourites.length} saved`)}${row(pathFor('wander'),'list','My Visit',`${state.wander.length} pinned`)}${row(pathFor('promotions'),'tag','Promotions')}</div>`)}
-  ${section('Visitor information',`<div class="rows">${row(pathFor('hours'),'clock','Opening hours')}${row(pathFor('support'),'info','Help and feedback')}${row(pathFor('accessibility'),'map','Accessibility and access')}</div>`)}`;
+  ${section('Visitor information',`<div class="rows">${row(pathFor('hours'),'clock','Opening hours')}${row(pathFor('about-mall'),'info','About Newmarket')}${row(pathFor('brochure-directory'),'list','2026 directory reference')}${row(pathFor('events'),'calendar','What’s On')}${row(pathFor('exhibitions'),'calendar','Exhibit at Newmarket')}${row(pathFor('support'),'info','Help and feedback')}${row(pathFor('accessibility'),'map','Accessibility and access')}</div>`)}`;
 }
 export function savedView(kind,state) {
   const wander = kind === 'wander';
@@ -539,7 +543,7 @@ export const hoursView = () => {
   return `${heading('Trading hours','Centre hours published by Mall at Newmarket. Individual stores may trade at different times.','Visit')}
   <div class="hours-live-banner">${statusBadge(status)}<span>${holiday ? 'Public holiday hours apply today · ' : ''}Current time in Alberton: ${localTimeSAST()} SAST</span></div>
   <div class="rows hours">${tradingHours.map(item => `<div><strong>${item.days}</strong><span>${item.hours}</span></div>`).join('')}</div>
-  <div class="hours-governance-note"><strong>Holiday & centre schedule governance:</strong> South African public holidays and observed Mondays automatically apply 09:00–15:00 trading. Reception and centre security can confirm anchor or restaurant evening hours on ${safe(mall.phone)}.</div>
+  <div class="hours-governance-note"><strong>Holiday &amp; centre schedule governance</strong> The public holiday schedule applies on listed South African public holidays. Reception and centre security can confirm anchor or restaurant evening hours on ${safe(mall.phone)}.</div>
   ${contact()}`;
 };
 export const referenceView = () => `${heading('About & governance','An independent shopper app preview by Carter Digitals and Sihle Makama, operating with verified directory and safety standards.')}

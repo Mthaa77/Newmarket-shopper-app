@@ -85,8 +85,10 @@ export function directoryView(selected) {
       <label>Description<textarea name="description" maxlength="400">${safe(place.description)}</textarea></label>
       <p class="hub-form-note">Changing the unit hides the store pin until the map is verified.</p>` : ''}
       <fieldset class="studio-fields studio-hours"><legend>Trading hours</legend>
-        ${hoursFields.map((field, index) => `<label>${tradingHours[index].days}<input name="${field}" maxlength="15" placeholder="09:00–18:00 or Closed" value="${safe(hours[index] || '')}" ${place ? '' : 'required'}></label>`).join('')}
+        ${hoursFields.map((field, index) => `<label>${tradingHours[index].days}<input name="${field}" maxlength="15" placeholder="09:00–18:00 or Closed" value="${safe(hours[index] ?? (index === 3 ? hours[2] : '') ?? '')}" ${place ? '' : 'required'}></label>`).join('')}
       </fieldset>
+      <label>Date-specific hours<textarea name="exceptions" maxlength="1000" rows="3" placeholder="2026-12-25 Closed">${safe(Object.entries(directory[id]?.exceptionHours || {}).sort().map(([date, hours]) => date + ' ' + hours).join('\n'))}</textarea></label>
+      <p class="hub-form-note">One date per line. Use YYYY-MM-DD followed by hours or Closed.</p>
       <button class="pill primary">Publish update</button></form></section></div>`;
 }
 

@@ -49,11 +49,15 @@ export default async function handler(req, res) {
     if (body.action === 'bootstrap' ? !bootstrap : actor?.role !== 'marketing') return res.status(403).json({ error: 'Marketing access required.' });
     if (body.action === 'directory') {
       const record = readDirectoryUpdate(body);
-      if (!record) return res.status(400).json({ error: 'Check the listing and hours. Use HH:MM–HH:MM or Closed.' });
+      if (!record) return res.status(400).json({ error: 'Check the listing, hours and date-specific exceptions. Use HH:MM–HH:MM or Closed.' });
       const directory = key + ':directory';
       const previous = await redis('HGET', directory, body.id) || '';
       const revision = previous ? JSON.parse(previous).revision : '';
       if (body.revision !== revision) return res.status(409).json({ error: 'The listing changed. Refresh the page before editing again.' });
+      if (previous && !Object.hasOwn(record, 'exceptionHours')) {
+        const savedExceptions = JSON.parse(previous).exceptionHours;
+        if (savedExceptions) record.exceptionHours = savedExceptions;
+      }
       record.revision = accountSecret();
       const saved = await redis('EVAL', saveWithAudit, 2, directory, auditKey(key),
         body.id, previous, JSON.stringify(record), auditEntry(actor, 'directory.update', body.id));

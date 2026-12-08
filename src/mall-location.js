@@ -16,8 +16,8 @@ export const arrivalGates = [
     wing: 'East Concourse & Hardware',
     curbsideTag: 'Hardware & loading',
     parkingBay: 'Voortrekker Road surface bays · wide contractor & trolley lanes',
-    anchorIds: ['builders-warehouse', 'pna', 'mugg-and-bean'],
-    note: 'Best for Builders Warehouse, PNA, outdoor loading bays and East wing access.',
+    anchorIds: ['builders-warehouse', 'mugg-and-bean'],
+    note: 'Road approach towards the hardware and east side of the precinct. Follow the centre’s signs.',
   },
   {
     id: 'b',
