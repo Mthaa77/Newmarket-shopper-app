@@ -3,6 +3,13 @@ const SHELL = __PUBLIC_SHELL__;
 const PREFIX = 'newmarket-shell-';
 const CACHE = PREFIX + SHELL.version;
 const files = new Map(SHELL.assets.map(asset => [asset.url, asset.sha256]));
+let refreshHome;
+
+function isHome(client) {
+  const url = new URL(client.url);
+  return (url.pathname === '/' || url.pathname === '/index.html') &&
+    ['', '#/', '#/home'].includes(url.hash);
+}
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -15,6 +22,15 @@ self.addEventListener('install', event => {
       if (digest !== expected) throw Error('Public shell changed during installation');
       await cache.put(url, response);
     }
+    // A browser restoring an old home tab should get the update without opening Settings.
+    // Keep the manual update path for all other pages and for multiple tabs.
+    if (self.registration.active) {
+      const clients = await self.clients.matchAll({type:'window',includeUncontrolled:true});
+      if (clients.length === 1 && isHome(clients[0])) {
+        refreshHome = clients[0].id;
+        await self.skipWaiting();
+      }
+    }
   })());
 });
 
@@ -22,6 +38,11 @@ self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     for (const name of await caches.keys()) {
       if (name.startsWith(PREFIX) && name !== CACHE) await caches.delete(name);
+    }
+    if (refreshHome) {
+      const client = await self.clients.get(refreshHome);
+      // Start navigation without making worker activation wait for the navigation response.
+      if (client && isHome(client)) void client.navigate(client.url).catch(() => {});
     }
   })());
 });

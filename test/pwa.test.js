@@ -33,7 +33,7 @@ test('worker precaches only declared public assets and bypasses APIs and mutatio
   const cache={put:async (key,value)=>data.set(key,value),match:async key=>data.get(key)?.clone()};
   const caches={open:async()=>cache,keys:async()=>['newmarket-shell-old','another-app'],delete:async name=>deleted.push(name)};
   let network=async()=>new Response(html);
-  const scope={location:{origin:'https://example.test'},addEventListener:(name,fn)=>handlers[name]=fn,clients:{matchAll:async()=>[]}};
+  const scope={location:{origin:'https://example.test'},registration:{active:null},addEventListener:(name,fn)=>handlers[name]=fn,clients:{matchAll:async()=>[]}};
   runInNewContext(source,{self:scope,caches,fetch:(...a)=>network(...a),crypto:webcrypto,URL,Response,Uint8Array});
   let pending; handlers.install({waitUntil:p=>pending=p}); await pending;
   handlers.activate({waitUntil:p=>pending=p}); await pending;
@@ -63,4 +63,27 @@ test('worker only activates an update when the requesting tab is the sole open c
   handlers.message({data:{type:'ACTIVATE_UPDATE'},source:sourceClient,waitUntil:p=>pending=p});
   await pending;
   assert.equal(activations,1);
+});
+
+test('worker refreshes a single cached Home tab and waits when a staff screen is open', async () => {
+  const source=(await readFile(new URL('../sw.js',import.meta.url),'utf8'))
+    .replace('__PUBLIC_SHELL__',JSON.stringify({version:'test',assets:[]}));
+  const handlers={}, navigations=[];
+  const client={id:'shopper',url:'https://example.test/#/studio',navigate:async url=>navigations.push(url)};
+  let activations=0, pending;
+  const scope={
+    registration:{active:{}},
+    addEventListener:(name,fn)=>handlers[name]=fn,
+    clients:{matchAll:async()=>[client],get:async()=>client},
+    skipWaiting:async()=>{activations++;},
+  };
+  runInNewContext(source,{self:scope,caches:{open:async()=>({}),keys:async()=>[]},URL});
+  const dispatch=async name=>{ handlers[name]({waitUntil:p=>pending=p}); await pending; };
+  await dispatch('install');
+  assert.equal(activations,0);
+  client.url='https://example.test/#/home';
+  await dispatch('install');
+  assert.equal(activations,1);
+  await dispatch('activate');
+  assert.deepEqual(navigations,['https://example.test/#/home']);
 });

@@ -8,6 +8,7 @@ export const tabs = [
 const groups = [
   ['Discover',[
     ['promotions','tag','Promotions','Weekly and monthly offers'],
+    ['exhibitions','calendar','Exhibition Courts','Compare courts, rates and locations'],
     ['events','spark','Things to do','Ideas for your next visit'],
     [['explore','precinct'],'compass','Newmarket precinct','Entrances A–E, backup power & neighbourhood'],
     ['favourites','heart','Favourites','Stores you’ve saved'],

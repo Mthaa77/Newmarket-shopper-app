@@ -125,3 +125,11 @@
   .brochure-fields,.brochure-grid {grid-template-columns:1fr}
   .brochure-home-links .pill {padding-inline:10px}
 }
+
+.page-home .home-exhibition-link {
+  margin-block: 10px 12px;
+  width: 100%;
+  min-height: 56px;
+  background: var(--home-accent-surface);
+  border-color: var(--home-control-border);
+}

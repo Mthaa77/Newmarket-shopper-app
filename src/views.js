@@ -1,6 +1,7 @@
 import { searchIntent } from './search-intent.js';
 import { wayfindingPoints } from './wayfinding-points.js';
 import { brochureHomeLinks, brochureSearch } from './brochure-views.js';
+import { courts } from './brochure-content.js';
 import * as promos from './promotions.js';
 import { today } from './campaigns.js';
 import { isPublicHoliday } from './public-holidays.js';
@@ -145,6 +146,7 @@ export function homeView(state, selected) {
     <section class="today-actions" aria-label="Quick actions">
       ${context.actions.map(action => link(pathFor(...action.route), `<span class="today-action-icon">${icon(action.icon)}</span><span><strong>${safe(action.label)}</strong><small>${safe(action.detail)}</small></span>${icon('right')}`, 'today-action')).join('')}
     </section>
+    ${link(pathFor('exhibitions'), `<span class="today-action-icon">${icon('calendar')}</span><span><strong>Exhibition Courts</strong><small>Compare all ${courts.length} courts, rates and locations</small></span>${icon('right')}`, 'today-action home-exhibition-link')}
     ${context.resume ? link(pathFor(...context.resume.route), context.resume.kind === 'visit' ? `<span><strong>Continue My Visit</strong><small>${context.resume.count} saved ${context.resume.count === 1 ? 'stop' : 'stops'}${context.resume.next ? ' · Next: ' + safe(context.resume.next) : ' · All stops visited'}</small></span>${icon('right')}` : `<span><strong>Find my parking</strong><small>${safe(context.resume.bay || 'Open your saved note')}</small></span>${icon('right')}`, 'today-resume') : ''}
     <section class="visit-strip" aria-label="Visitor essentials">
       ${link(pathFor('hours'),`<span class="visit-icon">${icon('clock')}</span><span><strong>Trading hours</strong><small>${centreStatus.state === 'unknown' ? 'Check hours with reception' : todayHours()}</small>${statusBadge(centreStatus)}</span>${icon('right')}`,'visit-tile')}
