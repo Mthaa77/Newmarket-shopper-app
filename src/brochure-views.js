@@ -25,6 +25,7 @@ const photoCards = [
 export function brochureHomeLinks() {
   return `<nav class="brochure-home-links" aria-label="Plan your trip and learn about Newmarket">
     ${link(path('plan-trip'), icon('route') + '<span>Plan your visit</span>', 'pill primary')}
+    ${link(path('around-alberton'), icon('map') + '<span>Around Alberton</span>', 'pill')}
     ${link(path('about-mall'), icon('info') + '<span>About Newmarket</span>', 'pill')}
   </nav>`;
 }
