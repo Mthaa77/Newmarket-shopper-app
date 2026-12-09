@@ -734,3 +734,62 @@
   border-color: #48978d;
   color: #b7f2e7;
 }
+
+/* Premium Newmarket button finish: layered teal-blue gradients, fine-line texture and soft depth. */
+:root {
+  --button-start: #0b7f82;
+  --button-mid: #145f78;
+  --button-end: #183957;
+  --button-shadow: 0 7px 18px rgba(18, 54, 79, .20), inset 0 1px 0 rgba(255,255,255,.22);
+  --button-shadow-hover: 0 11px 25px rgba(18, 54, 79, .26), inset 0 1px 0 rgba(255,255,255,.25);
+}
+:root[data-appearance="dark"] {
+  --button-start: #35bcb0;
+  --button-mid: #238e9d;
+  --button-end: #28648b;
+  --button-shadow: 0 7px 20px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255,255,255,.24);
+  --button-shadow-hover: 0 11px 26px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255,255,255,.3);
+}
+:where(.pill.primary, .chip.active, .chip[aria-pressed="true"], .map-toggle[aria-pressed="true"], .map-layer[aria-pressed="true"], .page-explore .explore-tabs a.selected, .overview-search button) {
+  color: #fff;
+  border-color: color-mix(in srgb, var(--button-mid) 76%, white);
+  background-color: var(--button-mid);
+  background-image:
+    linear-gradient(118deg, rgba(255,255,255,.17), transparent 48%),
+    repeating-linear-gradient(135deg, transparent 0 9px, rgba(255,255,255,.055) 9px 10px),
+    linear-gradient(140deg, var(--button-start), var(--button-mid) 54%, var(--button-end));
+  box-shadow: var(--button-shadow);
+}
+:where(.pill.primary, .chip.active, .chip[aria-pressed="true"], .map-toggle[aria-pressed="true"], .map-layer[aria-pressed="true"], .page-explore .explore-tabs a.selected, .overview-search button):is(:hover, :focus-visible) {
+  color: #fff;
+  border-color: color-mix(in srgb, var(--button-start) 65%, white);
+  background-color: var(--button-start);
+  background-image:
+    linear-gradient(118deg, rgba(255,255,255,.2), transparent 48%),
+    repeating-linear-gradient(135deg, transparent 0 9px, rgba(255,255,255,.065) 9px 10px),
+    linear-gradient(140deg, var(--button-start), var(--button-mid) 54%, var(--button-end));
+  box-shadow: var(--button-shadow-hover);
+  transform: translateY(-1px);
+}
+:where(.pill.primary, .chip.active, .chip[aria-pressed="true"], .map-toggle[aria-pressed="true"], .map-layer[aria-pressed="true"], .page-explore .explore-tabs a.selected, .overview-search button):active {
+  transform: translateY(0) scale(.98);
+}
+:where(.pill:not(.primary):not(.light):not(.outline-light), .chip:not(.active):not([aria-pressed="true"]), .icon-button) {
+  box-shadow: 0 3px 10px rgba(24, 57, 87, .075), inset 0 1px 0 rgba(255,255,255,.72);
+}
+:where(.pill:not(.primary):not(.light):not(.outline-light), .chip:not(.active):not([aria-pressed="true"]), .icon-button):is(:hover, :focus-visible) {
+  border-color: color-mix(in srgb, var(--brand-teal) 58%, var(--line));
+  box-shadow: 0 7px 16px rgba(24, 57, 87, .12), inset 0 1px 0 rgba(255,255,255,.8);
+}
+[data-appearance="dark"] :where(.pill:not(.primary):not(.light):not(.outline-light), .chip:not(.active):not([aria-pressed="true"]), .icon-button) {
+  box-shadow: 0 4px 13px rgba(0, 0, 0, .2), inset 0 1px 0 rgba(255,255,255,.07);
+}
+:where(.pill, .chip, .icon-button, .overview-search button):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--brand-teal) 72%, white);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.pill.primary, .chip.active, .chip[aria-pressed="true"], .map-toggle[aria-pressed="true"], .map-layer[aria-pressed="true"], .page-explore .explore-tabs a.selected, .overview-search button) {
+    transition: none;
+  }
+}
