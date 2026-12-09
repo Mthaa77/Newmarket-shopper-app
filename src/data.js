@@ -78,12 +78,18 @@ export const parking = [
 ];
 
 export const centreExceptions = Object.create(null);
-export const tradingHours = [
+const publishedTradingHours = [
   {days:'Monday–Friday',hours:'09:00–18:00'},
   {days:'Saturday',hours:'09:00–17:00'},
   {days:'Sunday',hours:'09:00–15:00'},
   {days:'Public holidays',hours:'09:00–15:00'},
 ];
+export const tradingHours = publishedTradingHours.map(row => ({...row}));
+
+export function publishedHoursToday(date = new Date()) {
+  return publishedTradingHours[scheduleIndex(date)].hours;
+}
+
 function scheduleIndex(date = new Date()) {
   if (isPublicHoliday(today(date))) return 3;
   const day = new Intl.DateTimeFormat('en-GB',{weekday:'short',timeZone:'Africa/Johannesburg'}).format(date);

@@ -5,15 +5,15 @@ import { courts } from './brochure-content.js';
 import * as promos from './promotions.js';
 import { today } from './campaigns.js';
 import { isPublicHoliday } from './public-holidays.js';
-import { amenities, events, findMatches, findPlace, groups, isOpenNow, localTimeSAST, mall, parking, placeLocation, places, serviceGroups, services, todayHours, tradingHours, tradingStatus } from './data.js';
+import { amenities, events, findMatches, findPlace, groups, isOpenNow, localTimeSAST, mall, parking, placeLocation, places, publishedHoursToday, serviceGroups, services, todayHours, tradingHours, tradingStatus } from './data.js';
 import { button, directions, empty, exploreTabs, heading, icon, iconLink, image, link, mapHref, pathFor, placeCard, placeHref, placeRow, row, safe, searchInput, section, statusBadge } from './ui.js';
 import { mallImage, photos } from './media.js';
-import { categoryImage, tenantImage } from './image-assets.js';
+import { tenantImage } from './image-assets.js';
 import { galleryView } from './gallery.js';
 import { homeContext } from './home-context.js';
 import { entranceForParking, entrancePins, nearestEntranceForStops, shopPins, walkingRoute } from './map-layout.js';
 import {
-  accessibilityHighlights, bulkyLoadingZones, carMeetupNote, centreNotices, centreTrustPillars, closingSoonStops,
+  accessibilityHighlights, bulkyLoadingZones, carMeetupNote, centreTrustPillars, closingSoonStops,
   companionsAlongRoute, estimateVisitRoute, isAgeRestricted, mallTrails, nearbyPairings, nearestGateForPlace,
   passportStatus, provenanceSources, rideshareNote, storeQuickAction, tradingCountdownLabel, trustMetadata, visitMoment,
 } from './mall-experience.js';
@@ -113,29 +113,25 @@ export function plannerView(selected, state) {
     }).join('')}</ul>`;
 }
 
-export function homeView(state, selected) {
-  const centreStatus = tradingStatus();
-  const moment = visitMoment();
-  const notices = centreNotices().filter(item => item.id === 'hours');
+export function homeHoursCopy(date = new Date()) {
+  const status = tradingStatus(null, date);
+  return status.state === 'unknown'
+    ? `<small>Published today: ${safe(publishedHoursToday(date))}</small><small>Live status not confirmed</small>`
+    : `<small>Today: ${safe(status.hours)}</small>${statusBadge(status)}`;
+}
+
+export function homeView(state, selected, date = new Date()) {
+  const moment = visitMoment(date);
   const context = homeContext({state, directory: places});
-  const mallPortals = exploreMallTiles();
-  const activities = events.map(event => ({
-    title: event.name,
-    label: event.label,
-    description: event.description,
-    photo: event.id === 'active-day' ? photos.interior.url : categoryImage(event.image),
-    href: pathFor('event', event.id),
-    action: 'Explore activity',
-  }));
-  const promotions = promos.heroPromotions();
-  const slides = [activities[0], ...promotions, ...activities.slice(1)];
-  const renderSlide = (slide, index) => `<article class="spotlight-slide">
-    <img src="${safe(slide.photo)}" alt="" ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}>
-    <div class="spotlight-copy"><p class="spotlight-label">${safe(slide.label)}</p><h2>${safe(slide.title)}</h2>
-      <p>${safe(slide.description)}</p>
-      ${link(slide.href, safe(slide.action) + icon('arrow'), 'spotlight-action')}
-    </div>
-  </article>`;
+  const mallPortals = exploreMallTiles().filter(portal => portal.id !== 'shop');
+  const featuredToday = promos.homeFeaturedPromotion() || {
+    title: 'See what’s on',
+    label: 'Around the mall',
+    description: 'Browse dining, shopping and fitness ideas for your next trip.',
+    photo: photos.interior.url,
+    href: pathFor('events'),
+    action: 'Explore what’s on',
+  };
   return `
     <div class="home-intro">
       <h1>Your day at Newmarket</h1>
@@ -144,31 +140,29 @@ export function homeView(state, selected) {
       </form>
     </div>
     <section class="today-actions" aria-label="Quick actions">
-      ${context.actions.map(action => link(pathFor(...action.route), `<span class="today-action-icon">${icon(action.icon)}</span><span><strong>${safe(action.label)}</strong><small>${safe(action.detail)}</small></span>${icon('right')}`, 'today-action')).join('')}
-    </section>
-    ${link(pathFor('exhibitions'), `<span class="today-action-icon">${icon('calendar')}</span><span><strong>Exhibition Courts</strong><small>Compare all ${courts.length} courts, rates and locations</small></span>${icon('right')}`, 'today-action home-exhibition-link')}
-    ${context.resume ? link(pathFor(...context.resume.route), context.resume.kind === 'visit' ? `<span><strong>Continue My Visit</strong><small>${context.resume.count} saved ${context.resume.count === 1 ? 'stop' : 'stops'}${context.resume.next ? ' · Next: ' + safe(context.resume.next) : ' · All stops visited'}</small></span>${icon('right')}` : `<span><strong>Find my parking</strong><small>${safe(context.resume.bay || 'Open your saved note')}</small></span>${icon('right')}`, 'today-resume') : ''}
-    <section class="visit-strip" aria-label="Visitor essentials">
-      ${link(pathFor('hours'),`<span class="visit-icon">${icon('clock')}</span><span><strong>Trading hours</strong><small>${centreStatus.state === 'unknown' ? 'Check hours with reception' : todayHours()}</small>${statusBadge(centreStatus)}</span>${icon('right')}`,'visit-tile')}
-      ${link(pathFor('navigate'),`<span class="visit-icon">${icon('map')}</span><span><strong>Mall map</strong><small>Find a shop</small></span>${icon('right')}`,'visit-tile')}
-      ${link(pathFor('navigate', 'arrival'),`<span class="visit-icon">${icon('route')}</span><span><strong>Getting here</strong><small>Directions &amp; 360°</small></span>${icon('right')}`,'visit-tile visit-tile-arrival')}
-    </section>
-    <section class="section home-spotlight" aria-label="Mall promotions and activities">
-      ${carousel('home-spotlight', slides, renderSlide, 'Mall promotions and activities',
-        '<button type="button" class="spotlight-play" data-rotation>Pause</button>' +
-        link(pathFor('promotions'), 'All offers ' + icon('arrow'), 'text-link spotlight-offers'))}
+      ${context.actions.map(action => link(pathFor(...action.route), `<span class="today-action-icon">${icon(action.icon)}</span><span><strong>${safe(action.label)}</strong><small>${safe(action.detail)}</small></span>${icon('right')}`, 'today-action today-action--' + action.id)).join('')}
     </section>
     ${brochureHomeLinks()}
+    ${context.resume ? link(pathFor(...context.resume.route), context.resume.kind === 'visit' ? `<span><strong>Continue My Visit</strong><small>${context.resume.count} saved ${context.resume.count === 1 ? 'stop' : 'stops'}${context.resume.next ? ' · Next: ' + safe(context.resume.next) : ' · All stops visited'}</small></span>${icon('right')}` : `<span><strong>Find my parking</strong><small>${safe(context.resume.bay || 'Open your saved note')}</small></span>${icon('right')}`, 'today-resume') : ''}
+    ${link(pathFor('hours'), `<span class="visit-icon">${icon('clock')}</span><span><strong>Trading hours</strong><span data-home-hours>${homeHoursCopy(date)}</span></span>${icon('right')}`, 'visit-tile home-hours')}
+    <section class="section home-feature" aria-label="Featured at Newmarket">
+      <article class="home-feature-card">
+        <img src="${safe(featuredToday.photo)}" alt="" loading="lazy">
+        <div class="home-feature-copy"><p class="eyebrow">${safe(featuredToday.label)}</p>
+          <h2>${safe(featuredToday.title)}</h2><p>${safe(featuredToday.description)}</p>
+          ${link(featuredToday.href, safe(featuredToday.action) + ' ' + icon('arrow'), 'pill primary')}
+        </div>
+      </article>
+    </section>
     <section class="section explore-mall-section" aria-labelledby="explore-mall-title">
       <div class="section-heading explore-mall-head">
         <div class="explore-mall-heading-copy">
           <p class="explore-mall-kicker">Browse by precinct</p>
           <h2 id="explore-mall-title">Explore the mall</h2>
-          <p class="explore-mall-sub">Jump directly into ${places.length} verified stores, dining spots, lifestyle venues and everyday services.</p>
+          <p class="explore-mall-sub">Find a bite, a workout or an everyday service.</p>
         </div>
         <div class="explore-mall-head-actions">
           ${button('open-now-directory', `${icon('clock')} Open right now`, 'explore-mall-open-btn')}
-          ${link(directory('shop'), `Full directory ${icon('arrow')}`, 'explore-mall-all')}
         </div>
       </div>
       <div class="overview-grid">${mallPortals.map(portal => link(
@@ -188,7 +182,6 @@ export function homeView(state, selected) {
         `overview-tile overview-tile--${portal.theme}`,
       )).join('')}</div>
     </section>
-    ${promos.shelf(null, state)}
     <div class="home-concierge-band">
       <section class="centre-brief-strip" aria-label="Right now at Newmarket">
         <div class="centre-brief-lead">
@@ -200,12 +193,9 @@ export function homeView(state, selected) {
             ${link(pathFor('service', 'accessibility'), `${icon('access')} Step-free & family info`, 'pill')}
           </div>
         </div>
-        <div class="centre-brief-facts">
-          ${notices.map(item => `<div class="centre-fact"><span class="centre-fact-icon">${icon(item.icon)}</span><div><strong>${safe(item.title)}</strong><small>${safe(item.detail)}</small></div></div>`).join('')}
-        </div>
       </section>
       <section class="planner-panel" aria-labelledby="planner-title">
-        <div class="planner-intro"><span class="planner-icon">${icon('list')}</span><h2 id="planner-title">Make the most of your visit</h2><p>Pick a ready-made itinerary, then keep your stops together in My Visit.</p></div>
+        <div class="planner-intro"><span class="planner-icon">${icon('list')}</span><h2 id="planner-title">Make the most of your visit</h2><p>Pick a ready-made itinerary, then keep your stops together in My Visit.</p>${link(pathFor('plan-trip'), 'Plan a store visit', 'text-link')}</div>
         <div id="visit-planner">${plannerView(selected || moment.plan, state)}</div>
       </section>
     </div>
@@ -232,7 +222,11 @@ export function homeView(state, selected) {
           )).join('')}
         </nav>
       </section>`;
-    })()}`;
+    })()}
+    <section class="section home-business" aria-label="For businesses">
+      <p class="eyebrow">For businesses</p>
+      ${link(pathFor('exhibitions'), `<span class="today-action-icon">${icon('calendar')}</span><span><strong>Exhibit at Newmarket</strong><small>Compare all ${courts.length} exhibition courts, rates and locations</small></span>${icon('right')}`, 'today-action home-exhibition-link')}
+    </section>`;
 }
 export function exploreView(group) {
   return renderExploreView(group);

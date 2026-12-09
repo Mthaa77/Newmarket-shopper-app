@@ -3,10 +3,13 @@ import assert from 'node:assert/strict';
 import {homeContext} from '../src/home-context.js';
 import {contextAction} from '../src/context-actions.js';
 import {homeView} from '../src/views.js';
+import {setHoursVerified, centreExceptions} from '../src/data.js';
+import {refresh} from '../src/promotions.js';
+import {today, samples} from '../src/campaigns.js';
 const places=[{id:'one',name:'First store'},{id:'two',name:'Second store'}];
 test('home prioritises saved visits and parking without inventing a next stop',()=>{
  const empty=homeContext({state:{wander:[],visited:[],car:null},directory:places});
- assert.deepEqual(empty.actions.map(x=>x.id),['navigate','offers','parking','stores']);assert.equal(empty.resume,null);
+ assert.deepEqual(empty.actions.map(x=>x.id),['stores','map','arrival','offers']);assert.equal(empty.resume,null);
  const visit=homeContext({state:{wander:['one','two'],visited:['one'],car:{bay:'A4'}},directory:places});
  assert.equal(visit.resume.next,'Second store');assert.equal(visit.resume.count,2);
  assert.equal(homeContext({state:{wander:[],car:{bay:'A4'}},directory:places}).resume.bay,'A4');
@@ -22,4 +25,68 @@ test('home renders usable task links and does not claim backup power or free par
  const html=homeView({wander:[],visited:[],car:null,favourites:[],bookmarks:[]});
  for(const href of ['#/navigate','#/promotions','#/commute','#/directory/shop'])assert.ok(html.includes('href="'+href+'"'),href);
  assert.doesNotMatch(html,/Backup power ready|Free open-air parking|Peak terrace dining/);
+ const quick = html.match(/<section class="today-actions"[\s\S]*?<\/section>/)[0];
+ assert.deepEqual([...quick.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),['#/directory/shop','#/navigate','#/commute','#/promotions']);
+ const start = ['aria-label="Quick actions"', 'About Newmarket', 'Around Alberton', 'Trading hours', 'aria-label="Featured at Newmarket"', 'A look around Newmarket', 'Open 360° Explorer','Exhibit at Newmarket'];
+ let position = -1;
+ for (const key of start) {
+   const next = html.indexOf(key, position + 1);
+   assert.ok(next > position, key);
+   position = next;
+ }
+ assert.equal((html.match(/href="#\/navigate"/g) || []).length,1);
+ assert.doesNotMatch(html,/data-carousel="home-spotlight"/);
+});
+
+const emptyState={wander:[],visited:[],car:null,favourites:[],bookmarks:[]};
+
+test('Home shows a labelled published schedule while live hours load, then the verified SAST status', () => {
+ const midnight = new Date('2026-12-08T22:16:00Z');
+ try {
+   setHoursVerified(false);
+   let html = homeView(emptyState, null, midnight);
+   assert.match(html,/Published today: 09:00–18:00/);
+   assert.doesNotMatch(html,/Hours unavailable|data-status="open"/);
+   setHoursVerified(true);
+   html = homeView(emptyState, null, midnight);
+   assert.match(html,/Opens at 09:00/);
+   centreExceptions['2026-12-09'] = '10:00–16:00';
+   html = homeView(emptyState, null, midnight);
+   assert.match(html,/Opens at 10:00/);
+   assert.match(html,/10:00–16:00/);
+ } finally {
+   delete centreExceptions['2026-12-09'];
+   setHoursVerified(true);
+ }
+});
+
+test('Home features one active published offer, never a demo, future or expired listing', async () => {
+ const original = globalThis.fetch;
+ const day = today();
+ const base = {store:'checkers-hyper',cover:'groceries',start:day,end:day,status:'approved',period:'Weekly'};
+ async function load(items) {
+   globalThis.fetch = async () => new Response(JSON.stringify({mode:'live',items}), {headers:{'content-type':'application/json'}});
+   await refresh();
+ }
+ try {
+   await load(samples(day));
+   let html = homeView(emptyState);
+   assert.match(html,/See what’s on/);
+   assert.doesNotMatch(html,/View promotion/);
+   await load([
+     ...samples(day),
+     {...base,id:'expired',title:'Expired offer',start:'2000-01-01',end:'2000-01-02',featured:true},
+     {...base,id:'future',title:'Future offer',start:'2099-01-01',end:'2099-01-02',featured:true},
+     {...base,id:'second',title:'Second published offer'},
+     {...base,id:'lead',title:'Featured published offer',featured:true},
+   ]);
+   html = homeView(emptyState);
+   assert.match(html,/Featured published offer/);
+   assert.match(html,/href="#\/promotion\/lead"/);
+   assert.equal((html.match(/View promotion/g)||[]).length,1);
+   assert.doesNotMatch(html,/Second published offer|Expired offer|Future offer|Make time for lunch/);
+ } finally {
+   await load([]);
+   globalThis.fetch = original;
+ }
 });

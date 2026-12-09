@@ -23,10 +23,13 @@ const photoCards = [
 ];
 
 export function brochureHomeLinks() {
-  return `<nav class="brochure-home-links" aria-label="Plan your trip and learn about Newmarket">
-    ${link(path('plan-trip'), icon('route') + '<span>Plan your visit</span>', 'pill primary')}
-    ${link(path('around-alberton'), icon('map') + '<span>Around Alberton</span>', 'pill')}
-    ${link(path('about-mall'), icon('info') + '<span>About Newmarket</span>', 'pill')}
+  return `<nav class="home-discovery" aria-label="Get to know Newmarket">
+    ${[
+      ['about-mall','info','About Newmarket','The mall’s story and key facts'],
+      ['around-alberton','pin','Around Alberton','Places to visit nearby'],
+    ].map(([route,glyph,title,detail]) => link(path(route),
+      `<span class="today-action-icon">${icon(glyph)}</span><span><strong>${title}</strong><small>${detail}</small></span>${icon('right')}`,
+      'today-action home-discovery-link')).join('')}
   </nav>`;
 }
 

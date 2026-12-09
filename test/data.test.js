@@ -323,7 +323,7 @@ test('arrival view renders Smart-Gate Entrance A-E selector, coordinate directio
   assert.match(mapResults(initialMap('from', 'c')), /Find a shop from here/);
 });
 
-test('explore the mall portals render gold, red, blue and royal cards with real listing counts', async () => {
+test('explore portal counts cover all listings; Home puts the store directory above the other portals', async () => {
   const { exploreMallTiles, homeView } = await import('../src/views.js');
   const portals = exploreMallTiles();
   assert.deepEqual(portals.map(item => item.theme), ['gold', 'red', 'blue', 'royal']);
@@ -331,8 +331,9 @@ test('explore the mall portals render gold, red, blue and royal cards with real 
 
   const html = homeView({ wander: [] });
   assert.match(html, /class="section explore-mall-section"/);
-  assert.match(html, /Full directory/);
-  for (const portal of portals) {
+  assert.match(html, /href="#\/directory\/shop"[^>]*>.*Find a store/);
+  assert.doesNotMatch(html, /overview-tile--gold/);
+  for (const portal of portals.filter(item => item.id !== 'shop')) {
     assert(html.includes(`overview-tile--${portal.theme}`));
     assert(html.includes(portal.countLabel));
     assert(html.includes(portal.cta));

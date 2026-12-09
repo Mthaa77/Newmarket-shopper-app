@@ -209,19 +209,19 @@ function catalogueCard(c, state = {}) {
   </article>`;
 }
 
-export function heroPromotions() {
-  return live().slice(0, 2).map(campaign => {
-    const store = findPlace(campaign.store);
-    const kind = campaign.preview || previewDeployment ? 'Promotion preview' : store?.name || 'Promotion';
-    return {
-      title: campaign.title,
-      label: kind,
-      description: `${store ? store.name + ' · ' : ''}${urgencyLabel(campaign.end)}`,
-      photo: img(campaign),
-      href: pathFor('promotion', campaign.id),
-      action: 'View promotion',
-    };
-  });
+export function homeFeaturedPromotion() {
+  if (mode !== 'live') return null;
+  const campaign = live().find(item => !item.preview && !sampleOffer(item));
+  if (!campaign) return null;
+  const store = findPlace(campaign.store);
+  return {
+    title: campaign.title,
+    label: 'Featured offer',
+    description: `${store ? store.name + ' · ' : ''}${urgencyLabel(campaign.end)}`,
+    photo: img(campaign),
+    href: pathFor('promotion', campaign.id),
+    action: 'View promotion',
+  };
 }
 
 export function shelf(store, state = {}) {

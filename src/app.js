@@ -1452,8 +1452,16 @@ document.querySelector('.skip').addEventListener('click',event => {
   event.preventDefault();
   document.querySelector('#main').focus();
 });
+function refreshHomeHours() {
+  const hours = app.querySelector('[data-home-hours]');
+  if (!hours) return;
+  const copy = views.homeHoursCopy();
+  if (hours.innerHTML !== copy) hours.innerHTML = copy;
+}
+
 window.addEventListener('offline', () => {
   setHoursVerified(false);
+  refreshHomeHours();
   directoryStatus.unavailable = true;
   directoryStatus.fetchedAt = loadDirectorySnapshot()?.fetchedAt || null;
   for (const badge of app.querySelectorAll('.status-badge[data-status="open"],.status-badge[data-status="closing"],.status-badge[data-status="closed"]')) {
@@ -1468,8 +1476,9 @@ window.addEventListener('offline', () => {
 });
 window.addEventListener('online', () => {
   void promos.initialisePromotions().then(() => {
+    refreshHomeHours();
     if (refreshSearchResults()) return;
-    if (!app.querySelector('form,dialog[open],.photo-gallery :focus') && !pendingNavigation)
+    if (!app.querySelector('form :focus,dialog[open],.photo-gallery :focus') && !pendingNavigation)
       render({preserveGallery:parseRoute()[0] === 'home'});
   });
 });
@@ -1477,6 +1486,7 @@ render({scroll:0});
 void registerPwa();
 
 promos.initialisePromotions().then(async () => {
+  refreshHomeHours();
   // Show a failed directory refresh without replacing focused controls or the gallery.
   const statusMain = app.querySelector('#main');
   if (directoryStatus.unavailable && statusMain && !statusMain.querySelector('[data-directory-unavailable]')) {
