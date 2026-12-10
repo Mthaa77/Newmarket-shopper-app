@@ -115,10 +115,20 @@ export function plannerView(selected, state) {
 
 export function homeHoursCopy(date = new Date()) {
   const status = tradingStatus(null, date);
-  return status.state === 'unknown'
-    ? `<small>Published today: ${safe(publishedHoursToday(date))}</small><small>Live status not confirmed</small>`
-    : `<small>Today: ${safe(status.hours)}</small>${statusBadge(status)}`;
+  if (status.state === 'unknown') {
+    return `<small>Published today: ${safe(publishedHoursToday(date))}</small><small>Live status not confirmed</small>`;
+  }
+  const label = status.label.startsWith('Opens at ') ? 'Closed · ' + status.label
+    : status.state === 'closing' ? 'Open now · ' + status.label : status.label;
+  const visibleStatus = status.state === 'open' ? {...status, label:'Open now'} : {...status, label};
+  return `${statusBadge(visibleStatus)}${status.state === 'open' ? `<small>${safe(status.label)}</small>` : ''}`;
 }
+
+const homeActionEtching = {
+  stores: '<path d="M33 66 84 41l39 21-52 26Z M33 76l38 22 52-26 M33 86l38 22 52-26 M72 88v20 M84 41v20m-35 12 50-25m-32 34 50-26"/>',
+  map: '<path d="M18 81l25-35 29 9 37-24 24 11 M21 98l27-39 27 8 39-27 26 9 M33 109l25-38 21 8 39-27 26 10 M68 78l-3 24m47-57 11 33 M45 62l13 9"/>',
+};
+const actionArt = id => homeActionEtching[id] ? `<svg class="home-action-etch" viewBox="0 0 146 110" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true" focusable="false">${homeActionEtching[id]}</svg>` : '';
 
 export function homeView(state, selected, date = new Date()) {
   const moment = visitMoment(date);
@@ -141,9 +151,9 @@ export function homeView(state, selected, date = new Date()) {
       </form>
     </div>
     <section class="today-actions" aria-label="Quick actions">
-      ${context.actions.map(action => link(pathFor(...action.route), `<span class="today-action-icon">${icon(action.icon)}</span><span><strong>${safe(action.label)}</strong><small>${safe(action.detail)}</small></span>${icon('right')}`, 'today-action today-action--' + action.id + (['stores','map'].includes(action.id) ? ' today-action--primary' : ' today-action--secondary'))).join('')}
+      ${context.actions.map(action => link(pathFor(...action.route), `<span class="today-action-icon">${icon(action.icon)}</span><span><strong>${safe(action.label)}</strong><small>${safe(action.detail)}</small></span>${actionArt(action.id)}${icon('right')}`, 'today-action today-action--' + action.id + (['stores','map'].includes(action.id) ? ' today-action--primary' : ' today-action--secondary'))).join('')}
     </section>
-    ${link(pathFor('hours'), `<span class="visit-icon">${icon('clock')}</span><span><strong>Trading hours</strong><span data-home-hours>${homeHoursCopy(date)}</span></span>${icon('right')}`, 'visit-tile home-hours')}
+    ${link(pathFor('hours'), `<span class="visit-icon">${icon('clock')}</span><span><strong>Trading hours</strong><span data-home-hours>${homeHoursCopy(date)}</span></span><span class="home-time" aria-label="Alberton local time"><time data-home-clock datetime="${safe(localTimeSAST(date))}">${safe(localTimeSAST(date))}</time><small>SAST</small></span>${icon('right')}`, 'visit-tile home-hours')}
     <section class="section home-feature" aria-label="Featured at Newmarket">
       <article class="home-feature-card">
         <img src="${safe(featuredToday.photo)}" alt="${safe(featuredToday.alt || '')}" loading="lazy">

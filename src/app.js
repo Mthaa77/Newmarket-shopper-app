@@ -1455,9 +1455,27 @@ document.querySelector('.skip').addEventListener('click',event => {
 function refreshHomeHours() {
   const hours = app.querySelector('[data-home-hours]');
   if (!hours) return;
-  const copy = views.homeHoursCopy();
+  const now = new Date();
+  const copy = views.homeHoursCopy(now);
   if (hours.innerHTML !== copy) hours.innerHTML = copy;
+  const clock = app.querySelector('[data-home-clock]');
+  const time = localTimeSAST(now);
+  if (clock && clock.textContent !== time) {
+    clock.textContent = time;
+    clock.dateTime = time;
+  }
 }
+
+function tickHomeClock() {
+  refreshHomeHours();
+  // Align with the next clock minute; do not rerender Home or move focus.
+  window.setTimeout(tickHomeClock, 60000 - Date.now() % 60000 + 25);
+}
+tickHomeClock();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshHomeHours();
+});
+window.addEventListener('pageshow', refreshHomeHours);
 
 window.addEventListener('offline', () => {
   setHoursVerified(false);

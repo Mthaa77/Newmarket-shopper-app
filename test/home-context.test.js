@@ -49,11 +49,14 @@ test('Home shows a labelled published schedule while live hours load, then the v
    assert.doesNotMatch(html,/Hours unavailable|data-status="open"/);
    setHoursVerified(true);
    html = homeView(emptyState, null, midnight);
-   assert.match(html,/Opens at 09:00/);
+   assert.match(html,/Closed · Opens at 09:00/);
+   assert.match(html,/<time data-home-clock datetime="00:16">00:16<\/time>/);
+   assert.match(homeView(emptyState,null,new Date('2026-12-09T07:00:00Z')),/Open now/);
+   assert.match(homeView(emptyState,null,new Date('2026-12-09T16:00:00Z')),/Closed now/);
    centreExceptions['2026-12-09'] = '10:00–16:00';
    html = homeView(emptyState, null, midnight);
    assert.match(html,/Opens at 10:00/);
-   assert.match(html,/10:00–16:00/);
+   assert.match(homeView(emptyState,null,new Date('2026-12-09T14:00:00Z')),/Closed now/);
  } finally {
    delete centreExceptions['2026-12-09'];
    setHoursVerified(true);
