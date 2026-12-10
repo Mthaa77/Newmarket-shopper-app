@@ -54,8 +54,8 @@ const pages = {
       <h2>Promotion Studio & audit logging</h2>
       <p>Staff sign-in sets an HTTP-only session cookie. Staff accounts include a name, account ID, role and an assigned store where applicable. The Hub maintains a dated audit trail showing who submits or changes a promotion, who approves it and when directory records are updated.</p>
       <h2>Third-party services used by the preview</h2>
-      <p>When you open Getting here, interactive Google Maps and 360° Street View imagery load from Google Maps Platform and are subject to Google’s Privacy Policy and Google Maps / Google Earth Additional Terms of Service. If you tap Share on WhatsApp, your device opens WhatsApp with your chosen message.</p>
-      <p>${link('https://policies.google.com/privacy', 'Google privacy policy', 'text-link')} · ${link('https://maps.google.com/help/terms_maps/?utm_campaign=gmp_mcp_codeassist_v1_aistudio', 'Google Maps end user terms', 'text-link')}</p>
+      <p>When you open Getting here, embedded maps and 360° Street View imagery load directly from Google. Google explains how it handles information when those features load in its Privacy Policy. If you tap Share on WhatsApp, your device opens WhatsApp with your chosen message.</p>
+      <p>${link('https://policies.google.com/privacy', 'Google privacy policy', 'text-link')} · ${link('https://www.google.com/help/terms_maps/', 'Google Maps end user terms', 'text-link')}</p>
       <h2>Privacy & POPIA enquiries</h2>
       <p>For questions about information handled by the app, ${link('https://carterdigitals.co.za/contact', 'contact Carter Digitals', 'text-link')}. For personal information supplied directly to Mall at Newmarket management, contact mall reception on ${safe(mall.phone)}.</p>`,
   },
@@ -67,6 +67,9 @@ const pages = {
       <p>This independent preview is developed as a joint venture between Carter Digitals and Sihle Makama. For official centre notices, lease enquiries or urgent visitor alerts, use Mall at Newmarket’s website or contact reception.</p>
       <h2>Directory verification & mapping</h2>
       <p>Store listings, unit numbers and phone lines are checked against Mall at Newmarket’s published directory (${safe(trustMetadata.auditDate)}). Walking routes and 3D building heights are approximate guidance; follow physical signage and centre staff directions on site.</p>
+      <h2>Google Maps and Street View</h2>
+      <p>This app includes Google Maps features and content, including Street View. Your use of those features and content is subject to the current ${link('https://www.google.com/help/terms_maps/', 'Google Maps End User Additional Terms of Service', 'text-link')} and ${link('https://policies.google.com/privacy', 'Google Privacy Policy', 'text-link')}.</p>
+      <p>Google Maps and Street View are third-party services. Google and its imagery providers retain their rights in the imagery and map content. The app does not transfer any rights to that content.</p>
       <h2>Data provenance</h2>
       <div class="trust-table-wrap"><table class="trust-table"><thead><tr><th scope="col">Dataset</th><th scope="col">Verification</th><th scope="col">Coverage</th></tr></thead>
       <tbody>${provenanceSources.map(row => `<tr><th scope="row">${safe(row.source)}</th><td>${safe(row.cadence)}</td><td>${safe(row.scope)}</td></tr>`).join('')}</tbody></table></div>
