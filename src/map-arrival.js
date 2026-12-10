@@ -231,6 +231,7 @@ export function mapArrivalView(mode = 'driving', { gate = '', visitStops = [], c
           </div>
           <div id="gmp-live-views" hidden></div>
       </div>
+      <p class="muted" aria-label="Map content and privacy">Road maps and 360° imagery are provided by Google. ${link(pathFor('terms'), 'Maps terms', 'text-link')} · ${link(pathFor('privacy'), 'Privacy notice', 'text-link')}</p>
       <dialog class="arrival-viewer-dialog" aria-labelledby="arrival-dialog-title">
         <div class="arrival-dialog-head">
           <h2 id="arrival-dialog-title"></h2>
