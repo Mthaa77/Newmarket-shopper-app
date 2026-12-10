@@ -1053,3 +1053,54 @@
 @media (max-width: 350px) {
   .page-home .home-discovery-link > svg:last-child { display: none; }
 }
+
+/* Give wayfinding the visual lead; make planning links and hours compact. */
+.page-home .today-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 12px 8px;
+}
+:root .page-home .today-action--primary {
+  min-height: 72px;
+  padding: 10px;
+}
+:root .page-home .today-action--primary strong { font-size: clamp(.9rem, 2.8vw, 1.08rem); }
+:root .page-home .today-action--secondary {
+  min-height: 44px;
+  padding: 6px 9px;
+  border-radius: 12px;
+  background: var(--home-surface);
+  box-shadow: none;
+}
+:root .page-home .today-action--secondary::before { content: none; }
+.page-home .today-action--secondary small { display: none; }
+:root .page-home .today-action--secondary .today-action-icon {
+  width: 27px;
+  height: 27px;
+  border: 0;
+  box-shadow: none;
+  background: var(--home-accent-surface);
+  color: var(--brand-action);
+}
+.page-home .today-action--secondary .today-action-icon svg { width: 17px; height: 17px; }
+:root .page-home .home-hours {
+  min-height: 48px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: var(--home-surface);
+  box-shadow: none;
+}
+:root .page-home .home-hours::before { content: none; }
+.page-home .home-hours .visit-icon { width: 28px; height: 28px; border-radius: 9px; }
+.page-home .home-hours .visit-icon svg { width: 16px; height: 16px; }
+.page-home .home-feature { margin-top: clamp(12px, 2vw, 22px); }
+.page-home .home-feature-card img { object-position: 50% 42%; }
+.page-home .home-discovery { margin: 12px 0; }
+:root .page-home .home-discovery-link {
+  background: var(--home-surface);
+  box-shadow: none;
+}
+:root .page-home .home-discovery-link::before { content: none; }
+@media (min-width: 701px) {
+  .page-home .today-actions { grid-template-columns: 1.3fr 1.3fr 1fr 1fr; align-items: center; }
+}

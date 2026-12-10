@@ -125,12 +125,13 @@ export function homeView(state, selected, date = new Date()) {
   const context = homeContext({state, directory: places});
   const mallPortals = exploreMallTiles().filter(portal => portal.id !== 'shop');
   const featuredToday = promos.homeFeaturedPromotion() || {
-    title: 'See what’s on',
-    label: 'Around the mall',
-    description: 'Browse dining, shopping and fitness ideas for your next trip.',
-    photo: photos.interior.url,
-    href: pathFor('events'),
-    action: 'Explore what’s on',
+    title: 'Find a lunch spot',
+    label: 'Visit Newmarket',
+    description: 'Explore cafés, sit-down restaurants and quick bites at the mall.',
+    photo: photos.entrance.url,
+    alt: photos.entrance.alt,
+    href: directory('dine'),
+    action: 'Browse dining',
   };
   return `
     <div class="home-intro">
@@ -140,20 +141,20 @@ export function homeView(state, selected, date = new Date()) {
       </form>
     </div>
     <section class="today-actions" aria-label="Quick actions">
-      ${context.actions.map(action => link(pathFor(...action.route), `<span class="today-action-icon">${icon(action.icon)}</span><span><strong>${safe(action.label)}</strong><small>${safe(action.detail)}</small></span>${icon('right')}`, 'today-action today-action--' + action.id)).join('')}
+      ${context.actions.map(action => link(pathFor(...action.route), `<span class="today-action-icon">${icon(action.icon)}</span><span><strong>${safe(action.label)}</strong><small>${safe(action.detail)}</small></span>${icon('right')}`, 'today-action today-action--' + action.id + (['stores','map'].includes(action.id) ? ' today-action--primary' : ' today-action--secondary'))).join('')}
     </section>
-    ${brochureHomeLinks()}
-    ${context.resume ? link(pathFor(...context.resume.route), context.resume.kind === 'visit' ? `<span><strong>Continue My Visit</strong><small>${context.resume.count} saved ${context.resume.count === 1 ? 'stop' : 'stops'}${context.resume.next ? ' · Next: ' + safe(context.resume.next) : ' · All stops visited'}</small></span>${icon('right')}` : `<span><strong>Find my parking</strong><small>${safe(context.resume.bay || 'Open your saved note')}</small></span>${icon('right')}`, 'today-resume') : ''}
     ${link(pathFor('hours'), `<span class="visit-icon">${icon('clock')}</span><span><strong>Trading hours</strong><span data-home-hours>${homeHoursCopy(date)}</span></span>${icon('right')}`, 'visit-tile home-hours')}
     <section class="section home-feature" aria-label="Featured at Newmarket">
       <article class="home-feature-card">
-        <img src="${safe(featuredToday.photo)}" alt="" loading="lazy">
+        <img src="${safe(featuredToday.photo)}" alt="${safe(featuredToday.alt || '')}" loading="lazy">
         <div class="home-feature-copy"><p class="eyebrow">${safe(featuredToday.label)}</p>
           <h2>${safe(featuredToday.title)}</h2><p>${safe(featuredToday.description)}</p>
           ${link(featuredToday.href, safe(featuredToday.action) + ' ' + icon('arrow'), 'pill primary')}
         </div>
       </article>
     </section>
+    ${brochureHomeLinks()}
+    ${context.resume ? link(pathFor(...context.resume.route), context.resume.kind === 'visit' ? `<span><strong>Continue My Visit</strong><small>${context.resume.count} saved ${context.resume.count === 1 ? 'stop' : 'stops'}${context.resume.next ? ' · Next: ' + safe(context.resume.next) : ' · All stops visited'}</small></span>${icon('right')}` : `<span><strong>Find my parking</strong><small>${safe(context.resume.bay || 'Open your saved note')}</small></span>${icon('right')}`, 'today-resume') : ''}
     <section class="section explore-mall-section" aria-labelledby="explore-mall-title">
       <div class="section-heading explore-mall-head">
         <div class="explore-mall-heading-copy">

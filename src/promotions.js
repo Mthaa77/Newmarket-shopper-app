@@ -217,7 +217,7 @@ export function homeFeaturedPromotion() {
   return {
     title: campaign.title,
     label: 'Featured offer',
-    description: `${store ? store.name + ' · ' : ''}${urgencyLabel(campaign.end)}`,
+    description: `${store ? store.name + ' · ' : ''}Ends ${displayDate(campaign.end)}`,
     photo: img(campaign),
     href: pathFor('promotion', campaign.id),
     action: 'View promotion',

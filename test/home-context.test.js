@@ -27,7 +27,7 @@ test('home renders usable task links and does not claim backup power or free par
  assert.doesNotMatch(html,/Backup power ready|Free open-air parking|Peak terrace dining/);
  const quick = html.match(/<section class="today-actions"[\s\S]*?<\/section>/)[0];
  assert.deepEqual([...quick.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),['#/directory/shop','#/navigate','#/commute','#/promotions']);
- const start = ['aria-label="Quick actions"', 'About Newmarket', 'Around Alberton', 'Trading hours', 'aria-label="Featured at Newmarket"', 'A look around Newmarket', 'Open 360° Explorer','Exhibit at Newmarket'];
+ const start = ['aria-label="Quick actions"', 'Trading hours', 'aria-label="Featured at Newmarket"', 'About Newmarket', 'Around Alberton', 'A look around Newmarket', 'Open 360° Explorer','Exhibit at Newmarket'];
  let position = -1;
  for (const key of start) {
    const next = html.indexOf(key, position + 1);
@@ -71,7 +71,10 @@ test('Home features one active published offer, never a demo, future or expired 
  try {
    await load(samples(day));
    let html = homeView(emptyState);
-   assert.match(html,/See what’s on/);
+   assert.match(html,/Find a lunch spot/);
+   const feature = html.match(/<article class="home-feature-card"[\s\S]+?<\/article>/)[0];
+   assert.match(feature,/newmarket-entrance\.webp/);
+   assert.match(feature,/href="#\/directory\/dine"/);
    assert.doesNotMatch(html,/View promotion/);
    await load([
      ...samples(day),
@@ -82,6 +85,7 @@ test('Home features one active published offer, never a demo, future or expired 
    ]);
    html = homeView(emptyState);
    assert.match(html,/Featured published offer/);
+   assert.match(html,/Checkers Hyper · Ends \d{1,2} /);
    assert.match(html,/href="#\/promotion\/lead"/);
    assert.equal((html.match(/View promotion/g)||[]).length,1);
    assert.doesNotMatch(html,/Second published offer|Expired offer|Future offer|Make time for lunch/);
