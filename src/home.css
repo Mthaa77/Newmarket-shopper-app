@@ -1104,3 +1104,14 @@
 @media (min-width: 701px) {
   .page-home .today-actions { grid-template-columns: 1.3fr 1.3fr 1fr 1fr; align-items: center; }
 }
+@media (max-width: 380px) {
+  .page-home .home-intro h1 {
+    max-inline-size: none;
+    font-size: clamp(1.78rem, 8.3vw, 1.95rem);
+    line-height: 1.06;
+  }
+  .page-home .home-intro { gap: 8px; margin-bottom: 8px; }
+  .page-home .today-actions { margin-top: 8px; gap: 6px; }
+  :root .page-home .today-action--primary small { display: none; }
+  :root .page-home .today-action--primary { min-height: 62px; }
+}
