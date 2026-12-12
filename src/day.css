@@ -95,3 +95,84 @@
 .trail-ticket p{color:#ecf9f8;font-size:.85rem;margin:14px 0 0}
 @media(prefers-reduced-motion:no-preference){[data-motion=full] .trail-stamps .collected b{animation:stamp-in .3s ease-out}}
 @keyframes stamp-in{from{transform:scale(1.35) rotate(18deg);opacity:.25}}
+/* More: a modal sheet with one scroll area and persistent close control. */
+#mall-menu{--sheet:#f4f8fa;--panel:#fff;--text:#173647;--sub:#526b78;--accent:#126e67;background:var(--sheet);color:var(--text);width:min(620px,calc(100% - 24px));padding:0;overflow:hidden;border-radius:29px;border:1px solid #ffffff40;box-shadow:0 35px 110px #00172b66}
+[data-appearance=dark] #mall-menu{--sheet:#102333;--panel:#192f43;--text:#f6fbff;--sub:#b3c9d8;--accent:#92ecde}
+#mall-menu[open]{display:flex;flex-direction:column;height:min(795px,93dvh);max-height:calc(100dvh - 16px - env(safe-area-inset-top))}
+#mall-menu [hidden],#day-results[hidden]{display:none!important}
+#mall-menu::backdrop{background:#041a2c99;backdrop-filter:blur(12px) saturate(.8)}
+#mall-menu .menu-heading{flex:none;margin:0;padding:22px 23px;background:linear-gradient(95deg,#102c40 8%,#133348c9 51%,#06162742),url(/public/media/newmarket-entrance.webp) center 51%/cover;color:white}
+#mall-menu .menu-heading span{font:700 .63rem 'Open Sans',sans-serif;letter-spacing:.16em;color:#a1ece4}
+#mall-menu h2{color:white;-webkit-text-fill-color:white;letter-spacing:-.035em;font:700 clamp(1.6rem,5vw,2rem)/1.2 'Playfair Display',serif;margin:4px 0 0}
+#mall-menu .icon-button{background:#112e41bb;color:#fff;border:1px solid #ffffff75;width:44px;height:44px;backdrop-filter:blur(8px)}
+.menu-scroll{overflow-y:auto;overscroll-behavior:contain;padding:0 18px max(22px,env(safe-area-inset-bottom));scrollbar-width:thin;scroll-padding-top:132px;flex:1}
+.menu-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:16px}
+.menu-picks a{padding:14px 6px;display:grid;justify-items:center;gap:3px;border-radius:19px;color:#133e47;background:linear-gradient(145deg,#d5fbf5,#b5e6e5);box-shadow:inset 0 1px 1px #fff,0 5px 14px #142f3e09;text-align:center}
+.menu-picks a:nth-child(2){background:linear-gradient(145deg,#e4efff,#c5dcf7);color:#24446a}
+.menu-picks a:last-child{background:linear-gradient(145deg,#fff0d7,#f8d7b7);color:#693a26}
+.menu-picks svg{width:24px;height:24px;margin-bottom:5px}
+.menu-picks strong{font:700 .89rem 'Open Sans',sans-serif;color:inherit}
+.menu-picks small{font-size:.71rem;line-height:1.3;color:inherit}
+.menu-tools{position:sticky;top:0;background:var(--sheet);z-index:4;padding:14px 0 11px}
+.menu-tools label{display:flex;align-items:center;gap:10px;padding:0 15px;border-radius:15px;background:var(--panel);border:1px solid #89a6b445}
+.menu-tools label:focus-within{outline:2px solid var(--accent)}
+.menu-tools svg{width:19px;height:19px}
+#mall-menu input{color:var(--text);background:transparent;border:0;padding:0;min-width:0;width:100%;font-size:16px;min-height:46px;outline:none;box-shadow:none}
+#mall-menu input::placeholder{color:var(--sub)}
+.menu-switch{display:flex;gap:3px;padding:3px;border-radius:16px;background:#7b9eaf20;margin-top:12px}
+.menu-switch button{flex:1;min-height:42px;border-radius:13px;color:var(--sub);font-weight:700;font-size:.85rem;border:0;background:transparent}
+.menu-switch button[aria-pressed=true]{background:var(--panel);box-shadow:0 3px 9px #17364714;color:var(--accent)}
+#mall-menu .menu-grid{display:block}
+#mall-menu .menu-group{background:var(--panel);padding:4px 12px;border:1px solid #89a6b430;border-radius:21px;box-shadow:0 8px 22px #15334f08;margin-bottom:10px}
+#mall-menu h3{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#mall-menu .menu-link{display:grid;grid-template-columns:41px 1fr 17px;gap:12px;padding:11px 3px;min-height:65px;width:100%;text-align:left;color:var(--text);border:0;border-radius:0;background:none}
+#mall-menu .menu-link:not(:last-child){border-bottom:1px solid #8daab430}
+#mall-menu .menu-link strong{font:700 .93rem 'Open Sans',sans-serif;color:inherit;letter-spacing:-.015em}
+#mall-menu .menu-link small{color:var(--sub);font-size:.76rem;margin-top:2px}
+#mall-menu .menu-glyph{width:41px;height:41px;border-radius:14px;background:#42c0bb20;color:var(--accent);display:grid;place-items:center}
+#mall-menu .menu-glyph svg{width:21px;height:21px}
+#mall-menu .menu-link:nth-child(3n+2) .menu-glyph{background:#79a5ef25;color:var(--text)}
+#mall-menu .menu-link:nth-child(3n) .menu-glyph{background:#eb9f6326;color:var(--text)}
+#mall-menu .menu-link:hover strong{color:var(--accent)}
+@media(max-width:620px){
+ #mall-menu{margin:auto auto 0;width:100%;border-radius:26px 26px 0 0;border-bottom:none}
+ #mall-menu .menu-heading{padding:16px 18px}
+ .menu-scroll{padding-inline:13px}
+ .menu-picks{gap:6px;margin-top:12px}
+ .menu-picks strong{font-size:.8rem}
+ .menu-picks small{font-size:.66rem}
+}
+@media(max-height:560px){.menu-tools{position:static}.menu-scroll{scroll-padding-top:8px}#mall-menu .menu-heading{padding:9px 18px}}
+.page-home .home-intro{position:relative;z-index:6}
+.page-home #overview-search{position:relative;overflow:visible}
+#day-results{position:absolute;left:0;right:0;top:calc(100% + 7px);background:var(--home-surface);border-radius:20px;padding:6px;box-shadow:0 20px 42px #091a3540;max-height:45dvh;overflow:auto;margin:0}
+#day-results a{overflow-wrap:anywhere}
+.page-home .day-hero{touch-action:pan-y pinch-zoom}
+:root .page-home .overview-tile .portal-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;filter:brightness(.68)}
+:root .page-home .overview-tile::after{content:"";position:absolute;inset:0;width:100%;height:100%;background:linear-gradient(10deg,#0a2238 3%,#102b40c9 42%,transparent 95%);transform:none;opacity:1;z-index:1;border-radius:0}
+:root .page-home .overview-tile>:not(img){position:relative;z-index:2}
+:root .page-home .overview-tile :is(strong,small,.overview-tile-cta){color:white;-webkit-text-fill-color:white}
+:root .page-home .overview-count{background:#102d41e6;color:white}
+:root .page-home .overview-tile .overview-tile-arrow{color:#133647;background:#ddfff9}
+@keyframes sheet-rise{from{opacity:.3;transform:translateY(55px) scale(.97)}}
+@keyframes menu-row-in{from{opacity:0;translate:0 12px}}
+@keyframes route-flow{from{opacity:.4;translate:0 9px}}
+@keyframes slide-card{from{opacity:.35;translate:10px 0}}
+@keyframes tick-in{from{scale:.7;rotate:-18deg}65%{scale:1.1;rotate:4deg}}
+:root[data-motion=full] #mall-menu[open]{animation:sheet-rise .36s cubic-bezier(.2,.84,.22,1)}
+:root[data-motion=full] #mall-menu[open] :is(.menu-link,.menu-picks a),:root[data-motion=full] .section-enter,:root[data-motion=full] .route-enter :is(.today-actions a,.saved-row,.directory-card,.passport-trail-card,.offer-feature,.nearby-card):nth-child(-n+6){animation:menu-row-in .32s var(--ease-out) backwards;animation-delay:var(--step,0ms)}
+:is(.menu-link,.menu-picks a,.today-actions a,.saved-row,.directory-card,.passport-trail-card,.nearby-card):nth-child(2){--step:40ms}
+:is(.menu-link,.menu-picks a,.today-actions a,.saved-row,.directory-card,.passport-trail-card,.nearby-card):nth-child(3){--step:80ms}
+:is(.menu-link,.today-actions a,.saved-row,.directory-card,.nearby-card):nth-child(n+4){--step:110ms}
+:root[data-motion=full] #main.route-enter{animation:route-flow .31s var(--ease-out)}
+:root[data-motion=full] :is(.day-story:not([hidden]),.menu-group:not([hidden]),#day-results:not([hidden]),.day-more[open]>:not(summary)){animation:slide-card .28s var(--ease-out)}
+:root[data-motion=full] :is(.visited-toggle.is-visited,.visit-done-pill){animation:tick-in .32s var(--ease-out)}
+:root[data-motion=full] :is(.menu-picks a,.menu-glyph,.menu-link>svg,.menu-switch button,.day-tabs button,.portal-photo,.overview-tile-arrow){transition:transform .32s var(--ease-out),background-color .26s,color .26s,box-shadow .26s}
+:root[data-motion=full] .menu-picks a:active{transform:scale(.96)}
+@media(hover:hover){
+ :root[data-motion=full] .menu-link:hover .menu-glyph{transform:rotate(-6deg) scale(1.06)}
+ :root[data-motion=full] .menu-link:hover>svg{transform:translateX(3px)}
+ :root[data-motion=full] .overview-tile:hover .portal-photo{transform:scale(1.065)}
+ :root[data-motion=full] .overview-tile:hover .overview-tile-arrow{transform:rotate(-35deg)}
+ :root[data-motion=full] .menu-picks a:hover{transform:translateY(-3px)}
+}

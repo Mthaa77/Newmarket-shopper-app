@@ -143,6 +143,11 @@ function routinePanel(state) {
     ${current ? button('finish-trip','Finish trip','pill') : ''}</div></section>`;
 }
 
+export function dayMatches(query) {
+  return findMatches(places,query).slice(0,3).map(place=>row(placeHref(place),'pin',place.name,placeLocation(place))).join('') +
+    row(pathFor('search',query),'search','See all results',query);
+}
+
 export function homeView(state, selected, date = new Date()) {
   const moment = visitMoment(date);
   const context = homeContext({state, directory: places});
@@ -171,7 +176,7 @@ export function homeView(state, selected, date = new Date()) {
     <div class="home-intro">
 
       <form id="overview-search" class="overview-search" role="search">
-        ${icon('search')}<input name="query" type="search" aria-label="Find a store, restaurant or service" placeholder="Find a shop, meal or service" autocomplete="off"><button type="submit" aria-label="Search the mall">${icon('arrow')}</button>
+        ${icon('search')}<input name="query" type="search" aria-label="Find a store, restaurant or service" placeholder="Find a shop, meal or service" autocomplete="off"><button type="submit" aria-label="Search the mall">${icon('arrow')}</button><div id="day-results" class="rows" aria-live="polite" hidden></div>
       </form>
     </div>
     <section class="day-hero" aria-label="Featured at Newmarket">
@@ -198,7 +203,7 @@ export function homeView(state, selected, date = new Date()) {
     <section class="section explore-mall-section" aria-labelledby="explore-mall-title">
       <div class="section-heading explore-mall-head">
         <div class="explore-mall-heading-copy">
-          <p class="explore-mall-kicker">Browse by precinct</p>
+          <p class="explore-mall-kicker">Discover Newmarket</p>
           <h2 id="explore-mall-title">Explore the mall</h2>
           <p class="explore-mall-sub">Find a bite, a workout or an everyday service.</p>
         </div>
@@ -208,7 +213,7 @@ export function homeView(state, selected, date = new Date()) {
       </div>
       <div class="overview-grid">${mallPortals.map(portal => link(
         portal.path,
-        `<span class="overview-tile-top">
+        `<img class="portal-photo" loading="lazy" alt="" src="/public/media/brochure/${({red:'cafes',blue:'concourse',royal:'heritage'})[portal.theme]}.webp"><span class="overview-tile-top">
           <span class="shortcut-icon" aria-hidden="true">${icon(portal.glyph)}</span>
           <span class="overview-count">${safe(portal.countLabel)}</span>
         </span>

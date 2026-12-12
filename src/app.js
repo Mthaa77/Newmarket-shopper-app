@@ -1,6 +1,6 @@
 import { aboutMallView, aroundAlbertonView, brochureDirectoryView, planTripView, sitePlanView } from './brochure-views.js';
 import { exhibitionEventPlaceholder, exhibitionPanel, handleExhibitionForm, hydrateExhibitions } from './exhibition-ui.js';
-import { animateDock, captureDock, navigationDock, menuView, connectMenu, tabs, updateVisitBadge } from './navigation.js';
+import { animateDock, captureDock, dismissMenu, navigationDock, menuView, connectMenu, tabs, updateVisitBadge } from './navigation.js';
 import { preferences, applyPreferences, autoplayEnabled, reduceMotion, settingsView, writePreference } from './settings.js';
 import { connectGallery } from './gallery.js';
 import { directoryStatus } from './studio-admin.js';
@@ -321,7 +321,7 @@ function render({scroll = window.scrollY, focus = '', preserveGallery = false} =
     <main id="main" class="container page-${safe(page)}" tabindex="-1">${page === 'home' ? link(pathFor('reference'),'Independent preview','preview-disclosure') : ''}${directoryStatus.unavailable && ['home','explore','directory','place','navigate','hours','search'].includes(page) ? `<p role="status">${safe(directoryNotice(directoryStatus))}</p>` : ''}${content || empty('Page unavailable','This destination could not be found.',link(pathFor('home'),'Back to home','pill primary'))}
       ${trustFooter()}
     </main>
-    ${navigationDock(destination,state.wander.length)}${(() => { const action = !['home','events'].includes(page) && contextAction(page,state); return action ? link(pathFor(...action.route), `<strong>${safe(action.label)}</strong><span>${safe(action.detail)}</span>${icon('right')}`, 'dock-context') : ''; })()}${menuView()}`;
+    ${navigationDock(destination,state.wander.length)}${(() => { const action = !['home','events'].includes(page) && contextAction(page,state); return action ? link(pathFor(...action.route), `<strong>${safe(action.label)}</strong><span>${safe(action.detail)}</span>${icon('right')}`, 'dock-context') : ''; })()}${menuView(state.wander.length)}`;
   hydrateExhibitions(app);
   refreshPassTimer(app,render);
   const campaignForm = app.querySelector('#campaign-submit');
@@ -329,6 +329,7 @@ function render({scroll = window.scrollY, focus = '', preserveGallery = false} =
   document.body.classList.toggle('place-open',Boolean(place));
   animateDock(app,previousDock);
   connectMenu(app.querySelector('#mall-menu'));
+  if(page==='home') connectDay(app);
   if (page === 'navigate' && id === 'arrival') {
     arrivalExplorer = new AbortController();
     connectPublicArrivalViewer(app, arrivalExplorer.signal);
@@ -434,6 +435,40 @@ async function enterShopperApp(welcome) {
       app.querySelector('#main')?.focus({preventScroll:true});
     }
   }
+}
+
+function connectDay(root) {
+  const hero = root.querySelector('.day-hero');
+  const slides = [...hero.querySelectorAll('[data-slide]')];
+  if(current.heroSlide){
+    slides.forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.slide===current.heroSlide)));
+    hero.querySelectorAll('.day-story').forEach((el,i)=>{el.hidden=i!==Number(current.heroSlide);});
+  }
+  let start;
+  hero.addEventListener('touchstart',e=>{start=e.touches.length===1 ? e.touches[0] : null;},{passive:true});
+  hero.addEventListener('touchend',e=>{
+    if(!start || !e.changedTouches.length)return;
+    const last=e.changedTouches[0], dx=last.clientX-start.clientX, dy=last.clientY-start.clientY;
+    start=null;
+    if(Math.abs(dx)<50 || Math.abs(dx)<1.6*Math.abs(dy))return;
+    const current=slides.findIndex(tab=>tab.getAttribute('aria-pressed')==='true');
+    slides[(current-Math.sign(dx)+slides.length)%slides.length].click();
+  },{passive:true});
+  const form=root.querySelector('#overview-search');
+  const results=root.querySelector('#day-results');
+  const field=form.elements.query;
+  function suggest(){
+    const query=field.value.trim().slice(0,100);
+    results.innerHTML=query.length>=2 ? views.dayMatches(query) : '';
+    results.hidden=!results.innerHTML;
+  }
+  field.addEventListener('input',suggest);
+  field.addEventListener('focus',suggest);
+  form.addEventListener('focusout',e=>{if(!form.contains(e.relatedTarget))results.hidden=true;});
+  form.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){field.focus();results.hidden=true;}
+    if(e.key==='ArrowDown' && e.target===field && !results.hidden){e.preventDefault();results.querySelector('a')?.focus();}
+  });
 }
 
 function observeReveals(main) {
@@ -932,6 +967,7 @@ app.addEventListener('click',async event => {
     return;
   }
   if (action === 'day-slide') {
+    current.heroSlide = el.dataset.slide;
     const scene = el.closest('.day-hero');
     for (const tab of scene.querySelectorAll('[data-slide]')) tab.setAttribute('aria-pressed',String(tab===el));
     scene.querySelectorAll('.day-story').forEach((slide,i)=>{slide.hidden=i!==Number(el.dataset.slide);});
@@ -965,7 +1001,7 @@ app.addEventListener('click',async event => {
       menu.showModal();
       el.setAttribute('aria-expanded','true');
     }
-  } else if (action === 'close-menu') app.querySelector('#mall-menu').close();
+  } else if (action === 'close-menu') dismissMenu(app.querySelector('#mall-menu'));
   else if (action === 'open-shopper-tour') {
     const menu = el.closest('#mall-menu');
     const trigger = menu ? app.querySelector('[data-action="open-menu"][aria-expanded="true"]') : el;

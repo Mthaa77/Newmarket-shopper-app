@@ -7,13 +7,17 @@ export const tabs = [
 
 const groups = [
   ['Discover',[
-    ['promotions','tag','Promotions','Weekly and monthly offers'],
+    ['around-alberton','pin','Around Alberton','Explore the neighbourhood'],
+    ['about-mall','info','About Newmarket','Our story and the precinct'],
+    ['promotions','tag','Promotions','Browse retailer offers'],
     ['exhibitions','calendar','Exhibition Courts','Compare courts, rates and locations'],
-    ['events','spark','Things to do','Ideas for your next visit'],
-    [['explore','precinct'],'compass','Newmarket precinct','Entrances A–E, backup power & neighbourhood'],
+    ['events','spark','Things to do','Trails, stamps and more'],
+    [['explore','precinct'],'compass','Newmarket precinct','Entrances and nearby landmarks'],
     ['favourites','heart','Favourites','Stores you’ve saved'],
   ]],
-  ['Plan your visit',[
+  ['My visit',[
+    ['plan-trip','list','Plan a visit','Choose a store and an entrance'],
+    [['transport','find-my-car'],'car','Find my car','Save or retrieve your parking note'],
     [['navigate','arrival'],'route','360° Entrance explorer','Preview Gates A–E before you arrive'],
     ['hours','clock','Trading hours','Check when the centre opens'],
     ['commute','car','Directions & parking','Plan your arrival'],
@@ -83,10 +87,26 @@ export function animateDock(root, previous) {
   }
 }
 
-export function menuView() {
+function stopLabel(count) {
+  return count ? count + ' saved ' + (count === 1 ? 'stop' : 'stops') : 'Build a list';
+}
+
+export function menuView(visitCount = 0) {
   return `<dialog id="mall-menu" class="mall-menu" aria-labelledby="mall-menu-title">
-    <div class="menu-heading"><h2 id="mall-menu-title">More at Newmarket</h2>
+    <div class="menu-heading"><div><span> MALL AT NEWMARKET </span><h2 id="mall-menu-title">More to explore</h2></div>
       ${iconButton('close-menu','close','Close menu','autofocus')}</div>
+    <div class="menu-scroll">
+    <div class="menu-picks">
+      ${link('#/wander',icon('list')+`<strong>My Visit</strong><small data-menu-count>${stopLabel(visitCount)}</small>`)}
+      ${link('#/navigate/arrival',icon('compass')+'<strong>360° view</strong><small>See entrances</small>')}
+      ${link('#/events',icon('spark')+'<strong>Trails</strong><small>Earn stamps</small>')}
+    </div>
+    <div class="menu-tools">
+    <label>${icon('search')}<input type="search" placeholder="Search menu" aria-label="Search menu" autocomplete="off"></label>
+    <div class="menu-switch" role="group" aria-label="Menu category">
+      ${groups.map(([title],i)=>`<button type="button" data-group="${i}" aria-pressed="${!i}">${title}</button>`).join('')}
+    </div></div>
+    <p class="menu-empty" role="status" hidden>No matching tools. Try “parking” or “hours”.</p>
     <nav class="menu-grid" aria-label="More places in the app">
       ${groups.map(([heading,items]) => `<section class="menu-group"><h3>${heading}</h3>
         ${items.map(([route,glyph,title,description]) => link(pathFor(...[route].flat()),
@@ -96,30 +116,67 @@ export function menuView() {
           <button class="menu-link" type="button" data-action="open-suggestions" aria-haspopup="dialog" aria-controls="newmarket-suggestions">
           <span class="menu-glyph">${icon('chat')}</span><span><strong>Suggestions</strong><small>Share feedback or report a fix</small></span>${icon('right')}</button>` : ''}
       </section>`).join('')}
-    </nav>
+    </nav></div>
   </dialog>`;
 }
 
 export function connectMenu(dialog) {
+  const input = dialog.querySelector('input');
+  const tabs = [...dialog.querySelectorAll('[data-group]')];
+  const sections = [...dialog.querySelectorAll('.menu-group')];
+  const scroll = dialog.querySelector('.menu-scroll');
+  let active = 0;
+  function update() {
+    const query = input.value.toLowerCase().trim();
+    tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(!query && i===active)));
+    sections.forEach((section,i)=>{
+      for(const row of section.querySelectorAll('.menu-link')) {
+        row.hidden = Boolean(query && !row.textContent.toLowerCase().includes(query));
+      }
+      section.hidden = query ? !section.querySelector('.menu-link:not([hidden])') : i!==active;
+    });
+    dialog.querySelector('.menu-empty').hidden = sections.some(section=>!section.hidden);
+  }
+  tabs.forEach((tab,i)=>tab.addEventListener('click',()=>{
+    input.value=''; active=i; update(); scroll.scrollTop=0;
+  }));
+  input.addEventListener('input',()=>{update();scroll.scrollTop=0;});
+  update();
   const triggers = [...document.querySelectorAll('[data-action="open-menu"]')];
   dialog.addEventListener('close', () => {
+    input.value=''; active=0; update(); scroll.scrollTop=0;
     triggers.forEach(trigger => trigger.setAttribute('aria-expanded','false'));
+  });
+  dialog.addEventListener('cancel',event=>{
+    if(input.value){event.preventDefault();input.value='';update();return;}
+    event.preventDefault();dismissMenu(dialog);
   });
   dialog.addEventListener('click', event => {
     // A click on the backdrop is delivered to the dialog outside its bounds.
     if (event.target !== dialog) return;
     const bounds = dialog.getBoundingClientRect();
     if (event.clientX < bounds.left || event.clientX > bounds.right ||
-      event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+      event.clientY < bounds.top || event.clientY > bounds.bottom) dismissMenu(dialog);
   });
 }
 
 
 export function updateVisitBadge(visitCount) {
+  const count = document.querySelector('[data-menu-count]');
+  if (count) count.textContent = stopLabel(visitCount);
   const item = document.querySelector('[data-visit-dock]');
   if (!item) return;
   const badge = item.querySelector('.dock-count');
   badge.textContent = visitCount;
   badge.hidden = visitCount === 0;
   item.setAttribute('aria-label', visitCount ? `My Visit, ${visitCount} saved stops` : 'My Visit');
+}
+
+export function dismissMenu(dialog) {
+  if (!dialog.open || dialog.dataset.closing) return;
+  if (reduceMotion() || !dialog.animate) return dialog.close();
+  dialog.dataset.closing='true';
+  const end = ()=>{delete dialog.dataset.closing;if(dialog.open)dialog.close();};
+  dialog.animate([{opacity:1},{opacity:0,translate:'0 20px',scale:.985}],
+    {duration:155,easing:'ease-in'}).finished.then(end,end);
 }
