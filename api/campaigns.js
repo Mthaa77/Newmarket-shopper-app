@@ -50,6 +50,8 @@ export default async function handler(req,res){
    .map(({ photo, ...record }) => ({
      ...record, ...(campaignJpeg(photo) ? { imageUrl: campaignImagePath(record.id) } : {}),
    }));
+ if(!req.query.studio && !req.query.report && !req.headers?.cookie && !req.headers?.authorization)
+   res.setHeader('Vercel-CDN-Cache-Control','public, s-maxage=10');
  return res.json({mode,metrics,items,...(isPreview?{isPreview}: {}),...(named?{namedAccounts:true}:{})});
  }
  if(req.method!=='POST')return res.status(405).end();

@@ -161,7 +161,7 @@ test('saved visit progress and find-my-car summary render expected shopper detai
   });
   assert.match(wanderHtml, /1 of 2 stops visited/);
   assert.match(wanderHtml, /Suggested entrance:/);
-  assert.match(wanderHtml, /Order by shortest walk/);
+  assert.match(wanderHtml, /Suggest an order/);
 
   const carHtml = transportView('find-my-car', {
     car: { garage: 'heidelberg', entrance: 'b', bay: 'Row 4 near pillars', savedAt: '11:20' },
@@ -445,5 +445,22 @@ test('trip estimators, route companions, closing countdown and car meetup sharin
   assert.doesNotMatch(menuHtml, /Decathlon/i);
   assert.match(menuHtml, /data-action="open-suggestions"/);
 
-  assert.match(catalogue('All', 'all'), /offer-filter-group/);
+  assert.match(catalogue('All', 'all'), /Checking offers/);
+});
+
+test('partial trips never present a complete itinerary or a made-up shortcut',()=>{
+  const wander=['dis-chem','woolworths'];
+  const result=savedView('wander',{wander,visited:[]});
+  assert.match(result,/1 of 2 stops mapped/);
+  assert.doesNotMatch(result,/Suggested entrance:|visit-route-metrics|Suggest an order|On your route/);
+  assert.match(mapResults(initialMap('visit'),{visitStops:wander}),/Woolworths · Location pending/);
+});
+
+test('routines survive finishing a trip and stay out of the share link',()=>{
+  const state={wander:[],visited:[],routine:['dis-chem']};
+  assert.match(savedView('wander',state),/Start my routine/);
+  const result=savedView('wander',{...state,wander:['checkers-hyper']});
+  assert.match(result,/Replace routine/);
+  assert.doesNotMatch(result,/wa.me[^"]*dis-chem/);
+  assert.match(searchResults('pharmacy'),/2 stores · 1 trail/);
 });

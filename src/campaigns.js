@@ -34,6 +34,6 @@ export function samples(day = today()){
 
 // Public sample offers live only in the shopper UI and never enter the campaign store.
 export const sampleOffer = offer => Boolean(offer?.preview && /^preview-\d+$/.test(offer.id));
-export function shopperOffers(items, day = today()) {
-  return items.some(offer => active(offer, day)) ? items : [...items, ...samples(day)];
+export function shopperOffers(items) {
+  return items.filter(item => !sampleOffer(item));
 }

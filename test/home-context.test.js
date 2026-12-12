@@ -27,7 +27,7 @@ test('home renders usable task links and does not claim backup power or free par
  assert.doesNotMatch(html,/Backup power ready|Free open-air parking|Peak terrace dining/);
  const quick = html.match(/<section class="today-actions"[\s\S]*?<\/section>/)[0];
  assert.deepEqual([...quick.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),['#/directory/shop','#/navigate','#/commute','#/promotions']);
- const start = ['aria-label="Quick actions"', 'Trading hours', 'aria-label="Featured at Newmarket"', 'About Newmarket', 'Around Alberton', 'A look around Newmarket', 'Open 360° Explorer','Exhibit at Newmarket'];
+ const start = ['aria-label="Featured at Newmarket"', 'aria-label="Quick actions"', 'Trading hours', 'About Newmarket', 'Around Alberton', 'A look around Newmarket', 'Open 360° Explorer','Exhibit at Newmarket'];
  let position = -1;
  for (const key of start) {
    const next = html.indexOf(key, position + 1);
@@ -74,10 +74,10 @@ test('Home features one active published offer, never a demo, future or expired 
  try {
    await load(samples(day));
    let html = homeView(emptyState);
-   assert.match(html,/Find a lunch spot/);
-   const feature = html.match(/<article class="home-feature-card"[\s\S]+?<\/article>/)[0];
+   assert.match(html,/Your day at Newmarket/);
+   const feature = html.match(/<section class="day-hero"[\s\S]+?<\/section>/)[0];
    assert.match(feature,/newmarket-entrance\.webp/);
-   assert.match(feature,/href="#\/directory\/dine"/);
+   assert.match(feature,/href="#\/plan-trip"/);
    assert.doesNotMatch(html,/View promotion/);
    await load([
      ...samples(day),
@@ -96,4 +96,11 @@ test('Home features one active published offer, never a demo, future or expired 
    await load([]);
    globalThis.fetch = original;
  }
+});
+
+test('next stop, parking and completed trips take priority over the generic visit card',()=>{
+ const trip={...emptyState,wander:['dis-chem'],car:{bay:'South 2'}};
+ assert.match(homeView(trip),/My Visit · Next stop/);
+ assert.match(homeView({...trip,visited:trip.wander}),/Find my car/);
+ assert.match(homeView({...trip,visited:trip.wander,car:null}),/All stops done/);
 });

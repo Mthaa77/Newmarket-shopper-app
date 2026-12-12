@@ -97,7 +97,9 @@ function overview({ campaigns, week, demoEnabled }) {
   const mappedPins = Object.keys(shopPins).length;
   const withPhone = places.filter(place => Boolean(place.phone)).length;
   const directoryHealth = [
-    ['Published listings', number(places.length), 'Verified tenant records'],
+    ['Published listings', number(places.length), 'Directory records'],
+    ['Retailer schedules', number(places.filter(p=>p.hours?.some(Boolean)).length), 'At least one day supplied'],
+    ['Listing requests', number(staff.reviews.length), 'Awaiting marketing review'],
     ['Mapped shop pins', number(mappedPins), 'Interactive layout coverage'],
     ['Direct tenant lines', number(withPhone), 'With published phone numbers'],
     ['Last directory audit', trustMetadata.auditShort, trustMetadata.propertyOwner],
@@ -105,6 +107,10 @@ function overview({ campaigns, week, demoEnabled }) {
   return hero(campaigns,demoEnabled)+`<div class="hub-summary-head"><h2>Campaign summary</h2>
     ${week ? '<button type="button" class="hub-text-link" data-action="refresh-studio">Refresh summary</button>' : ''}</div><div class="hub-stats" aria-label="Campaign summary">${stats.map(([label,value,href,detail]) =>
     link(href,`<span>${label}</span><strong>${number(value)}</strong><small>${detail}</small>`,'hub-stat')).join('')}</div>
+    ${staff.enabled ? `<section class="hub-panel"><h2>Directory priorities</h2>
+    ${link(studioPath('directory'),staff.reviews.length+' listing requests','pill primary')}
+    <details class="day-more"><summary>Missing pins or hours · ${places.filter(p=>!shopPins[p.id] || !p.hours?.some(Boolean)).length}</summary>
+    ${places.filter(p=>!shopPins[p.id] || !p.hours?.some(Boolean)).map(p=>`<p>${link(studioPath('directory',p.id),safe(p.name),'text-link')} · ${[!shopPins[p.id] && 'Pin',!p.hours?.some(Boolean) && 'Hours'].filter(Boolean).join(' + ')}</p>`).join('')}</details></section>` : ''}
     <div class="hub-overview-grid">
       <section class="hub-panel"><div class="hub-panel-head"><h2>Campaign queue</h2><div class="hub-actions">
       ${link(studioPath('campaigns'),'View campaigns '+arrow(),'hub-text-link')}</div></div>
@@ -254,10 +260,29 @@ function retailerInvites(invitation) {
   </section>`;
 }
 
+function publicWalkthrough(storeId) {
+  const store = findPlace(storeId);
+  const covered = places.filter(p=>shopPins[p.id]).length;
+  const hours = places.filter(p=>p.hours?.some(Boolean)).length;
+  const values = store ? [['Unit',store.unit||'Pending'],['Shop pin',shopPins[store.id]?'Mapped':'Pending'],['Opening hours',store.hours?.some(Boolean)?'Supplied':'Pending']] :
+    [['Directory listings',places.length],['Mapped shops',covered],['Missing pins',places.length-covered],['Hours supplied',hours]];
+  const cards = values.map(([label,value])=>`<article><span>${safe(label)}</span><strong>${safe(String(value))}</strong></article>`).join('');
+  return `<section class="hub-panel"><p>Read-only preview · Public directory</p>
+    <h1>${store ? safe(store.name) : 'Centre readiness'}</h1>
+    <div class="review-grid">${cards}</div>
+    ${store ? `<p>${safe(store.description)}</p><div class="hub-actions">${link(pathFor('place',store.id),'Shopper view','pill primary')}${link(studioPath('review'),'All listings','pill')}</div>
+    <h2>Retailer workspace</h2><p>Signed-in retailers can submit corrections, propose offers and confirm passes. Weekly results are private to the branch.</p>` :
+    `<h2>Review a retailer</h2><p>Open a branch to check its public listing before promoting an offer.</p>
+    ${Object.entries(Object.groupBy(storeList(),p=>p.group)).map(([group,list])=>`<details class="day-more"><summary>${safe(({shop:'Shopping',dine:'Dining',entertain:'Lifestyle',services:'Services'})[group]||group)} · ${list.length}</summary>
+    ${list.map(p=>`<p>${link(studioPath('review',p.id),safe(p.name),'text-link')} · ${shopPins[p.id]?'Mapped':'Pin pending'}</p>`).join('')}</details>`).join('')}`}
+    ${link(studioPath(),'Staff sign-in','pill')}</section>`;
+}
+
 export function studioHub({ tab='overview', selected, mode, admin, previewDeployment, campaigns, week, report, chosenCampaign,
   reportSelection, latestPlacement, signPoint, issuedStaffKey, invitation }) {
   const demoEnabled = mode === 'live' && previewDeployment;
   const environment = mode === 'preview' ? 'Device preview' : previewDeployment ? 'Shared preview' : '';
+  if (tab === 'review' && previewDeployment) return hubShell(publicWalkthrough(selected),tab,environment,false);
   if (mode === 'live' && staff.account?.role === 'retailer') {
     return hubShell(retailerHome(staff.account),tab,environment,true);
   }
@@ -265,7 +290,7 @@ export function studioHub({ tab='overview', selected, mode, admin, previewDeploy
     const body = mode === 'live' ? (staff.enabled ? staffLogin('studio-login','Sign in') : `<form id="studio-login" method="post" class="campaign-form hub-form"><label>Marketing access key<input required type="password" name="key" autocomplete="current-password"></label><button class="pill primary">Open hub</button></form>`)
       : mode === 'loading' ? '<p role="status">Connecting to campaign storage…</p>'
       : '<p>Campaign storage is temporarily unavailable.</p><button type="button" class="pill" data-action="retry-studio">Try again</button>';
-    return hubShell(`<div class="hub-login">${studioPageHeading('Promotion Hub','Manage tenant offers for Mall at Newmarket.')}
+    return hubShell(`<div class="hub-login">${previewDeployment ? link(studioPath('review'),'Explore centre readiness','pill primary') : ''}${studioPageHeading('Promotion Hub','Manage tenant offers for Mall at Newmarket.')}
       <section class="hub-panel">${body}</section></div>`,tab,environment,false);
   }
   const current = campaigns.find(c => c.id === selected);

@@ -22,7 +22,7 @@ test('preview submission, approval, store placement and withdrawal',async()=>{
  await promos.moderate('preview-0','approve');assert.match(promos.shelf('mugg-and-bean'),/Make time for lunch/);
 });
 
-test('an empty live catalogue shows labelled samples without tracking or issuing a voucher', async t => {
+test('an empty live catalogue excludes samples without tracking or issuing a voucher', async t => {
  const writes=[];
  t.mock.method(globalThis,'fetch',async (url,options)=>{
    if(options?.method === 'POST') writes.push(url);
@@ -33,13 +33,13 @@ test('an empty live catalogue shows labelled samples without tracking or issuing
  t.after(()=>{globalThis.location=originalLocation;});
  await promos.refresh();
  const catalogue=promos.catalogue('All');
- assert.match(catalogue,/Demo offer/);
- assert.match(catalogue,/Make time for lunch/);
- assert.match(promos.catalogue('Monthly'),/Fresh picks for your basket/);
+ assert.doesNotMatch(catalogue,/Demo offer/);
+ assert.doesNotMatch(catalogue,/Make time for lunch/);
+ assert.doesNotMatch(promos.catalogue('Monthly'),/Fresh picks for your basket/);
  const detail=promos.detail('preview-0',{bookmarks:[],wander:[]});
- assert.match(detail,/No retailer discount is available/);
+ assert.match(detail,/Promotion unavailable/);
  assert.doesNotMatch(detail,/Claim Weekend Pass/);
- assert.match(detail,/newmarket\.example%2F%23%2Fpromotion%2Fpreview-0/);
+ assert.doesNotMatch(detail,/newmarket\.example%2F%23%2Fpromotion%2Fpreview-0/);
  promos.track('preview-0','view');
  assert.deepEqual(writes,[]);
 });

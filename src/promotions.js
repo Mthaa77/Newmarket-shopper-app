@@ -9,7 +9,7 @@ import { placementId, reportCsv, reportRows } from './campaign-report.js';
 import { placementPath, reportStoreName, studioPageHeading } from './studio-tools.js';
 import { wayfindingPoint } from './wayfinding-points.js';
 import { claimFromPage, passPanel, passRequest } from './weekend-pass.js';
-import { refreshDirectory, refreshStaff, signInStaff, signOutAccount, staff, staffLogin, studioRequest, loadAdmin } from './studio-admin.js';
+import { refreshDirectory, refreshStaff, signInStaff, signOutAccount, staff, staffLogin, studioRequest, loadRetailer, loadAdmin } from './studio-admin.js';
 import { campaignComposer, studioHub, studioPath } from './studio-hub.js';
 
 let items = [], mode = 'loading', admin = '', inbox = [];
@@ -99,9 +99,9 @@ export function filterCampaigns(list, { period = 'All', group = 'all', query = '
 }
 
 export function groupPromotionHighlight(group) {
-  const pool = live().length ? live() : samples();
+  const pool = live();
   const matching = pool.filter(c => findPlace(c.store)?.group === group);
-  const lead = matching[0] || pool[0] || null;
+  const lead = matching[0] || null;
   if (!lead) return null;
   const store = findPlace(lead.store);
   return {
@@ -288,6 +288,10 @@ export function catalogue(period, group, state = {}, query = '') {
   const labels = { all: 'All categories', dine: 'Dining', shop: 'Shopping', entertain: 'Lifestyle', services: 'Services' };
   const selectedGroup = Object.hasOwn(labels, group) ? group : 'all';
 
+  if (!allLive.length) return `<section class="day-hero empty-deals"><img src="${photos.cafe.url}" alt=""><div><small>NEWMARKET · OFFERS</small>
+    <h1>${mode === 'error' ? 'Offers temporarily unavailable' : mode === 'loading' ? 'Checking offers…' : 'No offers today'}</h1>
+    <p>${mode === 'error' ? 'Please reconnect and try again.' : 'Explore the restaurants and cafés for your next visit.'}</p>
+    ${link('#/directory/dine','Find a bite '+icon('arrow'),'day-cta')}</div></section>`;
   const soonCount = allLive.filter(c => {
     const d = daysRemaining(c.end);
     return d >= 0 && d <= 3;
@@ -309,7 +313,7 @@ export function catalogue(period, group, state = {}, query = '') {
   });
 
   const savedOffers = (state.bookmarks || [])
-    .map(id => allLive.find(c => c.id === id) || items.find(c => c.id === id))
+    .map(id => allLive.find(c => c.id === id))
     .filter(Boolean);
   const unpinnedSavedStores = [...new Set(savedOffers.map(c => c.store).filter(s => s && !(state.wander || []).includes(s)))];
   const walletStrip = savedOffers.length ? `<section class="offers-wallet" aria-label="Your saved deals">
@@ -336,7 +340,7 @@ export function catalogue(period, group, state = {}, query = '') {
   return `<section class="offers-hero">
     <img src="${photos.entrance.url}" width="1000" height="569" alt="" fetchpriority="high">
     <div>
-      <p class="eyebrow">Mall at Newmarket · ${allLive.length} active ${allLive.length === 1 ? 'offer' : 'offers'}${soonCount ? ` · ${soonCount} ending soon` : ''}</p>
+      <p class="eyebrow">${mode === "preview" || previewDeployment ? "Preview only" : "Mall at Newmarket"} · ${allLive.length} active ${allLive.length === 1 ? 'offer' : 'offers'}${soonCount ? ` · ${soonCount} ending soon` : ''}</p>
       <h1>Offers worth a visit</h1>
       <p>Browse offers from Newmarket retailers, build your shortlist and pin deal stores straight into My Visit.</p>
       <div class="offers-hero-actions">
@@ -539,6 +543,16 @@ async function coverPhoto(file) {
 export async function handleForm(form, route) {
   const b = Object.fromEntries(new FormData(form));
   const name = form.dataset.studioForm || form.getAttribute('id');
+  if (name === 'listing-proposal') {
+    await studioRequest({...b,action:'propose'});
+    await loadRetailer();
+    return 'Listing sent for review';
+  }
+  if (name === 'close-review') {
+    await studioRequest({...b,action:'reviewed'});
+    await loadAdmin();
+    return 'Review closed';
+  }
   if (name === 'directory-select') return { message: 'Listing opened', to: studioPath('directory', b.id) };
   if (name === 'directory-update') {
     const { record } = await studioRequest({ ...b, action: 'directory' });

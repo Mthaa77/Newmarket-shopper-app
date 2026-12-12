@@ -1,3 +1,4 @@
+import { metrics } from './campaign-report.js';
 import { places, findPlace, tradingHours, setHoursVerified } from './data.js';
 import { saveDirectorySnapshot, loadDirectorySnapshot } from './offline.js';
 import { applyDirectory, centreId, hoursFields } from './directory-content.js';
@@ -5,7 +6,7 @@ import { refreshShopPins } from './map-layout.js';
 import { link, pathFor, safe } from './ui.js';
 import { studioPageHeading } from './studio-tools.js';
 
-export const staff = { enabled: false, account: null, accounts: [], audit: [], issued: null };
+export const staff = { enabled: false, account: null, accounts: [], audit: [], reviews: [], weekly:null, issued: null };
 let directory = {};
 export const directoryStatus = { unavailable: false, fetchedAt: null };
 
@@ -20,11 +21,18 @@ export async function studioRequest(body, query = '') {
   return data;
 }
 
+export async function loadRetailer() {
+  staff.weekly = null;
+  const data = await studioRequest(null,'?retailer=1');
+  if (staff.account?.role === 'retailer' && data?.store === staff.account.store) staff.weekly = data;
+}
+
 export async function refreshStaff() {
   const data = await studioRequest(null, '?session=1');
   staff.enabled = Boolean(data);
   staff.account = data?.account || null;
   if (staff.account?.role === 'marketing') await loadAdmin();
+  if (staff.account?.role === 'retailer') await loadRetailer();
 }
 
 export async function loadAdmin() {
@@ -57,11 +65,12 @@ export async function signInStaff(id, code) {
   const result = await studioRequest({ action: 'login', id: id.trim().toLowerCase(), code: code.trim() });
   staff.account = result.account;
   if (staff.account.role === 'marketing') await loadAdmin();
+  if (staff.account.role === 'retailer') await loadRetailer().catch(()=>{});
 }
 
 export async function signOutAccount() {
   if (staff.enabled && staff.account) await studioRequest({ action: 'logout' });
-  Object.assign(staff, { account: null, accounts: [], audit: [], issued: null });
+  Object.assign(staff, { account: null, accounts: [], audit: [], reviews: [], weekly:null, issued: null });
 }
 
 export function staffLogin(id, submit) {
@@ -73,8 +82,18 @@ export function staffLogin(id, submit) {
 }
 
 export function retailerHome(account) {
+  const place = findPlace(account.store);
+  const week = staff.weekly?.store === account.store ? staff.weekly : null;
+  const summary = week ? `<section class="hub-panel"><h2>Your last seven days</h2><p>${safe(week.starts)} – ${safe(week.ends)} · Interactions across your campaigns</p>
+    <div class="hub-stats">${Object.entries(metrics).map(([key,label])=>`<div class="hub-stat"><span>${safe(label)}</span><strong>${Number(week.totals[key])}</strong></div>`).join('')}</div></section>` : '<p>Weekly figures unavailable. Refresh to retry.</p>';
   return studioPageHeading('Retailer workspace', findPlace(account.store)?.name || '') +
-    `<div class="hub-detail-grid">
+    summary + `<div class="hub-detail-grid"><section class="hub-panel"><h2>Check your listing</h2>
+    <p>${safe(place?.unit || 'Unit unconfirmed')} · ${safe(place?.phone || 'Phone unconfirmed')}</p>
+    ${link(pathFor('place',account.store),'View public details','pill')}
+    ${week?.pending ? '<p>Change awaiting marketing review.</p>' : `<form class="campaign-form" id="listing-proposal">
+      <input type="hidden" name="id" value="${safe(account.store)}">
+      <label>Changes for marketing<textarea name="note" maxlength="500" rows="4" required placeholder="Public hours, shop number or business telephone"></textarea></label>
+      <button class="pill primary">Send for review</button></form>`}</section>
       <section class="hub-panel"><h2>Submit an offer</h2><p>Send a campaign to Newmarket marketing for approval.</p>${link(pathFor('submit-promotion', account.store),'Create submission','pill primary')}</section>
       <section class="hub-panel"><h2>Weekend Pass</h2><p>Confirm vouchers at the till for your store.</p>${link(pathFor('redeem-pass', account.store),'Open redemption','pill')}</section>
     </div>`;
@@ -88,8 +107,14 @@ export function directoryView(selected) {
   const id = place?.id || centreId;
   const revision = directory[id]?.revision || '';
   const hours = place ? place.hours || [] : tradingHours.map(row => row.hours);
+  const queue = staff.reviews.map(item=>`<article class="hub-panel">
+    <h3>${safe(findPlace(item.id)?.name || item.id)}</h3><p>${safe(item.note)}</p>
+    ${link(pathFor('studio','directory',item.id),'Edit listing','pill primary')}
+    <form data-studio-form="close-review"><input type="hidden" name="id" value="${safe(item.id)}"><input type="hidden" name="revision" value="${safe(item.revision)}">
+    <button class="pill">Close review without publishing</button></form></article>`).join('');
   return studioPageHeading('Directory & hours', 'Publish listing updates directly to the shopper app.') +
-    `<div class="hub-detail-grid"><section class="hub-panel">
+    `${queue ? '<h2>Listing requests</h2>'+queue : ''}
+      <div class="hub-detail-grid"><section class="hub-panel">
       <form id="directory-select" class="campaign-form"><label>Listing<select name="id">
       <option value="${centreId}">Centre trading hours</option>${storeOptions(id)}</select></label><button class="pill">Open listing</button></form>
       </section><section class="hub-panel"><h2>${safe(place?.name || 'Centre trading hours')}</h2>

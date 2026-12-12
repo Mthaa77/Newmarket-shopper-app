@@ -40,9 +40,10 @@ export function welcomeView() {
         <div class="welcome-copy">
           <p class="welcome-location">${icon('pin')} Alberton, Gauteng</p>
           <h1 id="welcome-title">Welcome to <span>Newmarket</span></h1>
-          <p class="welcome-description"><strong>Your shopping and dining guide</strong>
-            Find stores and restaurants, explore the interactive 3D map, browse offers and save stops for your visit.</p>
+          <p class="welcome-description"><strong>Plan your visit</strong>
+            Find a shop, pick an entrance and keep your favourite stops together.</p>
           <button class="welcome-enter" type="button" data-action="enter-app">Enter the app ${icon('arrow')}</button>
+          <a class="welcome-fast" href="#/search">${icon('search')} Search the directory</a>
         </div>
         <footer class="welcome-credit">Independent preview by Carter Digitals and Sihle Makama</footer>
       </div>

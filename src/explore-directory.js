@@ -197,7 +197,7 @@ export function renderExploreView(group) {
   const theme = exploreGroupThemes[group] || 'slate';
   const listings = places.filter(place => place.group === group);
   const openCount = listings.filter(place => isOpenNow(place)).length;
-  const hoursKnown = tradingStatus().state !== 'unknown';
+  const hoursKnown = listings.some(p=>tradingStatus(p).state !== "unknown");
 
   const hero = `<div class="explore-cover">
     ${image(config.image, '', 'fetchpriority="high"')}
@@ -366,7 +366,7 @@ export function renderDirectoryResults(group, category, query = '', openOnly = f
     return empty(
       'No matching places',
       openOnly
-        ? 'No matching places are open right now. Try turning off the Open now filter.'
+        ? 'No matching places have confirmed open hours right now. Try turning off the Open now filter.'
         : 'Try another search or category.',
       openOnly ? button('toggle-open-now', 'Show all places', 'pill primary') : '',
     );

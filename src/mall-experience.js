@@ -415,7 +415,7 @@ export function estimateVisitRoute(stopIds = [], gateId = '') {
   const resolvedGateId = gateId || suggestion?.entrance?.id || 'a';
   const gate = gateById(resolvedGateId);
   const entrance = entrancePins.find(pin => pin.id === gate.id);
-  const orderedIds = orderStopsForWalk(uniqueIds, gate.id);
+  const orderedIds = uniqueIds; // Estimate the actual list, only reorder on request.
   const mappedOrdered = orderedIds.filter(id => Object.hasOwn(shopPins, id));
 
   let totalMeters = 0;

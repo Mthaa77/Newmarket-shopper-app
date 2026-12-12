@@ -1,3 +1,5 @@
+import { readReport } from '../lib/campaign-attribution.js';
+import { reportRows, metrics } from '../src/campaign-report.js';
 import { findPlace } from '../src/data.js';
 import { readDirectoryUpdate } from '../src/directory-content.js';
 import { promotionStorage } from '../lib/promotion-storage.js';
@@ -32,15 +34,29 @@ export default async function handler(req, res) {
   if (storage.mode !== 'live' || !namedAccounts()) return res.status(404).json({ error: 'Named staff access is unavailable.' });
   const { redis, key } = storage;
   const accounts = accountKey(key);
+  const reviewKey = key + ':listing-reviews';
   try {
     if (req.method === 'GET') {
       const actor = await studioActor(req, storage);
+      if (req.query.retailer) {
+        if (actor?.role !== 'retailer') return res.status(403).json({error:'Retailer access required.'});
+        // The signed-in store is authoritative. Return counters only, never the raw report.
+        const [campaigns, week, pending] = await Promise.all([
+          redis('HVALS',key), readReport(storage), redis('HGET',reviewKey,actor.store)
+        ]);
+        const own = campaigns.map(JSON.parse).filter(c=>c.store===actor.store && !c.preview);
+        const totals = Object.fromEntries(Object.keys(metrics).map(metric=>[metric,0]));
+        for (const {counts} of reportRows(own,week.placements,week.activity)) {
+          for (const metric of Object.keys(totals)) totals[metric] += counts[metric];
+        }
+        return res.json({store:actor.store,starts:week.starts,ends:week.ends,totals,pending:Boolean(pending)});
+      }
       if (req.query.session) return res.json({ account: actor ? publicAccount(actor) : null });
       if (actor?.role !== 'marketing') return res.status(403).json({ error: 'Marketing access required.' });
-      const [rawAccounts, rawAudit] = await Promise.all([
-        redis('HVALS', accounts), redis('LRANGE', auditKey(key), 0, 49),
+      const [rawAccounts, rawAudit, reviews] = await Promise.all([
+        redis('HVALS', accounts), redis('LRANGE', auditKey(key), 0, 49), redis('HVALS',reviewKey),
       ]);
-      return res.json({ accounts: rawAccounts.map(raw => publicAccount(JSON.parse(raw))), audit: rawAudit.map(JSON.parse) });
+      return res.json({ reviews:reviews.map(JSON.parse), accounts: rawAccounts.map(raw => publicAccount(JSON.parse(raw))), audit: rawAudit.map(JSON.parse) });
     }
     if (req.method !== 'POST') return res.status(405).end();
     if (!allowedWrite(req)) return res.status(403).json({ error: 'Use the Newmarket app to submit this request.' });
@@ -56,8 +72,31 @@ export default async function handler(req, res) {
       return res.json({ ok: true });
     }
     const actor = await studioActor(req, storage);
+    if (body.action === 'propose') {
+      if (actor?.role !== 'retailer' || body.id !== actor.store || !findPlace(actor.store))
+        return res.status(403).json({error:'Use your own store listing.'});
+      const note = typeof body.note === 'string' ? body.note.trim() : '';
+      if (!note || note.length > 500) return res.status(400).json({error:'Enter up to 500 characters.'});
+      const proposal = {id:actor.store,note,at:new Date().toISOString(),revision:accountSecret()};
+      const ok = await redis('EVAL',saveWithAudit,2,reviewKey,auditKey(key),actor.store,'',
+        JSON.stringify(proposal),auditEntry(actor,'listing.propose',actor.store));
+      return ok ? res.json({pending:true}) : res.status(409).json({error:'A change is already awaiting review.'});
+    }
     const bootstrap = body.action === 'bootstrap' && verifiedKey(bearer(req), process.env.PROMOTION_BOOTSTRAP_KEY);
     if (body.action === 'bootstrap' ? !bootstrap : actor?.role !== 'marketing') return res.status(403).json({ error: 'Marketing access required.' });
+    if (body.action === 'reviewed') {
+      if (!findPlace(body.id)) return res.status(400).json({error:'Choose a listing.'});
+      const pending = await redis('HGET',reviewKey,body.id);
+      if (!pending || JSON.parse(pending).revision !== body.revision)
+        return res.status(409).json({error:'Refresh the listing queue.'});
+      const ok = await redis('EVAL',`
+        if redis.call('HGET', KEYS[1], ARGV[1]) ~= ARGV[2] then return 0 end
+        redis.call('HDEL', KEYS[1], ARGV[1])
+        redis.call('LPUSH', KEYS[2], ARGV[3])
+        redis.call('LTRIM', KEYS[2], 0, 1999)
+        return 1`,2,reviewKey,auditKey(key),body.id,pending,auditEntry(actor,'listing.reviewed',body.id));
+      return ok ? res.json({pending:false}) : res.status(409).json({error:'Refresh the listing queue.'});
+    }
     if (body.action === 'directory') {
       const record = readDirectoryUpdate(body);
       if (!record) return res.status(400).json({ error: 'Check the listing, hours and date-specific exceptions. Use HH:MM–HH:MM or Closed.' });
@@ -70,6 +109,7 @@ export default async function handler(req, res) {
         if (savedExceptions) record.exceptionHours = savedExceptions;
       }
       record.revision = accountSecret();
+      record.checkedAt = new Date().toISOString();
       const saved = await redis('EVAL', saveWithAudit, 2, directory, auditKey(key),
         body.id, previous, JSON.stringify(record), auditEntry(actor, 'directory.update', body.id));
       return saved ? res.json({ record }) : res.status(409).json({ error: 'The listing changed. Refresh the page before editing again.' });

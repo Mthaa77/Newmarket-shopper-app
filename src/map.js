@@ -30,6 +30,7 @@ function routePolylinePoints(state, visitStops = []) {
     return walkingRoute(startPoint, shopPins[state.selected])?.points || [];
   }
   if (state.visitMode && visitStops.length) {
+    if (visitStops.some(id=>!shopPins[id])) return [];
     const stops = visitStops.map(id => shopPins[id]).filter(Boolean);
     const waypoints = startPoint ? [startPoint, ...stops] : stops;
     if (waypoints.length < 2) return [];
@@ -119,8 +120,9 @@ export function mapResults(state, { visitStops = [], carNote = null } = {}) {
   }
   if (state.visitMode && visitStops.length && !state.query.trim()) {
     const stops = visitStops.map(findPlace).filter(Boolean);
-    return `<p class="result-count">My Visit · ${stops.length} ${stops.length === 1 ? 'stop' : 'stops'}</p>
-      <div class="map-list">${stops.map((item, idx) => button('marker',`<span class="visit-order-badge">${idx + 1}</span><span>${safe(item.name)}<small>${safe(placeLocation(item))}</small></span>${icon('right')}`,'locator-row',`data-id="${item.id}"`)).join('')}</div>`;
+    const count = stops.filter(p=>shopPins[p.id]).length;
+    return `<p class="result-count">My Visit · ${stops.length} ${stops.length === 1 ? 'stop' : 'stops'}${count < stops.length ? ' · '+count+' mapped' : ''}</p>
+      <div class="map-list">${stops.map((item, idx) => !shopPins[item.id] ? link(placeHref(item),safe(item.name)+' · Location pending','locator-row') : button('marker',`<span class="visit-order-badge">${idx + 1}</span><span>${safe(item.name)}<small>${safe(placeLocation(item))}</small></span>${icon('right')}`,'locator-row',`data-id="${item.id}"`)).join('')}</div>`;
   }
   const items = listedMarkers(state);
   const shown = state.query.trim() ? items : items.filter(place => featuredPins.has(place.id)).slice(0,5);

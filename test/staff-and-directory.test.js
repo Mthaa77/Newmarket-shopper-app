@@ -107,6 +107,14 @@ test('named staff enforce role and store scope, audit changes and redeem with a 
   assert.equal(image.headers['X-Content-Type-Options'],'nosniff');
   assert.deepEqual(image.data,jpeg);
   assert.equal((await request(campaigns,{ cookie:marketing, query:{studio:'1'} })).data.items[0].photo,photo);
+  const proposal = {action:'propose',id:store,note:'Review Saturday hours'};
+  assert.equal((await request(studio,{cookie:other,body:proposal})).code,403);
+  assert.equal((await request(studio,{cookie:retailer,body:proposal})).code,200);
+  assert.equal((await request(studio,{cookie:retailer,body:proposal})).code,409);
+  assert.equal((await request(directory)).data.records[store],undefined);
+  const review = (await request(studio,{cookie:marketing})).data.reviews[0];
+  assert.equal(review.note,proposal.note);
+  assert.equal((await request(studio,{cookie:marketing,body:{...review,action:'reviewed'}})).code,200);
   const update = { ...latest, action:'directory', revision:'' };
   assert.equal((await request(studio,{ cookie:retailer, body:update })).code,403);
   assert.equal((await request(studio,{ cookie:marketing, body:update })).code,200);
@@ -121,6 +129,9 @@ test('named staff enforce role and store scope, audit changes and redeem with a 
   assert.equal((await request(passes,{ cookie:retailer, body:redemption })).code,200);
   assert.equal((await request(passes,{ cookie:retailer, body:{ ...redemption, request:randomUUID() } })).data.alreadyRedeemed,true);
 
+  const week = (await request(studio,{cookie:retailer,query:{retailer:'1'}})).data;
+  assert.equal(week.totals.redeem,1);
+  assert.equal((await request(studio,{cookie:other,query:{retailer:'1',store}})).data.totals.redeem,0);
   const { data:{ audit, accounts } } = await request(studio,{ cookie:marketing });
   for (const action of ['campaign.approve','campaign.edit','campaign.pass-limit','directory.update']) {
     assert.ok(audit.some(event => event.action===action && event.actor==='marketing'));

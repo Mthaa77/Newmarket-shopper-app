@@ -9,7 +9,7 @@ import { contextAction } from './context-actions.js';
 import { registerPwa, updatePwa } from './pwa.js';
 import * as promos from './promotions.js';
 import { applyCampaignFilter, updateCampaignPreview } from './studio-hub.js';
-import { findPlace, groups, localTimeSAST, mall, parking, setHoursVerified } from './data.js';
+import { places, isOpenNow, findPlace, groups, localTimeSAST, mall, parking, setHoursVerified } from './data.js';
 import { initialMap, mapView, updateMap } from './map.js';
 import { mapArrivalView, syncArrivalDeckDOM } from './map-arrival.js';
 import { connectPublicArrivalViewer } from './arrival-viewer.js';
@@ -43,7 +43,7 @@ shopperAssist.hidden = true;
 app.after(shopperAssist);
 const shopperTour = createShopperTour(openPath, shopperAssist);
 const suggestions = mountSuggestions();
-const blankState = () => ({ bookmarks:[], favourites:[], wander:[], visited:[], car:null, carMeetup:'' });
+const blankState = () => ({ routine:[], bookmarks:[], favourites:[], wander:[], visited:[], car:null, carMeetup:'' });
 const key = 'newmarket-guide.v1';
 const carPhotoKey = 'newmarket.car-photo.v1';
 const recentSearchKey = 'newmarket.recent-searches.v1';
@@ -103,6 +103,7 @@ function readState() {
     const saved = JSON.parse(localStorage.getItem(key));
     if (!saved || typeof saved !== 'object') return blankState();
     const visit = {
+      routine: Array.isArray(saved.routine) ? [...new Set(saved.routine.filter(findPlace))] : [],
       bookmarks: Array.isArray(saved.bookmarks)?saved.bookmarks.filter(id=>typeof id==="string"):[],
       favourites: Array.isArray(saved.favourites) ? saved.favourites.filter(findPlace) : [],
       wander: Array.isArray(saved.wander) ? saved.wander.filter(findPlace) : [],
@@ -144,7 +145,7 @@ const details = {
   settings:'Settings', studio:'Promotion Hub', 'redeem-pass':'Weekend Pass redemption',promotions:'Promotions',promotion:'Promotion', 'submit-promotion':'Retailer submission','shared-visit':'Shared visit',directory:'Directory', place:'Place details', service:'Service details', transport:'Transport',
   commute:'Directions & parking', explore:'Explore Newmarket', more:'Visitor tools',
   search:'Search', events:'Things to do', event:'Visit ideas', notifications:'Notifications',
-  hours:'Trading hours', favourites:'Favourites', wander:'Wander List', offers:'Offers',
+  hours:'Trading hours', favourites:'Favourites', wander:'My Visit', offers:'Offers',
   offer:'Promotions', account:'Your visit', rewards:'Your visit', reference:'About this preview',
   'about-mall':'About Newmarket', 'around-alberton':'Around Alberton', 'site-plan':'Site plan', 'plan-trip':'Plan your visit',
   'brochure-directory':'Directory reference', exhibitions:'Exhibit at Newmarket', 'exhibition-event':'Exhibition',
@@ -313,13 +314,13 @@ function render({scroll = window.scrollY, focus = '', preserveGallery = false} =
   const previousDock = captureDock(app);
   app.innerHTML = `<header class="app-header"><div class="header-main">
     <div class="header-left">${main ? brand : iconButton('back','back','Go back') + `<span class="header-label">${safe(label)}</span>`}</div>
-    <nav class="header-quick" aria-label="Mall shortcuts">${link(pathFor('promotions'),'Promotions')}${link(pathFor('hours'),'Hours')}${link(pathFor('settings'),'Settings')}</nav>
+    <nav class="header-quick" aria-label="Mall shortcuts">${link(pathFor('promotions'),'Offers')}${link(pathFor('hours'),'Hours')}${link(pathFor('settings'),'Settings')}</nav>
     <div class="header-actions">${actions}${iconButton('open-menu','menu','Open menu','aria-haspopup="dialog" aria-controls="mall-menu" aria-expanded="false"')}</div></div>
     </header>
     <main id="main" class="container page-${safe(page)}" tabindex="-1">${page === 'home' ? link(pathFor('reference'),'Independent preview','preview-disclosure') : ''}${directoryStatus.unavailable && ['home','explore','directory','place','navigate','hours','search'].includes(page) ? `<p role="status">${safe(directoryNotice(directoryStatus))}</p>` : ''}${content || empty('Page unavailable','This destination could not be found.',link(pathFor('home'),'Back to home','pill primary'))}
       ${trustFooter()}
     </main>
-    ${navigationDock(destination,state.wander.length)}${(() => { const action = contextAction(page,state); return action ? link(pathFor(...action.route), `<strong>${safe(action.label)}</strong><span>${safe(action.detail)}</span>${icon('right')}`, 'dock-context') : ''; })()}${menuView()}`;
+    ${navigationDock(destination,state.wander.length)}${(() => { const action = page !== 'home' && contextAction(page,state); return action ? link(pathFor(...action.route), `<strong>${safe(action.label)}</strong><span>${safe(action.detail)}</span>${icon('right')}`, 'dock-context') : ''; })()}${menuView()}`;
   hydrateExhibitions(app);
   refreshPassTimer(app,render);
   const campaignForm = app.querySelector('#campaign-submit');
@@ -394,7 +395,6 @@ function render({scroll = window.scrollY, focus = '', preserveGallery = false} =
     if (!enteringWelcome && !reduceMotion()) pageContent.classList.add('route-enter');
   }
   observeReveals(pageContent);
-  if (page === 'home' && !enteringWelcome) shopperTour.maybeShow();
 }
 
 async function enterShopperApp(welcome) {
@@ -431,7 +431,6 @@ async function enterShopperApp(welcome) {
     if (entered && location.hash === pathFor('home')) {
       shopperAssist.hidden = false;
       app.querySelector('#main')?.focus({preventScroll:true});
-      shopperTour.maybeShow();
     }
   }
 }
@@ -931,8 +930,31 @@ app.addEventListener('click',async event => {
     }
     return;
   }
+  if (action === 'day-slide') {
+    const scene = el.closest('.day-hero');
+    for (const tab of scene.querySelectorAll('[data-slide]')) tab.setAttribute('aria-pressed',String(tab===el));
+    scene.querySelectorAll('.day-story').forEach((slide,i)=>{slide.hidden=i!==Number(el.dataset.slide);});
+    return;
+  }
   if (action === 'enter-app') {
     await enterShopperApp(el.closest('.welcome'));
+  }
+  else if (action === 'save-routine') {
+    if (state.routine.length && !confirm('Replace your saved routine with this trip?')) return;
+    state.routine = [...state.wander]; save('Routine saved on this device'); render({scroll:window.scrollY});
+  } else if (action === 'delete-routine') {
+    if (!confirm('Remove this routine? Your current trip will stay.')) return;
+    state.routine = []; save('Routine removed'); render({scroll:window.scrollY});
+  } else if (action === 'use-routine') {
+    if (state.wander.join() === state.routine.join()) {
+      if (state.visited.length && !confirm('Start this trip again and reset visit progress?')) return;
+      state.visited = [];
+    }
+    state.wander = [...new Set([...state.wander,...state.routine])]; save('Your stops are ready');
+    if (page === 'wander') render(); else openPath('#/wander');
+  } else if (action === 'finish-trip') {
+    if (!confirm('Clear this trip and its progress? Saved routines and parking will stay.')) return;
+    state.wander = []; state.visited = []; save('Trip finished'); openPath('#/home');
   }
   else if(action==='import-visit'){state.wander=[...new Set([...state.wander,...(parseRoute()[1]||'').split(',').filter(findPlace)])];save('Stops saved');openPath('#/wander');}
   else if(action==='move-stop'){const i=state.wander.indexOf(id),j=i+Number(el.dataset.step);if(i>=0&&j>=0&&j<state.wander.length){[state.wander[i],state.wander[j]]=[state.wander[j],state.wander[i]];save('Order updated');render();}}
@@ -956,7 +978,7 @@ app.addEventListener('click',async event => {
     suggestions.open(trigger);
   }
   else if (action === 'open-now-directory') {
-    openPath(pathFor('directory', 'shop'), { openOnly: true });
+    openPath(pathFor('directory', 'shop'), { openOnly: places.some(p=>p.group==='shop' && isOpenNow(p)) });
   }
   else if (action === 'add-saved-offers-to-visit') {
     const stores = promos.savedOfferStores(state.bookmarks);
@@ -971,7 +993,7 @@ app.addEventListener('click',async event => {
     else openPath(pathFor('wander'));
   }
   else if (action === 'clear-visit-data') {
-    if (!window.confirm('Clear favourites, saved stops, offers, Weekend Passes and the parking note in this browser?')) return;
+    if (!window.confirm('Clear favourites, routines, saved stops, offers, Weekend Passes and the parking note in this browser?')) return;
     Object.assign(state, blankState());
     clearSavedPasses();
     writeCarPhoto('');
@@ -998,7 +1020,7 @@ app.addEventListener('click',async event => {
   }
   else if (action === 'optimize-wander') {
     state.wander = orderStopsForWalk(state.wander);
-    save('Stops ordered for a shorter walk.');
+    save('Suggested order applied.');
     render();
   }
   else if (action === 'prioritize-closing') {
@@ -1016,7 +1038,7 @@ app.addEventListener('click',async event => {
   }
   else if (action === 'copy-visit-invite') {
     const names = state.wander.map(findPlace).filter(Boolean).map(p => p.name);
-    const suggestion = nearestEntranceForStops(state.wander);
+    const suggestion = state.wander.every(id=>shopPins[id]) ? nearestEntranceForStops(state.wander) : null;
     const shareUrl = new URL(pathFor('shared-visit', state.wander.join(',')), location.href).href;
     const text = `Join my Mall at Newmarket visit: ${names.join(', ')}${suggestion ? ` (Suggested meeting point: Entrance ${suggestion.entrance.label} · ${suggestion.entrance.name})` : ''} ${shareUrl}`;
     try {
@@ -1370,7 +1392,7 @@ app.addEventListener('submit',async event => {
     location.href = mailtoUrl;
     return;
   }
-  const studioForms = ['campaign-submit','studio-login','invite','studio-placement','studio-report','studio-sign','pass-settings','pass-staff-key','retailer-login','directory-select','directory-update','staff-issue','staff-disable'];
+  const studioForms = ['campaign-submit','studio-login','invite','studio-placement','studio-report','studio-sign','pass-settings','pass-staff-key','retailer-login','directory-select','directory-update','listing-proposal','close-review','staff-issue','staff-disable'];
   const passForms = ['pass-claim','pass-status','pass-staff-login','pass-redeem'];
   if (studioForms.includes(form.dataset.studioForm || formId) || passForms.includes(formId)) {
     event.preventDefault();
@@ -1523,7 +1545,7 @@ promos.initialisePromotions().then(async () => {
   }
   const main = app.querySelector('#main');
   const home = main?.classList.contains('page-home');
-  if (home && !directoryStatus.unavailable && renderedHomeContent === views.homeView(state,current.plan)) return;
+  if (home && !directoryStatus.unavailable && (app.querySelector('.day-tabs [aria-pressed=true]:not([data-slide="0"])') || renderedHomeContent === views.homeView(state,current.plan))) return;
   // Loading offers must not replace the home DOM in the middle of its entrance.
   const entrance = main?.getAnimations?.().find(animation => animation.animationName === 'page-fade-in');
   if (entrance?.playState === 'running') await entrance.finished.catch(() => {});

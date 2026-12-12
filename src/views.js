@@ -130,41 +130,71 @@ const homeActionEtching = {
 };
 const actionArt = id => homeActionEtching[id] ? `<svg class="home-action-etch" viewBox="0 0 146 110" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true" focusable="false">${homeActionEtching[id]}</svg>` : '';
 
+function routinePanel(state) {
+  const routine = (state.routine || []).map(findPlace).filter(Boolean);
+  const current = state.wander.length;
+  if (!current && !routine.length) return '';
+  const same = current && state.wander.join() === routine.map(p=>p.id).join();
+  return `<section class="day-routine"><div><strong>${routine.length ? 'My usual stops' : 'Do this trip again?'}</strong>
+    <p>${routine.length ? routine.map(p=>safe(p.name)).join(' · ') : 'Keep this list on this device for next time.'}</p></div>
+    <div class="detail-actions">
+    ${current && !same ? button('save-routine',routine.length ? 'Replace routine' : 'Save routine','pill primary') : ''}
+    ${routine.length ? button('use-routine',same ? 'Start again' : current ? 'Add usual stops' : 'Start my routine','pill primary') + button('delete-routine','Forget routine','pill') : ''}
+    ${current ? button('finish-trip','Finish trip','pill') : ''}</div></section>`;
+}
+
 export function homeView(state, selected, date = new Date()) {
   const moment = visitMoment(date);
   const context = homeContext({state, directory: places});
   const mallPortals = exploreMallTiles().filter(portal => portal.id !== 'shop');
-  const featuredToday = promos.homeFeaturedPromotion() || {
-    title: 'Find a lunch spot',
-    label: 'Visit Newmarket',
-    description: 'Explore cafés, sit-down restaurants and quick bites at the mall.',
+  const next = state.wander.map(findPlace).find(p => p && !(state.visited || []).includes(p.id));
+  const complete = state.wander.length && !next;
+  const routine = (state.routine || []).map(findPlace).filter(Boolean);
+
+  const featuredToday = next ? {
+    label: 'My Visit · Next stop', title: next.name, description: placeLocation(next) + ' · ' + tradingStatus(next).label,
+    href: shopPins[next.id] ? mapHref(next) : placeHref(next), action: shopPins[next.id] ? 'Show on map' : 'Store details',photo:photos.interior.url
+  } : state.car ? {
+    label:'Saved parking',title:'Find my car',description: state.car.bay,href:'#/transport/find-my-car',action:'View parking',photo:photos.forecourt.url
+  } : complete ? {
+    label:'My Visit',title:'All stops done',description:'Save this route for another day.',href:'#/wander',action:'Finish trip',photo:photos.exterior.url
+  } : promos.homeFeaturedPromotion() || {
+    title: 'Your day at Newmarket',
+    label: 'Alberton · Gauteng',
+    description: '',
     photo: photos.entrance.url,
     alt: photos.entrance.alt,
-    href: directory('dine'),
-    action: 'Browse dining',
+    href: '#/plan-trip',
+    action: 'Plan my visit',
   };
   return `
     <div class="home-intro">
-      <h1>Your day at Newmarket</h1>
+
       <form id="overview-search" class="overview-search" role="search">
-        ${icon('search')}<input name="query" type="search" aria-label="Find a store, restaurant or service" placeholder="Search the mall" autocomplete="off"><button type="submit" aria-label="Search the mall">${icon('arrow')}</button>
+        ${icon('search')}<input name="query" type="search" aria-label="Find a store, restaurant or service" placeholder="Find a shop, meal or service" autocomplete="off"><button type="submit" aria-label="Search the mall">${icon('arrow')}</button>
       </form>
     </div>
+    <section class="day-hero" aria-label="Featured at Newmarket">
+      <nav class="day-tabs" aria-label="Discover Newmarket">
+        ${['Visit','Dining','Trails'].map((name,i)=>button('day-slide',name,'',`data-slide="${i}" aria-pressed="${i===0}"`)).join('')}
+      </nav>
+      <div class="day-scene" aria-live="polite">
+      ${[featuredToday,
+        {photo:'/public/media/brochure/cafes.webp',label:'Food & drink',title:'Find your favourite table',href:directory('dine'),action:'Browse dining'},
+        {photo:'/public/media/brochure/concourse.webp',label:'Three-stop trails',title:'Take a new route',href:'#/events',action:'See the trails'}
+      ].map((slide,i)=>`<article class="day-story" ${i?'hidden':''}>
+        <img src="${safe(slide.photo)}" alt="${safe(slide.alt || '')}" ${i?'loading="lazy"':'fetchpriority="high"'}>
+        <div><small>${safe(slide.label)}</small><h1>${safe(slide.title)}</h1>
+        ${slide.description ? `<p>${safe(slide.description)}</p>` : ''}
+        ${link(slide.href, safe(slide.action)+' '+icon('arrow'),'day-cta')}</div>
+      </article>`).join('')}</div>
+
+    </section>
     <section class="today-actions" aria-label="Quick actions">
       ${context.actions.map(action => link(pathFor(...action.route), `<span class="today-action-icon">${icon(action.icon)}</span><span><strong>${safe(action.label)}</strong><small>${safe(action.detail)}</small></span>${actionArt(action.id)}${icon('right')}`, 'today-action today-action--' + action.id + (['stores','map'].includes(action.id) ? ' today-action--primary' : ' today-action--secondary'))).join('')}
     </section>
     ${link(pathFor('hours'), `<span class="visit-icon">${icon('clock')}</span><span><strong>Trading hours</strong><span data-home-hours>${homeHoursCopy(date)}</span></span><span class="home-time" aria-label="Alberton local time"><time data-home-clock datetime="${safe(localTimeSAST(date))}">${safe(localTimeSAST(date))}</time><small>SAST</small></span>${icon('right')}`, 'visit-tile home-hours')}
-    <section class="section home-feature" aria-label="Featured at Newmarket">
-      <article class="home-feature-card">
-        <img src="${safe(featuredToday.photo)}" alt="${safe(featuredToday.alt || '')}" loading="lazy">
-        <div class="home-feature-copy"><p class="eyebrow">${safe(featuredToday.label)}</p>
-          <h2>${safe(featuredToday.title)}</h2><p>${safe(featuredToday.description)}</p>
-          ${link(featuredToday.href, safe(featuredToday.action) + ' ' + icon('arrow'), 'pill primary')}
-        </div>
-      </article>
-    </section>
-    ${brochureHomeLinks()}
-    ${context.resume ? link(pathFor(...context.resume.route), context.resume.kind === 'visit' ? `<span><strong>Continue My Visit</strong><small>${context.resume.count} saved ${context.resume.count === 1 ? 'stop' : 'stops'}${context.resume.next ? ' · Next: ' + safe(context.resume.next) : ' · All stops visited'}</small></span>${icon('right')}` : `<span><strong>Find my parking</strong><small>${safe(context.resume.bay || 'Open your saved note')}</small></span>${icon('right')}`, 'today-resume') : ''}
+    ${routine.length && !state.wander.length ? routinePanel(state) : ''}
     <section class="section explore-mall-section" aria-labelledby="explore-mall-title">
       <div class="section-heading explore-mall-head">
         <div class="explore-mall-heading-copy">
@@ -173,7 +203,7 @@ export function homeView(state, selected, date = new Date()) {
           <p class="explore-mall-sub">Find a bite, a workout or an everyday service.</p>
         </div>
         <div class="explore-mall-head-actions">
-          ${button('open-now-directory', `${icon('clock')} Open right now`, 'explore-mall-open-btn')}
+          ${button('open-now-directory', `${icon('clock')} ${places.some(p=>p.group==='shop' && isOpenNow(p)) ? 'Open now' : 'All shops'}`, 'explore-mall-open-btn')}
         </div>
       </div>
       <div class="overview-grid">${mallPortals.map(portal => link(
@@ -210,9 +240,11 @@ export function homeView(state, selected, date = new Date()) {
         <div id="visit-planner">${plannerView(selected || moment.plan, state)}</div>
       </section>
     </div>
+    ${brochureHomeLinks()}
+    <details class="day-more"><summary>Photo gallery &amp; entrances ${icon('down')}</summary>
     ${section('A look around Newmarket',galleryView())}
     ${(() => {
-      const smart = state.wander.length ? nearestEntranceForStops(state.wander) : null;
+      const smart = state.wander.length && state.wander.every(id=>shopPins[id]) ? nearestEntranceForStops(state.wander) : null;
       const featuredGateId = smart?.entrance?.id || 'a';
       return `<section class="home-arrival-studio" aria-labelledby="home-arrival-title">
         <div class="home-arrival-head">
@@ -234,7 +266,7 @@ export function homeView(state, selected, date = new Date()) {
         </nav>
       </section>`;
     })()}
-    <section class="section home-business" aria-label="For businesses">
+    </details><section class="section home-business" aria-label="For businesses">
       <p class="eyebrow">For businesses</p>
       ${link(pathFor('exhibitions'), `<span class="today-action-icon">${icon('calendar')}</span><span><strong>Exhibit at Newmarket</strong><small>Compare all ${courts.length} exhibition courts, rates and locations</small></span>${icon('right')}`, 'today-action home-exhibition-link')}
     </section>`;
@@ -280,7 +312,7 @@ export function searchResults(query, { recent = [], openOnly = false, stops = []
   if (!total && promotionMatches) return `<section><h2>Offers</h2>${promotionMatches}</section>`;
   if (!total) return proximity + empty('No results', openOnly ? 'No matching places have confirmed open hours right now.' : 'Try a place name, category or service.');
   const group = (title, content) => content ? `<section class="search-result-group"><h2>${title}</h2><div class="rows">${content}</div></section>` : '';
-  return proximity + `<p class="result-count">${total} ${total === 1 ? 'directory result' : 'directory results'}${openOnly ? ' · Open now' : ''}</p>` +
+  return proximity + `<p class="result-count">${[ [foundPlaces.length,'store'],[foundTrails.length,'trail'],[total-foundPlaces.length-foundTrails.length,'other result'] ].filter(([count])=>count).map(([count,type])=>count+' '+type+(count===1?'':'s')).join(' · ')}${openOnly ? ' · Open now' : ''}</p>` +
     group('Stores & dining',foundPlaces.map(item => {
       const saved = stops.includes(item.id);
       const call = storePhoneLinks(item)[0];
@@ -386,7 +418,7 @@ export function placeView(place,state) {
   const correctionHref = 'mailto:' + mall.email + '?subject=' + encodeURIComponent(`Store listing update: ${place.name}`) + '&body=' + encodeURIComponent(`Store: ${place.name} (${placeLocation(place)})\nRequested update:\n`);
   return `<article class="detail">${visual}
     <div class="detail-copy">${heading(safe(place.name),safe(place.destination ? `External precinct · ${placeLocation(place)}` : placeLocation(place)),safe(place.category))}
-      <div class="place-status-row">${statusBadge(status, status.custom ? 'Store hours' : 'Retailer hours')}${visited ? '<span class="status-badge" data-status="visited">Visited on this trip</span>' : ''}</div>
+      <div class="place-status-row">${statusBadge(status)}${visited ? '<span class="status-badge" data-status="visited">Visited on this trip</span>' : ''}</div>
       <p class="store-trust-bar"><span>Directory audit: ${safe(trustMetadata.auditShort)}</span><span aria-hidden="true">·</span><span>${safe(placeLocation(place))}</span><span aria-hidden="true">·</span><span>${phones.length ? 'Published tenant number' : 'Assisted via reception'}</span></p>
       <p>${safe(place.description)}.</p>
       ${isAgeRestricted(place) ? '<p class="age-restriction-notice" role="note"><strong>18+ Responsible Retail:</strong> Valid South African ID is required at point of sale under applicable law.</p>' : ''}
@@ -499,10 +531,11 @@ export function savedView(kind,state) {
   const visitedSet = new Set(state.visited || []);
   const visitedCount = wander ? items.filter(item => visitedSet.has(item.id)).length : 0;
   const pinnedCount = wander ? items.filter(item => Object.hasOwn(shopPins, item.id)).length : 0;
-  const suggestion = wander && items.length ? nearestEntranceForStops(items.map(item => item.id)) : null;
+  const partial = wander && pinnedCount < items.length;
+  const suggestion = wander && !partial && items.length ? nearestEntranceForStops(items.map(item => item.id)) : null;
   const suggestedArea = suggestion ? parking.find(area => area.id === suggestion.parking)?.name : '';
-  const routeEstimate = wander && items.length ? estimateVisitRoute(items.map(item => item.id), suggestion?.entrance?.id) : null;
-  const companions = wander && items.length ? companionsAlongRoute(items.map(item => item.id), 3) : [];
+  const routeEstimate = wander && !partial && items.length ? estimateVisitRoute(items.map(item => item.id), suggestion?.entrance?.id) : null;
+  const companions = wander && !partial && items.length ? companionsAlongRoute(items.map(item => item.id), 3) : [];
   const closingSoon = wander && items.length ? closingSoonStops(items.map(item => item.id)) : [];
   const passport = wander ? passportStatus(state) : null;
   const closingBanner = closingSoon.length ? `<section class="closing-alert-card" role="status">
@@ -517,20 +550,20 @@ export function savedView(kind,state) {
   </section>` : '';
   const shareUrl = new URL(pathFor('shared-visit',items.map(p=>p.id).join(',')),globalThis.location?.href||'https://newmarket.example/').href;
   const routeMetricsBar = routeEstimate?.mappedCount ? `<div class="visit-route-metrics" aria-label="Visit walk and errand estimate">
-    <div><span>Best entrance</span><strong>Entrance ${safe(routeEstimate.gate.label)} · ${safe(routeEstimate.gate.road)}</strong></div>
-    <div><span>Estimated walk</span><strong>~${routeEstimate.walkMinutes} min · ${routeEstimate.totalMeters} m</strong></div>
-    <div><span>Suggested budget</span><strong>~${routeEstimate.errandMinutes} min total trip</strong></div>
+    <div><span>Suggested start</span><strong>Entrance ${safe(routeEstimate.gate.label)} · ${safe(routeEstimate.gate.road)}</strong></div>
+    <div><span>Approximate walk</span><strong>~${routeEstimate.walkMinutes} min · ${routeEstimate.totalMeters} m</strong></div>
+    <div><span>Estimated time</span><strong>~${routeEstimate.errandMinutes} min total trip</strong></div>
   </div>` : '';
   const plannerCard = wander && items.length ? `<section class="visit-suggestion-card" aria-label="Trip wayfinding">
     <div><p class="eyebrow">Smart trip tools</p>
       ${suggestion ? `<p><strong>Suggested entrance: Entrance ${suggestion.entrance.label} · ${safe(suggestion.entrance.name)}</strong>${suggestedArea ? ` (${safe(suggestedArea)})` : ''}</p>` : '<p><strong>Share or map your saved stops</strong></p>'}
     </div>
-    ${routeMetricsBar}
+    ${partial ? `<p class="route-gap"><strong>${pinnedCount} of ${items.length} stops mapped</strong><br>Location pending · ${items.filter(p=>!shopPins[p.id]).map(p=>link(placeHref(p),safe(p.name),'text-link')).join(', ')}. Open a store for details.</p>` : routeMetricsBar}
     <div class="detail-actions">
       ${pinnedCount ? link(pathFor('navigate','visit'),`${icon('map')} View stops on map`,'pill primary') : ''}
       ${suggestion ? link(pathFor('navigate','arrival',suggestion.entrance.id, 'streetview'),`${icon('expand')} 360° Entrance ${suggestion.entrance.label}`,'pill') : ''}
       ${suggestion ? link(pathFor('navigate','from',suggestion.entrance.id),`Start at Entrance ${suggestion.entrance.label}`,'pill') : ''}
-      ${pinnedCount >= 2 ? button('optimize-wander',`${icon('route')} Order by shortest walk`,'pill') : ''}
+      ${!partial && pinnedCount >= 2 ? button('optimize-wander',`${icon('route')} Suggest an order`,'pill') : ''}
       ${button('copy-visit-invite',`${icon('share')} Copy invite card`,'pill')}
       ${link('https://wa.me/?text='+encodeURIComponent('Join my Newmarket visit · '+items.map(p=>p.name).join(', ')+(suggestion ? ' (Suggested entrance: '+suggestion.entrance.label+')' : '')+' '+shareUrl),'Share on WhatsApp','pill','target="_blank" rel="noopener noreferrer"')}
     </div>
@@ -552,7 +585,7 @@ export function savedView(kind,state) {
     }).join('')}</div>
   </section>` : '';
   return `${heading(title,wander ? 'Keep your stops in order, tick them off as you go and share your plan when you’re ready.' : 'Find the shops and restaurants you’d like to come back to.','Your visit')}
-    ${closingBanner}${progress}${plannerCard}
+    ${closingBanner}${progress}${wander ? routinePanel(state) : ''}${plannerCard}
     ${items.length ? `<div class="rows">${items.map(item => {
       const done = wander && visitedSet.has(item.id);
       const rowStatus = { ...tradingStatus(item), ...(done ? {} : {}) };
@@ -563,7 +596,7 @@ export function savedView(kind,state) {
 export function sharedVisitView(stopIds) {
   const stops = [...new Set(stopIds)].map(findPlace).filter(Boolean);
   if (!stops.length) return heading('Shared visit', 'No recognised mall stops were found in this link.') + link(pathFor('explore'), 'Explore Newmarket', 'pill primary');
-  const suggestion = nearestEntranceForStops(stops.map(s => s.id));
+  const suggestion = stops.every(s=>shopPins[s.id]) ? nearestEntranceForStops(stops.map(s => s.id)) : null;
   return `${heading('Join this Newmarket visit', `${stops.length} ${stops.length === 1 ? 'stop' : 'stops'} planned${suggestion ? ` · Suggested meeting point: Entrance ${suggestion.entrance.label} (${safe(suggestion.entrance.name)})` : ''}.`, 'Shared itinerary')}
     <section class="shared-visit-card">
       <div class="rows">${stops.map((place, index) => `<div class="shared-visit-row"><span class="visit-order-badge">${index + 1}</span>${placeRow(place, tradingStatus(place))}</div>`).join('')}</div>
