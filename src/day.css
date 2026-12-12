@@ -176,3 +176,71 @@
  :root[data-motion=full] .overview-tile:hover .overview-tile-arrow{transform:rotate(-35deg)}
  :root[data-motion=full] .menu-picks a:hover{transform:translateY(-3px)}
 }
+
+/* Explore photography and visit planner */
+:root .page-home .overview-grid{gap:14px}
+:root .page-home .overview-tile{
+ --shade:#32192a;--ice:#ffd7c2;
+ display:flex;flex-direction:column;align-items:start;justify-content:flex-end;
+ padding:18px;gap:14px;min-height:204px;border:0;border-radius:24px;
+ box-shadow:0 12px 24px -14px #09243980;background:var(--shade)
+}
+:root .page-home .overview-tile--blue{--shade:#0d254d;--ice:#c7e4ff}
+:root .page-home .overview-tile--royal{--shade:#072f36;--ice:#baf4e7}
+:root .page-home .overview-tile::before{display:none}
+:root .page-home .overview-tile .portal-photo{filter:none}
+:root .page-home .overview-tile::after{background:linear-gradient(15deg,var(--shade) 2%,color-mix(in srgb,var(--shade) 85%,transparent) 36%,transparent 95%),linear-gradient(90deg,#0719289c,transparent)}
+:root .page-home .overview-tile-top{border-radius:30px;gap:8px;padding:4px 12px 4px 4px;background:#08182dbd;backdrop-filter:blur(12px);border:1px solid #ffffff52;margin-bottom:auto;width:max-content}
+:root .page-home .overview-tile .shortcut-icon{width:27px;height:27px;border-radius:50%;color:var(--shade);background:var(--ice)}
+:root .page-home .overview-count{background:none;color:white;padding:0}
+:root .page-home .overview-tile-body{padding:0;gap:5px;text-align:left}
+:root .page-home .overview-tile strong{font-size:clamp(1.65rem,3vw,2rem);text-shadow:0 2px 8px #00162966}
+:root .page-home .overview-tile small{font-size:.86rem;line-height:1.42}
+:root .page-home .overview-tile-cta{width:100%;justify-content:space-between;align-items:center;font-size:.84rem;border-top:1px solid #ffffff40;padding:10px 0 0;margin:0}
+:root .page-home .overview-tile .overview-tile-arrow{background:var(--ice);width:33px;height:33px;color:var(--shade)}
+@media(min-width:820px){:root .page-home .overview-tile{min-height:264px;padding:22px}}
+@media(max-width:819px){:root .page-home .overview-grid{grid-template-columns:1fr}}
+:root .page-home .home-concierge-band .centre-brief-strip{
+ position:relative;isolation:isolate;overflow:hidden;border:0;border-radius:26px;
+ background:radial-gradient(ellipse at 100% 0,#238483,transparent 70%),linear-gradient(130deg,#163c58,#091e34);
+ padding:clamp(19px,3vw,32px);align-content:end;box-shadow:0 14px 32px -18px #001b34aa
+}
+.page-home .trail-art{position:absolute;right:0;top:6px;width:30%;height:auto;z-index:-1}
+:root .page-home .centre-brief-lead :is(h2,.muted){color:#fff;-webkit-text-fill-color:#fff}
+:root .page-home .centre-brief-lead h2{max-width:72%;font-size:clamp(1.5rem,3vw,2.1rem);line-height:1.12;margin:10px 0}
+:root .page-home .centre-brief-lead .muted{color:#e5f5fd;font-size:.93rem;line-height:1.5}
+:root .page-home :is(.centre-brief-lead .eyebrow,.planner-intro .trip-kicker){display:flex;align-items:center;gap:7px;text-transform:uppercase;font-size:.68rem;letter-spacing:.15em;font-weight:800;color:#a0f1e1}
+:root .page-home .centre-brief-lead .detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:18px}
+:root .page-home .centre-brief-lead .pill{padding:10px 8px;font-size:.8rem;border-radius:15px;line-height:1.3;text-align:left;white-space:normal;min-width:0;background:#baf5e8;color:#0d3244;box-shadow:none;border:1px solid #ffffff42}
+:root .page-home .centre-brief-lead .pill:last-child{background:#ffffff12;color:white}
+:root .page-home .planner-panel{border-radius:26px;gap:16px;padding:clamp(15px,2vw,25px)}
+:root .page-home .planner-intro .trip-kicker{color:var(--brand-action);margin:0 0 6px}
+.trip-kicker svg,.trip-link svg{width:17px;height:17px}
+:root .page-home .planner-intro h2{font-size:clamp(1.55rem,3vw,2rem)}
+:root .page-home .planner-intro p:not(.trip-kicker){font-size:.9rem;margin:6px 0 0}
+#visit-planner{min-width:0}
+#visit-planner .planner-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:none;border:0;padding:0;box-shadow:none}
+#visit-planner .planner-options .chip{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;font-size:.8rem;padding:10px 3px;text-align:center;line-height:1.2;white-space:normal;border-radius:16px;box-shadow:none}
+#visit-planner .chip svg{width:19px;height:19px}
+#visit-planner .chip[aria-pressed=true],#visit-planner .plan-actions .primary{background:linear-gradient(125deg,#126764,#102e48);color:white;box-shadow:0 6px 14px -6px #0e585a85}
+#visit-planner .plan-summary{margin:15px 0}
+#visit-planner .plan-stops{border-radius:18px;gap:0}
+.stop-select{display:grid;place-items:center;width:44px;min-height:54px;cursor:pointer}
+.stop-select input{appearance:none;margin:0;width:23px;height:23px;border:1.5px solid #719798;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+.stop-select input:checked{background:#13776f;border-color:#13776f}
+.stop-select input:checked::after{content:"";width:10px;height:6px;border:solid white;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+.stop-select input:disabled{cursor:default}
+#visit-planner .plan-stop{background:none;box-shadow:none;border:0;padding:12px 9px 12px 0;grid-template-columns:minmax(0,1fr) 16px;overflow-wrap:anywhere}
+#visit-planner .plan-stop-icon{display:none}
+#visit-planner .plan-stop strong{font-size:.96rem}
+#visit-planner .plan-stop small{font-size:.78rem;margin-top:3px}
+.plan-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:16px}
+.plan-foot output,.page-home .trip-link{font-size:.82rem;font-weight:700}
+.plan-foot button:disabled{opacity:.5;cursor:default}
+.page-home .trip-link{display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px}
+@media(min-width:961px){.page-home .home-concierge-band .trail-art{width:68%;right:5%;top:3%}}
+@media(prefers-reduced-motion:no-preference){
+ :root[data-motion=full] .stop-select input:checked::after{animation:stop-pop .24s ease-out}
+ @keyframes stop-pop{from{scale:.4}70%{scale:1.18}}
+}
+#visit-planner .plan-actions [hidden]{display:none}

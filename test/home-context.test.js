@@ -104,3 +104,13 @@ test('next stop, parking and completed trips take priority over the generic visi
  assert.match(homeView({...trip,visited:trip.wander}),/Find my car/);
  assert.match(homeView({...trip,visited:trip.wander,car:null}),/All stops done/);
 });
+
+test('a partial itinerary shows saved stops and allows adding the rest', async () => {
+  const {plannerView} = await import('../src/views.js');
+  const html = plannerView('errands', {wander:['dis-chem']});
+  assert.match(html, /1 selected/);
+  assert.match(html, /value="dis-chem" checked disabled/);
+  assert.equal((html.match(/ checked/g) || []).length, 1);
+  assert.match(html, /Open saved plan/);
+  assert.match(html, /data-action="planner-save"/);
+});

@@ -1300,6 +1300,20 @@ function resetCarouselOverrides() {
 }
 app.addEventListener('change', event => {
   const select = event.target;
+  if (select.name === 'plan-stop') {
+    const planner = select.closest('#visit-planner');
+    const count = planner.querySelectorAll('[name=plan-stop]:checked').length;
+    planner.querySelector('output').textContent = count + ' selected';
+    const saveButton = planner.querySelector('[data-action="planner-save"]');
+    const openPlan = planner.querySelector('.plan-actions a');
+    const adding = [...planner.querySelectorAll(':checked')].some(input => !state.wander.includes(input.value));
+    if (openPlan) openPlan.hidden = adding;
+    if (saveButton) {
+      saveButton.hidden = Boolean(openPlan) && !adding;
+      saveButton.disabled = count === 0;
+    }
+    return;
+  }
   if (select.name === 'map-travel') {
     current.mapTravel = select.value;
     if (!updateArrivalTravelMode(app, select.value)) {

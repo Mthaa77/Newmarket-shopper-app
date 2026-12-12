@@ -93,7 +93,7 @@ const featured = {
 export const visitPlans = {
   errands:{ name:'Quick errands',icon:'bag',copy:'Pick up groceries and stop by the pharmacy.',stops:['checkers-hyper','dis-chem','food-lovers-market'] },
   lunch:{ name:'Coffee & lunch',icon:'dine',copy:'Start with a coffee, then settle in for lunch or pick up a takeaway.',stops:['seattle-coffee-company','mugg-and-bean','rocomamas'] },
-  weekend:{ name:'Weekend to-do list',icon:'spark',copy:'Fit in a workout, pick up supplies and grab a bite.',stops:['virgin-active','builders-warehouse','spur'] },
+  weekend:{ name:'Weekend',icon:'spark',copy:'Fit in a workout, pick up supplies and grab a bite.',stops:['virgin-active','builders-warehouse','spur'] },
 };
 const external = (path, content, cls='pill', attrs='') => link(path,content,cls,`target="_blank" rel="noopener noreferrer" ${attrs}`);
 const contact = () => `<div class="detail-actions">${link('tel:'+mall.tel,`${icon('phone')} ${mall.phone}`,'pill primary')}${link('mailto:'+mall.email,`${icon('mail')} Email reception`,'pill')}</div>`;
@@ -104,13 +104,15 @@ function eventCard(event) {
 export function plannerView(selected, state) {
   const activeKey = Object.hasOwn(visitPlans, selected) ? selected : visitMoment().plan;
   const plan = visitPlans[activeKey];
-  const saved = plan.stops.every(id => state.wander.includes(id));
+  const included = plan.stops.filter(id => state.wander.includes(id));
+  const saved = included.length === plan.stops.length;
   return `<div class="planner-options" role="group" aria-label="Visit suggestions">${Object.entries(visitPlans).map(([key,value]) => button('planner-choose',`${icon(value.icon)} ${value.name}`,'chip',`data-plan="${key}" aria-pressed="${key === activeKey}"`)).join('')}</div>
-    <div class="plan-summary"><p>${plan.copy}</p><div class="plan-actions">${saved ? link(pathFor('wander'),`${icon('check')} Open saved plan`,'pill primary') : button('planner-save',`${icon('pin')} Save these stops`,'pill primary',`data-plan="${activeKey}"`)}</div></div>
+    <div class="plan-summary"><p>${plan.copy}</p></div>
     <ul class="plan-stops">${plan.stops.map(id => {
       const place=findPlace(id);
-      return `<li><input type="checkbox" name="plan-stop" value="${place.id}" checked aria-label="Include ${safe(place.name)}">${link(placeHref(place),`<span class="plan-stop-icon">${icon(groups[place.group].icon)}</span><span><strong>${safe(place.name)}</strong><small>${safe(placeLocation(place))}</small></span>${icon('right')}`,'plan-stop')}</li>`;
-    }).join('')}</ul>`;
+      return `<li><label class="stop-select"><input type="checkbox" name="plan-stop" value="${place.id}" ${!included.length || included.includes(id) ? 'checked' : ''} ${included.includes(id) ? 'disabled' : ''} aria-label="Include ${safe(place.name)}"></label>${link(placeHref(place),`<span class="plan-stop-icon">${icon(groups[place.group].icon)}</span><span><strong>${safe(place.name)}</strong><small>${safe(placeLocation(place))}</small></span>${icon('right')}`,'plan-stop')}</li>`;
+    }).join('')}</ul>
+    <div class="plan-foot"><output aria-live="polite">${saved ? 'All stops saved' : (included.length || plan.stops.length)+' selected'}</output><div class="plan-actions">${included.length ? link(pathFor('wander'),`${icon('check')} Open saved plan`,'pill primary') : ''}${saved ? '' : button('planner-save',`${icon('pin')} Save these stops`,'pill primary',`data-plan="${activeKey}" ${included.length ? 'hidden' : ''}`)}</div></div>`;
 }
 
 export function homeHoursCopy(date = new Date()) {
@@ -205,10 +207,10 @@ export function homeView(state, selected, date = new Date()) {
         <div class="explore-mall-heading-copy">
           <p class="explore-mall-kicker">Discover Newmarket</p>
           <h2 id="explore-mall-title">Explore the mall</h2>
-          <p class="explore-mall-sub">Find a bite, a workout or an everyday service.</p>
+          <p class="explore-mall-sub">Dining, leisure and everyday essentials.</p>
         </div>
         <div class="explore-mall-head-actions">
-          ${button('open-now-directory', `${icon('clock')} ${places.some(p=>p.group==='shop' && isOpenNow(p)) ? 'Open now' : 'All shops'}`, 'explore-mall-open-btn')}
+          ${button('open-now-directory', `${icon(places.some(p=>p.group==='shop' && isOpenNow(p)) ? 'clock' : 'bag')} ${places.some(p=>p.group==='shop' && isOpenNow(p)) ? 'Open now' : 'All shops'}`, 'explore-mall-open-btn')}
         </div>
       </div>
       <div class="overview-grid">${mallPortals.map(portal => link(
@@ -230,10 +232,15 @@ export function homeView(state, selected, date = new Date()) {
     </section>
     <div class="home-concierge-band">
       <section class="centre-brief-strip" aria-label="Right now at Newmarket">
-        <div class="centre-brief-lead">
+        <svg class="trail-art" aria-hidden="true" viewBox="0 0 152 90" fill="none">
+          <circle cx="108" cy="47" r="42" fill="#8dffed" opacity=".13"/>
+          <path d="M6 68C22 18 57 85 70 52S29 9 41 42S102 84 117 48" stroke="#bafff1" stroke-width="2.5" stroke-dasharray="5 5" stroke-linecap="round"/>
+          <circle cx="6" cy="68" r="5" fill="#ffc971"/><circle cx="71" cy="49" r="5" fill="white"/>
+          <path fill="#ffcf87" d="M117 49Q99 30 99 22a18 18 0 1 1 36 0q0 8-18 27"/><circle cx="117" cy="22" r="7" fill="#133955"/>
+        </svg><div class="centre-brief-lead">
           <p class="eyebrow">Ideas for your visit</p>
           <h2>${safe(moment.heading)}</h2>
-          <p class="muted">Explore stores, food and useful stops, and save the places you want to visit.</p>
+          <p class="muted">${safe(({morning:'Start with a coffee at Seattle Coffee Company, then pick up groceries at Checkers Hyper.',midday:'Take a lunch break at Mugg & Bean or grab a bite at RocoMamas.',afternoon:'Stop at Dis-Chem before picking up dinner at Food Lover’s Market.',evening:'Pick a trail for tomorrow and keep your favourite stops together in My Visit.'})[moment.id])}</p>
           <div class="detail-actions">
             ${link(pathFor('events'), `${icon('spark')} Explore 3-stop trails`, 'pill')}
             ${link(pathFor('service', 'accessibility'), `${icon('access')} Step-free & family info`, 'pill')}
@@ -241,8 +248,9 @@ export function homeView(state, selected, date = new Date()) {
         </div>
       </section>
       <section class="planner-panel" aria-labelledby="planner-title">
-        <div class="planner-intro"><span class="planner-icon">${icon('list')}</span><h2 id="planner-title">Make the most of your visit</h2><p>Pick a ready-made itinerary, then keep your stops together in My Visit.</p>${link(pathFor('plan-trip'), 'Plan a store visit', 'text-link')}</div>
+        <div class="planner-intro"><p class="trip-kicker">${icon('list')} My Visit</p><h2 id="planner-title">Build your itinerary</h2><p>Choose a theme and tick the stops you want.</p></div>
         <div id="visit-planner">${plannerView(selected || moment.plan, state)}</div>
+        ${link(pathFor('plan-trip'), `Plan a store visit ${icon('arrow')}`, 'text-link trip-link')}
       </section>
     </div>
     ${brochureHomeLinks()}
