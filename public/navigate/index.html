@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <base href="/public/navigate/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
+  <title>3D Navigate · Mall at Newmarket</title>
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <img src="../brand/wordmark-white.png" alt="Mall at Newmarket" /><b>3D Navigate</b
+    ><button id="about" data-icon="info">Map notes</button>
+  </header>
+  <main>
+    <section id="finder">
+      <h1>Find a store</h1>
+      <div class="search">
+        <i data-icon="search"></i
+        ><input
+          type="search"
+          id="query"
+          placeholder="Search by store or unit"
+          aria-label="Search by store or unit"
+          aria-controls="results"
+          autocomplete="off"
+        />
+      </div>
+      <div id="filters"></div>
+      <div id="results" hidden></div>
+    </section>
+    <section id="map" aria-label="Newmarket map">
+      <canvas id="scene" aria-label="Approximate historical retail footprints"></canvas>
+      <svg id="line" aria-hidden="true"></svg>
+      <div id="labels"></div>
+      <div id="views">
+        <button id="three" data-icon="cube">3D</button><button id="flat" data-icon="map">2D</button
+        ><button id="list" data-icon="list">List</button>
+      </div>
+      <div id="tools">
+        <button id="fit" aria-label="Fit precinct" data-icon="fit"></button
+        ><button id="plus" aria-label="Zoom in" data-icon="plus"></button
+        ><button id="minus" aria-label="Zoom out" data-icon="minus"></button>
+      </div>
+      <div id="hint">Drag to move · Scroll to zoom</div>
+    </section>
+    <section id="sheet">
+      <div class="row">
+        <h2>Your route</h2>
+        <span class="badge">Schematic demo</span>
+      </div>
+      <div id="trip">
+        <label for="start">From</label>
+        <select id="start">
+          <option>Court 1</option>
+          <option selected>Court 2</option>
+          <option>Court 3</option>
+        </select>
+        <div id="destination" aria-live="polite"></div>
+      </div>
+      <div id="actions">
+        <button id="play" data-icon="play">Play route</button
+        ><button id="reset" aria-label="Reset route" data-icon="reset"></button>
+      </div>
+      <div id="detail"></div>
+    </section>
+  </main>
+  <dialog>
+    <button id="close" aria-label="Close" data-icon="x"></button>
+    <h2>Map notes</h2>
+    <p>
+      This preview uses an approximate 2024 shell. Store names come from the shopper app, checked against
+      the mall directory on 12 December 2026. Only selected matching units have pins.
+    </p>
+    <p>
+      Routes are unwalked sketches between courts and frontage areas. No doors, gradients or clearances
+      have been verified. Follow centre signs and check access with staff.
+    </p>
+    <p>
+      Dis-Chem is listed at 9, formerly shown at 10. Shop 59 is listed as Mr Price Home where the plan
+      shows Decathlon. Both are directory only.
+    </p>
+    <p>
+      Building finishes, vehicles and greenery are illustrative. A–E are road approaches and are excluded
+      as starting points.
+    </p>
+    <a
+      href="https://www.mallatnewmarket.co.za/newmarket-mall-store-directory"
+      target="_blank"
+      rel="noopener"
+      >Mall directory ↗</a
+    >
+    <a
+      href="https://moolmangroup.co.za/wp-content/uploads/2024/07/6683-MALL-AT-NEWMARKET-BUILDING-BROCHURE_AUG-2024.pdf"
+      target="_blank"
+      rel="noopener"
+      >2024 brochure ↗</a
+    >
+  </dialog>
+  <script type="module" src="app.js"></script>
+</html>
