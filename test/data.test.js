@@ -464,3 +464,9 @@ test('routines survive finishing a trip and stay out of the share link',()=>{
   assert.doesNotMatch(result,/wa.me[^"]*dis-chem/);
   assert.match(searchResults('pharmacy'),/2 stores · 1 trail/);
 });
+
+test('curated trails recognise all three checked stops even in one category',()=>{
+  const wander=['builders-warehouse','bruchs-biltong','checkers-hyper'];
+  assert.match(savedView('wander',{wander,visited:wander}),/Trail complete/);
+  assert.doesNotMatch(savedView('wander',{wander,visited:wander.slice(1)}),/Trail complete/);
+});

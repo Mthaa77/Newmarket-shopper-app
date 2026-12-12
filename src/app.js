@@ -43,7 +43,7 @@ shopperAssist.hidden = true;
 app.after(shopperAssist);
 const shopperTour = createShopperTour(openPath, shopperAssist);
 const suggestions = mountSuggestions();
-const blankState = () => ({ routine:[], bookmarks:[], favourites:[], wander:[], visited:[], car:null, carMeetup:'' });
+const blankState = () => ({ stamps:[], routine:[], bookmarks:[], favourites:[], wander:[], visited:[], car:null, carMeetup:'' });
 const key = 'newmarket-guide.v1';
 const carPhotoKey = 'newmarket.car-photo.v1';
 const recentSearchKey = 'newmarket.recent-searches.v1';
@@ -103,6 +103,7 @@ function readState() {
     const saved = JSON.parse(localStorage.getItem(key));
     if (!saved || typeof saved !== 'object') return blankState();
     const visit = {
+      stamps: mallTrails.filter(t=>Array.isArray(saved.stamps) && saved.stamps.includes(t.id)).map(t=>t.id),
       routine: Array.isArray(saved.routine) ? [...new Set(saved.routine.filter(findPlace))] : [],
       bookmarks: Array.isArray(saved.bookmarks)?saved.bookmarks.filter(id=>typeof id==="string"):[],
       favourites: Array.isArray(saved.favourites) ? saved.favourites.filter(findPlace) : [],
@@ -288,7 +289,7 @@ function render({scroll = window.scrollY, focus = '', preserveGallery = false} =
 
     case 'offer': content = promos.catalogue(undefined,undefined,state,current.offerQuery || ''); break;
     case 'account': case 'rewards': case 'notifications': content = views.moreView(state); break;
-    case 'events': content = exhibitionEventPlaceholder() + views.eventsView(); break;
+    case 'events': content = views.eventsView(state) + exhibitionEventPlaceholder(); break;
     case 'exhibition-event': content = exhibitionEventPlaceholder(id); break;
     case 'exhibitions': content = exhibitionPanel(id); break;
     case 'about-mall': content = aboutMallView(); break;
@@ -320,7 +321,7 @@ function render({scroll = window.scrollY, focus = '', preserveGallery = false} =
     <main id="main" class="container page-${safe(page)}" tabindex="-1">${page === 'home' ? link(pathFor('reference'),'Independent preview','preview-disclosure') : ''}${directoryStatus.unavailable && ['home','explore','directory','place','navigate','hours','search'].includes(page) ? `<p role="status">${safe(directoryNotice(directoryStatus))}</p>` : ''}${content || empty('Page unavailable','This destination could not be found.',link(pathFor('home'),'Back to home','pill primary'))}
       ${trustFooter()}
     </main>
-    ${navigationDock(destination,state.wander.length)}${(() => { const action = page !== 'home' && contextAction(page,state); return action ? link(pathFor(...action.route), `<strong>${safe(action.label)}</strong><span>${safe(action.detail)}</span>${icon('right')}`, 'dock-context') : ''; })()}${menuView()}`;
+    ${navigationDock(destination,state.wander.length)}${(() => { const action = !['home','events'].includes(page) && contextAction(page,state); return action ? link(pathFor(...action.route), `<strong>${safe(action.label)}</strong><span>${safe(action.detail)}</span>${icon('right')}`, 'dock-context') : ''; })()}${menuView()}`;
   hydrateExhibitions(app);
   refreshPassTimer(app,render);
   const campaignForm = app.querySelector('#campaign-submit');
@@ -993,7 +994,7 @@ app.addEventListener('click',async event => {
     else openPath(pathFor('wander'));
   }
   else if (action === 'clear-visit-data') {
-    if (!window.confirm('Clear favourites, routines, saved stops, offers, Weekend Passes and the parking note in this browser?')) return;
+    if (!window.confirm('Clear favourites, stamps, routines, saved stops, offers, Weekend Passes and the parking note in this browser?')) return;
     Object.assign(state, blankState());
     clearSavedPasses();
     writeCarPhoto('');
@@ -1010,8 +1011,11 @@ app.addEventListener('click',async event => {
     if (!findPlace(id)) return;
     const exists = state.visited.includes(id);
     state.visited = exists ? state.visited.filter(item => item !== id) : [...state.visited, id];
-    save(exists ? 'Stop unmarked.' : 'Stop marked visited.');
-    render();
+    const earned = mallTrails.filter(trail=>!state.stamps.includes(trail.id) &&
+      trail.stops.every(stop=>state.wander.includes(stop) && state.visited.includes(stop)));
+    state.stamps.push(...earned.map(t=>t.id));
+    save(earned.length ? 'Trail stamp collected! View it in Trails.' : exists ? 'Stop unmarked.' : 'Stop marked visited.');
+    render({scroll:window.scrollY});
   }
   else if (action === 'clear-visited') {
     state.visited = [];

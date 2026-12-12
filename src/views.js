@@ -285,6 +285,7 @@ const searchEntrances = wayfindingPoints.map(point => ({...point, name:point.tit
 const quickSearchTerms = ['Coffee','Banks & ATMs','Pharmacy','Groceries','Hardware','Optometrist','Exhibition courts'];
 export function searchResults(query, { recent = [], openOnly = false, stops = [] } = {}) {
   const intent = searchIntent(query, places, openOnly);
+  if (intent.choices) return `<h2>Which store are you near?</h2><div class="rows">${intent.choices.map(p=>row(pathFor('search',intent.term+' near '+p.name+(intent.openOnly?' open now':'')),'pin',p.name,placeLocation(p))).join('')}</div>`;
   ({ term: query, openOnly } = intent);
   if (openOnly && tradingStatus().state === 'unknown') return empty('Open now unavailable','Reconnect to check trading hours.');
   if (!query.trim() && !openOnly && !intent.anchor) {
@@ -423,6 +424,10 @@ export function placeView(place,state) {
       <p>${safe(place.description)}.</p>
       ${isAgeRestricted(place) ? '<p class="age-restriction-notice" role="note"><strong>18+ Responsible Retail:</strong> Valid South African ID is required at point of sale under applicable law.</p>' : ''}
       <div class="detail-actions">${locationAction}${place.destination ? '' : link(pathFor('plan-trip', place.id), icon('route') + ' Plan arrival', 'pill')}${nearestGate ? link(pathFor('navigate', 'arrival', nearestGate.id, 'streetview'), `${icon('route')} Gate ${safe(nearestGate.label)} in 360°`, 'pill') : ''}${button('wander',`${icon(saved ? 'check' : 'pin')} ${saved ? 'Pinned to My Visit' : 'Pin to My Visit'}`,'pill',`data-id="${place.id}" aria-pressed="${saved}"`)}${phones.length ? link(phones[0].href, `${icon('phone')} ${safe(quickAction?.href === phones[0].href ? quickAction.label : 'Call store')}`, 'pill') : ''}</div>
+      <details class="day-more"><summary>Meet here ${icon('whatsapp')}</summary>
+        <p>Meet me at ${safe(place.name)} · ${safe(placeLocation(place))}, Mall at Newmarket.</p>
+        ${external('https://wa.me/?text='+encodeURIComponent('Meet me at '+place.name+' · '+placeLocation(place)+', Mall at Newmarket. '+new URL(placeHref(place),globalThis.location?.href || 'https://newmarket.example/').href),'Share meeting point on WhatsApp','pill primary')}
+      </details>
       ${loadingBay && Object.hasOwn(shopPins,place.id) ? `<div class="place-access-note">${icon('car')}<div><strong>Easy loading & access:</strong> ${safe(loadingBay.bay)} — ${safe(loadingBay.note)} ${link(pathFor('navigate', 'from', loadingBay.entranceId, place.id), 'Route from entrance', 'text-link')} · ${link(pathFor('navigate', 'arrival', loadingBay.entranceId, 'streetview'), '360° gate preview', 'text-link')}</div></div>` : ''}
       <div class="rows">${phones.map(({phone, href}) => row(href,'phone',phone,'Published store number')).join('')}${row(pathFor('service','guest-services'),'info','Ask mall reception','Confirm store-specific hours and facilities')}${row(correctionHref,'mail','Suggest a store correction',`Flag changed hours, phone or unit for ${place.name}`)}</div>${storeHours || `<p class="muted">Published centre hours today: ${safe(todayHours())}. Retailer hours may differ.</p>`}
     </div></article>${nearbySection}`;
@@ -538,6 +543,8 @@ export function savedView(kind,state) {
   const companions = wander && !partial && items.length ? companionsAlongRoute(items.map(item => item.id), 3) : [];
   const closingSoon = wander && items.length ? closingSoonStops(items.map(item => item.id)) : [];
   const passport = wander ? passportStatus(state) : null;
+  const trail = wander && mallTrails.find(t=>t.stops.every(id=>state.wander.includes(id)));
+  const collected = trail && trail.stops.filter(id=>visitedSet.has(id)).length;
   const closingBanner = closingSoon.length ? `<section class="closing-alert-card" role="status">
     <div><strong>Closing soon on this list:</strong> ${closingSoon.map(c => `${safe(c.place.name)} (${safe(tradingCountdownLabel(c.place))})`).join(', ')}</div>
     ${items.length > 1 ? button('prioritize-closing', `${icon('clock')} Put closing-soon stops first`, 'pill small') : ''}
@@ -546,7 +553,11 @@ export function savedView(kind,state) {
     <div class="visit-progress-head"><strong>${visitedCount} of ${items.length} ${items.length === 1 ? 'stop' : 'stops'} visited</strong>
       ${visitedCount ? button('clear-visited','Reset checks','text-link') : ''}</div>
     <div class="visit-progress-bar" role="progressbar" aria-valuenow="${visitedCount}" aria-valuemin="0" aria-valuemax="${items.length}"><span style="width:${Math.round(visitedCount / items.length * 100)}%"></span></div>
-    <p class="visit-trail-note">${passport.completed ? `<strong>Trail unlocked:</strong> ${safe(passport.summary)} ` : safe(passport.summary)}${passport.completed ? link(pathFor('promotions'), 'Browse offers →', 'text-link') : ''}</p>
+    ${trail ? `<div class="trail-ticket" role="status">
+      <small>NEWMARKET TRAILS · ${collected}/3</small><strong>${safe(trail.name)}</strong>
+      <div class="trail-stamps">${trail.stops.map((id,i)=>link(placeHref(findPlace(id)),`<b>${visitedSet.has(id)?icon('check'):i+1}</b>${safe(findPlace(id).name)}`,visitedSet.has(id)?'collected':'')).join('')}</div>
+      <p>${collected===3 ? 'Trail complete · Your stamp is saved on this device.' : 'Tick each stop as you go. Collect all three for a digital stamp.'}</p>
+    </div>` : `<p class="visit-trail-note">${passport.completed ? `<strong>Trail unlocked:</strong> ${safe(passport.summary)} ` : safe(passport.summary)}${passport.completed ? link(pathFor('promotions'), 'Browse offers →', 'text-link') : ''}</p>`}
   </section>` : '';
   const shareUrl = new URL(pathFor('shared-visit',items.map(p=>p.id).join(',')),globalThis.location?.href||'https://newmarket.example/').href;
   const routeMetricsBar = routeEstimate?.mappedCount ? `<div class="visit-route-metrics" aria-label="Visit walk and errand estimate">
@@ -606,20 +617,23 @@ export function sharedVisitView(stopIds) {
       </div>
     </section>`;
 }
-export const eventsView = () => `${heading('Things to do','Meet for a meal, load a curated 3-stop trail or make time for a workout.')}
-  ${section('Explore the mall',`<div class="tile-rail">${events.map(eventCard).join('')}</div>`)}
-  ${section('Curated 3-stop mall trails',`<div class="passport-trails">${mallTrails.map(trail => {
+export const eventsView = (state={}) => `${heading('Things to do','Meet for a meal, load a curated 3-stop trail or make time for a workout.')}
+  ${section('Curated 3-stop mall trails',`<p>Explore at your own pace. Stamps are souvenirs, with no purchase or prize attached.</p><div class="passport-trails">${mallTrails.map((trail,index) => {
     const placesList = trail.stops.map(findPlace).filter(Boolean);
     return `<article class="passport-trail-card">
+      <div class="trail-cover"><img src="${[photos.cafe.url,photos.forecourt.url,'/public/media/brochure/cafes.webp'][index]}" alt="" loading="lazy">
+        <strong>${state.stamps?.includes(trail.id) ? '✓ Collected' : 'Trail 0'+(index+1)}</strong></div>
       <p class="eyebrow">${safe(trail.badge)}</p>
       <h3>${safe(trail.name)}</h3>
       <p class="muted">${safe(trail.copy)}</p>
-      <p class="trail-stops-line">${placesList.map(p => safe(p.name)).join(' · ')}</p>
+      <p class="trail-stops-line">${placesList.map(p => link(placeHref(p),safe(p.name),'text-link')).join(' · ')}</p>
+      <p class="muted">${placesList.filter(p=>shopPins[p.id]).length} of 3 stops mapped</p>
       <div class="detail-actions">
         ${button('load-trail', `${icon('pin')} Load trail into My Visit`, 'pill primary', `data-id="${safe(trail.id)}"`)}
       </div>
     </article>`;
-  }).join('')}</div>`)}`;
+  }).join('')}</div>`)}
+  ${section('Explore the mall',`<div class="tile-rail">${events.map(eventCard).join('')}</div>`)}`;
 export function eventView(id) {
   const event = events.find(item => item.id === id);
   return event ? `<article class="detail"><div class="detail-visual">${image(event.image)}</div><div class="detail-copy">${heading(event.name,'',event.label)}<p>${event.description}</p>${row(pathFor(...event.path),'arrow','Browse related places')}</div></article>` : null;

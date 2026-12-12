@@ -22,3 +22,9 @@ test('search intent resolves a named anchor and keeps unknown queries intact', (
   });
   assert.equal(searchIntent('Coffee near nowhere', [anchor]).term, 'Coffee near nowhere');
 });
+
+test('near searches distinguish similar store names',()=>{
+  const stores=[{name:'Checkers Hyper'},{name:'Checkers Medirite'}];
+  assert.deepEqual(searchIntent('coffee near Checkers',stores).choices,stores);
+  assert.equal(searchIntent('coffee near checkers hyp',stores).anchor,stores[0]);
+});

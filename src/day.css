@@ -80,3 +80,18 @@
 .review-grid article{background:linear-gradient(130deg,#203849,#244e5c);color:white;padding:22px;border-radius:22px}
 .review-grid strong{display:block;color:#acede7;font:700 2.2rem 'Playfair Display',serif}
 .review-grid span{color:white;font-size:.9rem}
+
+.trail-cover{position:relative;overflow:hidden;border-radius:18px;aspect-ratio:2.25;margin-bottom:12px}
+.trail-cover img{height:100%;width:100%;object-fit:cover}
+.trail-cover strong{position:absolute;left:12px;bottom:12px;padding:7px 13px;color:white;background:#163445e8;border-radius:22px;font-size:.8rem}
+.trail-ticket{padding:20px;border-radius:18px;margin-top:14px;background:radial-gradient(ellipse at 0 0,#326469,transparent 80%),#112c3f;color:white}
+.trail-ticket small{color:#a8ebe1;font-size:.72rem;letter-spacing:.14em}
+.trail-ticket strong{display:block;margin-block:6px 16px;font:700 1.45rem/1.16 'Playfair Display',serif;color:white}
+.trail-stamps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-block:1px dashed #ffffff55;padding-block:14px}
+.trail-stamps a{font-size:.78rem;text-align:center;color:white;overflow-wrap:anywhere}
+.trail-stamps b{display:grid;place-items:center;width:44px;height:44px;border:1px dashed #b0dcd9;border-radius:50%;margin:0 auto 8px}
+.trail-stamps .collected b{background:#a1ede0;color:#123947;border:3px double #123947;transform:rotate(-12deg)}
+.trail-stamps svg{width:23px;height:23px}
+.trail-ticket p{color:#ecf9f8;font-size:.85rem;margin:14px 0 0}
+@media(prefers-reduced-motion:no-preference){[data-motion=full] .trail-stamps .collected b{animation:stamp-in .3s ease-out}}
+@keyframes stamp-in{from{transform:scale(1.35) rotate(18deg);opacity:.25}}
