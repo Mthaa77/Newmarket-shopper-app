@@ -2,97 +2,88 @@
 <html lang="en">
   <meta charset="utf-8" />
   <base href="/public/navigate/" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex" />
   <title>3D Navigate · Mall at Newmarket</title>
+  <link rel="icon" href="../brand/favicon.png" />
   <link rel="stylesheet" href="style.css" />
   <header>
-    <img src="../brand/wordmark-white.png" alt="Mall at Newmarket" /><b>3D Navigate</b
-    ><button id="about" data-icon="info">Map notes</button>
-  </header>
-  <main>
-    <section id="finder">
-      <h1>Find a store</h1>
+    <img src="../brand/wordmark-navy.png" alt="Mall at Newmarket" />
+    <div id="finder">
       <div class="search">
         <i data-icon="search"></i
         ><input
           type="search"
           id="query"
-          placeholder="Search by store or unit"
-          aria-label="Search by store or unit"
+          placeholder="Search stores or units"
+          aria-label="Search stores or units"
           aria-controls="results"
           autocomplete="off"
         />
       </div>
-      <div id="filters"></div>
-      <div id="results" hidden></div>
-    </section>
-    <section id="map" aria-label="Newmarket map">
-      <canvas id="scene" aria-label="Approximate historical retail footprints"></canvas>
-      <svg id="line" aria-hidden="true"></svg>
-      <div id="labels"></div>
-      <div id="views">
-        <button id="three" data-icon="cube">3D</button><button id="flat" data-icon="map">2D</button
-        ><button id="list" data-icon="list">List</button>
+      <div id="directory" hidden>
+        <div class="row">
+          <strong id="count" role="status"></strong
+          ><button id="dismiss" aria-label="Close directory" data-icon="x"></button>
+        </div>
+        <div id="filters"></div>
+        <div id="results"></div>
       </div>
-      <div id="tools">
-        <button id="fit" aria-label="Fit precinct" data-icon="fit"></button
-        ><button id="plus" aria-label="Zoom in" data-icon="plus"></button
-        ><button id="minus" aria-label="Zoom out" data-icon="minus"></button>
+    </div>
+    <button id="info" data-icon="info" aria-label="About this preview"></button>
+  </header>
+  <main>
+    <canvas id="scene" aria-label="Illustrative 3D segment view" hidden></canvas>
+    <svg id="plan" role="img" aria-label="Approximate 2024 footprint and schematic route"></svg>
+    <div id="mode">
+      <button id="three" data-icon="cube">3D</button><button id="flat" data-icon="map">2D</button>
+    </div>
+    <div id="note">Illustrative 3D · not surveyed</div>
+    <div id="beacon" hidden><span id="sign"></span><i data-icon="pin"></i></div>
+    <section id="card">
+      <div class="row" id="place">
+        <div class="badge" data-icon="bag"></div>
+        <div>
+          <small id="unit"></small>
+          <h1 id="name"></h1>
+        </div>
       </div>
-      <div id="hint">Drag to move · Scroll to zoom</div>
-    </section>
-    <section id="sheet">
-      <div class="row">
-        <h2>Your route</h2>
-        <span class="badge">Schematic demo</span>
+      <div id="controls">
+        <label
+          ><i data-icon="dot"></i><span>From</span
+          ><select id="start" aria-label="Starting court">
+            <option>Court 1</option>
+            <option selected>Court 2</option>
+            <option>Court 3</option>
+          </select></label
+        ><button id="play"></button>
       </div>
-      <div id="trip">
-        <label for="start">From</label>
-        <select id="start">
-          <option>Court 1</option>
-          <option selected>Court 2</option>
-          <option>Court 3</option>
-        </select>
-        <div id="destination" aria-live="polite"></div>
-      </div>
-      <div id="actions">
-        <button id="play" data-icon="play">Play route</button
-        ><button id="reset" aria-label="Reset route" data-icon="reset"></button>
-      </div>
-      <div id="detail"></div>
+      <div id="status" aria-live="polite"></div>
+      <div id="progress" hidden><div></div></div>
     </section>
   </main>
   <dialog>
-    <button id="close" aria-label="Close" data-icon="x"></button>
-    <h2>Map notes</h2>
+    <div class="row">
+      <h2>About this preview</h2>
+      <button id="close" aria-label="Close" data-icon="x"></button>
+    </div>
     <p>
-      This preview uses an approximate 2024 shell. Store names come from the shopper app, checked against
-      the mall directory on 12 December 2026. Only selected matching units have pins.
+      The 3D concourse is an artist’s illustration. It shows each segment facing forward, with bends
+      unfolded. It does not depict Newmarket’s actual interior or current storefronts.
     </p>
     <p>
-      Routes are unwalked sketches between courts and frontage areas. No doors, gradients or clearances
-      have been verified. Follow centre signs and check access with staff.
+      Use 2D to see turns on the approximate 2024 footprint. Blue marks an unwalked demo path. Amber
+      marks the frontage stop. Check signs for the actual door.
     </p>
     <p>
-      Dis-Chem is listed at 9, formerly shown at 10. Shop 59 is listed as Mr Price Home where the plan
-      shows Decathlon. Both are directory only.
-    </p>
-    <p>
-      Building finishes, vehicles and greenery are illustrative. A–E are road approaches and are excluded
-      as starting points.
+      Court names, signs, pedestrian access and clearances need on-site verification. The public
+      directory was compared with app listings on 12 December 2026.
     </p>
     <a
       href="https://www.mallatnewmarket.co.za/newmarket-mall-store-directory"
       target="_blank"
       rel="noopener"
-      >Mall directory ↗</a
-    >
-    <a
-      href="https://moolmangroup.co.za/wp-content/uploads/2024/07/6683-MALL-AT-NEWMARKET-BUILDING-BROCHURE_AUG-2024.pdf"
-      target="_blank"
-      rel="noopener"
-      >2024 brochure ↗</a
+      >Official directory ↗</a
     >
   </dialog>
   <script type="module" src="app.js"></script>

@@ -1,310 +1,417 @@
-import { shells } from './footprint.js';
+import * as T from './three.module.min.js';
 
-// Orthographic projection with a fixed azimuth. All dimensions are plan units.
-export function render(canvas, camera, selected) {
-  const { x, y, scale, flat } = camera;
-  const w = canvas.clientWidth,
-    h = canvas.clientHeight,
-    dpr = Math.min(devicePixelRatio, 2);
-  canvas.width = w * dpr;
-  canvas.height = h * dpr;
-  const c = canvas.getContext('2d');
-  const pitch = flat ? 1 : 0.73;
-  const project = ([a, b], z = 0) => [
-    w / 2 + (a - x) * scale,
-    h / 2 + ((b - y) * pitch - (flat ? 0 : z)) * scale,
-  ];
-  c.scale(dpr, dpr);
-  c.fillStyle = '#dfe4db';
-  c.fillRect(0, 0, w, h);
-  c.translate(w / 2, h / 2);
-  c.scale(scale, scale * pitch);
-  c.translate(-x, -y);
-  function polygon(p, color, stroke, width = 1) {
-    c.beginPath();
-    for (const [a, b] of p) c.lineTo(a, b);
-    c.closePath();
-    if (color) {
-      c.fillStyle = color;
-      c.fill();
+// A local, forward-facing view. Scene units have no conversion to metres.
+// Chainage advances along the selected polyline, unfolded into the camera frame.
+export function concourse(canvas, context) {
+  const renderer = new T.WebGLRenderer({ canvas, context, antialias: true, alpha: false });
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(62, 1, 0.06, 95);
+  scene.background = new T.Color(0xfff9ec);
+  scene.fog = new T.FogExp2(0xfff8ed, 0.025);
+  const sky = new T.HemisphereLight(0xfff8ed, 0xcebdac, 2.03);
+  scene.add(sky);
+  const sun = new T.DirectionalLight(0xffebca, 2.05);
+  sun.position.set(-5, 10, 4);
+  scene.add(sun);
+  let seed = 45;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const cube = new T.BoxGeometry(),
+    ball = new T.SphereGeometry(1, 8, 6),
+    cylinder = new T.CylinderGeometry(0.84, 0.67, 1, 32);
+  const batches = new Map(),
+    obj = new T.Object3D();
+  function add(geo, color, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0, lit = true) {
+    const key = geo.uuid + lit;
+    if (!batches.has(key)) batches.set(key, { geo, lit, parts: [] });
+    obj.position.set(x, y, z);
+    obj.scale.set(w, h, d);
+    obj.rotation.set(rx, ry, rz);
+    obj.updateMatrix();
+    batches.get(key).parts.push([obj.matrix.clone(), new T.Color(color)]);
+  }
+  const box = (...args) => add(cube, ...args);
+  const glow = (...args) => add(cube, ...args, 0, 0, 0, false);
+  function plane(mat, x, y, z, w, h, rotation = 0) {
+    const mesh = new T.Mesh(new T.PlaneGeometry(w, h), mat);
+    mesh.position.set(x, y, z);
+    mesh.rotation.y = rotation;
+    scene.add(mesh);
+    return mesh;
+  }
+  function painted(draw, size = 512) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    draw(c.getContext('2d'), size);
+    const tex = new T.CanvasTexture(c);
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return new T.MeshBasicMaterial({ map: tex });
+  }
+  const glass = painted((g, n) => {
+    const grad = g.createLinearGradient(0, 0, n * 0.28, n);
+    ['#9fc0db', '#edf8ff', '#6d8ba2', '#bdcee0', '#567080'].forEach((x, i) =>
+      grad.addColorStop(i / 4, x),
+    );
+    g.fillStyle = grad;
+    g.fillRect(0, 0, n, n);
+    for (let i = -4; i < 8; i++) {
+      g.fillStyle = '#ffffff76';
+      g.beginPath();
+      g.moveTo(i * 95, 0);
+      g.lineTo(i * 95 + 24, 0);
+      g.lineTo(i * 95 - 95, n);
+      g.lineTo(i * 95 - 120, n);
+      g.fill();
     }
-    if (stroke) {
-      c.strokeStyle = stroke;
-      c.lineWidth = width;
-      c.stroke();
-    }
-  }
-  function line(p, color, width) {
-    c.beginPath();
-    for (const [a, b] of p) c.lineTo(a, b);
-    c.strokeStyle = color;
-    c.lineWidth = width;
-    c.stroke();
-  }
-  function box(x, y, w, h, color) {
-    c.fillStyle = color;
-    c.fillRect(x, y, w, h);
-  }
-  function disc(a, b, r, color) {
-    c.fillStyle = color;
-    c.beginPath();
-    c.arc(a, b, r, 0, Math.PI * 2);
-    c.fill();
-  }
-  let seed = 197;
-  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  c.lineJoin = 'round';
-  // Approximate surrounding streets and illustrative surface parking.
-  const ring = [
-    [516, 448],
-    [611, 533],
-    [690, 572],
-    [933, 452],
-    [1059, 390],
-    [1198, 451],
-    [1317, 400],
-    [1369, 287],
-    [1407, 231],
-  ];
-  for (const p of [
-    ring,
-    [
-      [253, 189],
-      [1015, 43],
-      [1482, 270],
-    ],
-    [
-      [527, -30],
-      [580, 316],
-      [477, 504],
-    ],
-    [
-      [257, 279],
-      [579, 281],
-    ],
-  ]) {
-    line(p, '#f7f7f0', 25);
-    line(p, '#c1c9c8', 21);
-    c.setLineDash([8, 7]);
-    line(p, '#ffffffbb', 1);
-    c.setLineDash([]);
-  }
-  polygon(
-    [
-      [541, 470],
-      [598, 302],
-      [594, 186],
-      [724, 107],
-      [843, 138],
-      [933, 108],
-      [978, 161],
-      [1036, 78],
-      [1365, 211],
-      [1330, 321],
-      [1301, 385],
-      [1198, 430],
-      [1059, 370],
-      [938, 432],
-      [689, 550],
-    ],
-    '#cccfc9',
-    '#f8f7f0',
-    4,
+  });
+  glass.transparent = true;
+  glass.opacity = 0.22;
+  glass.depthWrite = false;
+  const art = ['#be512b', '#254762', '#788870'].map((tone, i) =>
+    painted((g, n) => {
+      g.fillStyle = ['#fff1d4', '#e6eff3', '#ffe6c1'][i];
+      g.fillRect(0, 0, n, n);
+      g.fillStyle = '#f3ad50';
+      g.beginPath();
+      g.arc(270, 165, 100, 0, 7);
+      g.fill();
+      for (const [j, fill] of [tone, '#dd925c', '#20384a'].entries()) {
+        g.fillStyle = fill;
+        g.beginPath();
+        g.moveTo(0, n);
+        g.lineTo(0, 185 + j * 104);
+        g.bezierCurveTo(220, 355 + j * 95, 290, 60 + j * 136, n, 200 + j * 116);
+        g.lineTo(n, n);
+        g.fill();
+      }
+      g.strokeStyle = '#fff5d9';
+      g.lineWidth = 4;
+      for (let j = 0; j < 15; j++) {
+        g.beginPath();
+        g.arc(330, 530, 50 + j * 10, 3.22, 6.2);
+        g.stroke();
+      }
+    }),
   );
-  function parking(a, b, angle, rows, count) {
-    c.save();
-    c.translate(a, b);
-    c.rotate(angle);
-    for (let j = 0; j < rows; j++) {
-      const u = j * 45;
-      for (let i = 0; i < count; i++) {
-        const v = i * 8;
-        box(u, v, 29, 0.7, '#f3f3eb');
-        if (flat || i === count - 1) continue;
-        for (const t of [u + 1, u + 15]) {
-          if (rand() > 0.42) continue;
-          box(t + 1, v + 2, 12, 6, '#26374944');
-          box(
-            t,
-            v + 1,
-            12,
-            5.7,
-            ['#fffdf5', '#637785', '#9baeb0', '#fff', '#526477'][Math.floor(rand() * 5)],
-          );
-          box(t + 2, v + 1.6, 7, 4.5, '#475863');
-          box(t + 3, v + 1.4, 4, 5, '#d4d9db');
+  const navy = '#173753',
+    bronze = '#a66b42',
+    oak = '#d79b64';
+  // Timber soffits, recessed lighting and glazed bays
+  for (const s of [-1, 1]) {
+    box(navy, s * 5.65, 4.22, -19, 2.7, 1.18, 52);
+    box('#77543b', s * 4.84, 5.23, -19, 3.5, 0.22, 52);
+    box('#f5eddd', s * 3.12, 5.36, -19, 0.19, 0.46, 52);
+    glow('#fff3cc', s * 3.21, 5.05, -19, 0.15, 0.04, 52);
+    for (let i = 0; i < 23; i++)
+      box(i % 3 === 0 ? '#bd7747' : oak, s * (3.35 + i * 0.135), 5.08, -19, 0.084, 0.14, 52);
+    for (let j = -1; j < 8; j++) {
+      const z = -j * 6 - 1.7 + (s === 1 ? 1.8 : 0);
+      const k = (j + 4 + s) % 3;
+      box('#3a3028', s * 6.1, 1.93, z, 0.15, 3.85, 6);
+      box('#e9d6b9', s * 5.3, 0.05, z, 2, 0.1, 6);
+      box(k === 0 ? '#254865' : '#c98d52', s * 5.95, 1.91, z, 0.12, 3.6, 5.86);
+      box(navy, s * 4.51, 2.05, z - 3, 0.62, 4.1, 0.42);
+      box('#254b70', s * 4.21, 2.25, z - 3, 0.07, 4.5, 0.28);
+      box('#bc9161', s * 4.165, 2.25, z - 3, 0.018, 4.5, 0.024);
+      box(k === 1 ? '#234d77' : navy, s * 4.35, 3.94, z, 0.23, 0.92, 5.95);
+      box('#122c47', s * 4.44, 0.15, z, 0.26, 0.3, 6);
+      glow('#fff2c5', s * 4.29, 3.48, z, 0.13, 0.052, 5.7);
+      glow('#ffe4a4', s * 5.1, 3.36, z, 1.43, 0.07, 5.65);
+      glow('#ffdb92', s * 4.36, 0.32, z, 0.065, 0.044, 5.8);
+      for (let i = -2; i <= 2; i++) {
+        const t = z + i * 1.07;
+        if (i % 2 !== 0) box(navy, s * 4.48, 1.9, t, 0.1, 3.36, 0.065);
+        if (i !== 0) {
+          box('#ffdf9e', s * 5.76, 1.94, t, 0.05, 2.85, 0.07);
+          for (let l = 0; l < 4; l++) {
+            const y = 0.62 + l * 0.68;
+            box('#edd4a5', s * 5.55, y, t, 0.62, 0.063, 1.05);
+            glow('#fff1ba', s * 5.32, y - 0.05, t, 0.04, 0.03, 1.05);
+            for (let q = 0; q < 4; q++) {
+              const h = 0.14 + random() * 0.29;
+              box(
+                ['#c66934', '#fbe1a9', '#543729', '#fff0cd', '#617665'][Math.floor(random() * 5)],
+                s * 5.48,
+                y + h / 2 + 0.04,
+                t - 0.39 + q * 0.23,
+                0.24,
+                h,
+                0.16,
+              );
+            }
+          }
         }
       }
-      box(u + 14, 0, 0.7, count * 8, '#f9faf3');
+      const side = (-s * Math.PI) / 2;
+      plane(art[k], s * 5.04, 1.93, z, 1.92, 2.86, side);
+      plane(glass, s * 4.43, 1.82, z, 5.76, 3.24, side);
+      // Slim timber fins separate display windows
+      for (let i = 0; i < 8; i++)
+        box(i % 2 ? oak : bronze, s * 4.12, 2.39, z + 2.19 + i * 0.098, 0.19, 4.78, 0.066);
+      for (let i = 0; i < 3; i++) {
+        box('#293134', s * 3.84, 5, z - 2 + i * 2, 0.18, 0.12, 0.18);
+        glow('#ffffe3', s * 3.84, 4.92, z - 2 + i * 2, 0.13, 0.05, 0.13);
+      }
     }
-    c.restore();
   }
-  parking(937, 257, 0.39, 4, 17);
-  parking(1152, 290, 0.37, 4, 11);
-  parking(614, 417, 0.28, 4, 10);
-  // Pale jointed stone across the retail core.
-  polygon(
-    [
-      [556, 407],
-      [583, 300],
-      [593, 188],
-      [734, 111],
-      [838, 143],
-      [937, 116],
-      [980, 159],
-      [1041, 85],
-      [1360, 211],
-      [1331, 291],
-      [1245, 254],
-      [1202, 301],
-      [1062, 243],
-      [1018, 262],
-      [935, 245],
-      [901, 352],
-      [889, 423],
-      [807, 463],
-      [730, 429],
-      [654, 404],
-      [603, 420],
-    ],
-    '#ede6d7',
-  );
-  c.save();
-  c.clip();
-  for (let i = 0; i < 1450; i += 8) {
-    box(i, 0, 0.33, 550, '#d5d0c6');
-    box(0, i, 1450, 0.33, '#d5d0c6');
+  // Continuous pitched roof with an open, luminous central skylight
+  const skyPane = painted((g, n) => {
+    const a = g.createLinearGradient(0, 0, n, 0);
+    a.addColorStop(0, '#fffef4');
+    a.addColorStop(0.44, '#a9daf5');
+    a.addColorStop(1, '#fffeef');
+    g.fillStyle = a;
+    g.fillRect(0, 0, n, n);
+  });
+  const roof = plane(skyPane, 0, 6.6, -18, 9, 54);
+  roof.rotation.x = Math.PI / 2;
+  for (let j = -2; j < 17; j++) {
+    const z = 4 - j * 3;
+    for (const s of [-1, 1]) {
+      box('#fff9ee', s * 1.57, 5.9, z, 3.39, 0.17, 0.16, 0, 0, s * -0.35);
+      box('#efebe2', s * 2.94, 5.57, z, 0.13, 0.68, 0.14);
+      box('#fff9ed', s * 1.6, 6.11, z, 0.08, 0.16, 3.02);
+      if (j % 2 === 0) box('#bc8655', s * 2.77, 5.08, z, 1.46, 0.14, 0.24, 0, 0, -s * 0.69);
+    }
   }
-  c.restore();
-  if (!flat) {
-    function tree(a, b, r) {
-      disc(a + 3, b + 4, r * 1.2, '#30413230');
-      disc(a, b, r, '#567563');
-      for (let k = 0; k < 13; k++) {
-        const dx = (rand() - 0.5) * r * 1.35,
-          dy = (rand() - 0.5) * r * 1.3;
-        disc(
-          a + dx,
-          b + dy - 2,
-          r * (0.25 + rand() * 0.32),
-          dy + dx > 2 ? '#638466' : dy + dx > 0 ? '#86a06c' : '#a1b87a',
+  box('#faf3e6', 0, 6.43, -18, 0.17, 0.18, 54);
+  // Foliage and tapered stone planters stay far outside the central lane.
+  const planters = [
+    [-3.27, -2.9],
+    [3.32, -6.55],
+    [-3.23, -14.8],
+    [3.22, -19],
+    [-3.2, -26],
+    [3.3, -31],
+  ];
+  for (const [x, z] of planters) {
+    add(cylinder, '#d5c4ac', x, 0.44, z, 0.82, 0.88, 0.82);
+    add(cylinder, '#534833', x, 0.89, z, 0.76, 0.04, 0.76);
+    add(cylinder, '#945f38', x, 1.44, z, 0.102, 1.36, 0.102);
+    for (let i = 0; i < 14; i++) {
+      const a = random() * Math.PI * 2,
+        r = 0.4 + random() * 0.54,
+        y = 2 + random() * 0.95;
+      const u = Math.cos(a) * r,
+        v = Math.sin(a) * r;
+      add(
+        cylinder,
+        '#76502d',
+        x + u / 2,
+        1.53 + (y - 1.53) / 2,
+        z + v / 2,
+        0.03,
+        Math.hypot(y - 1.53, r),
+        0.03,
+        0,
+        -a,
+        -Math.atan2(r, y - 1.53),
+      );
+      for (let l = 0; l < 48; l++) {
+        const dx = random() - 0.5,
+          dy = random() - 0.5,
+          dz = random() - 0.5;
+        if (dx * dx + dy * dy + dz * dz > 0.245) continue;
+        add(
+          ball,
+          ['#365a2e', '#769542', '#577d3b', '#a5ae54', '#264731'][Math.floor(random() * 5)],
+          x + u + dx,
+          y + dy,
+          z + v + dz,
+          0.075,
+          0.175,
+          0.043,
+          random() * 3,
+          a,
+          random() * 3,
         );
       }
     }
-    for (const [a, b, u, v] of [
-      [604, 168, 717, 106],
-      [740, 102, 809, 137],
-      [838, 128, 944, 93],
-      [1039, 67, 1356, 201],
-      [925, 358, 903, 417],
-      [595, 419, 793, 470],
-      [666, 536, 857, 457],
-      [947, 434, 1049, 383],
-      [1118, 403, 1197, 433],
-      [550, 402, 530, 471],
-      [562, 264, 517, 400],
-      [1264, 266, 1332, 294],
-      [939, 252, 1017, 268],
-    ]) {
-      const n = Math.hypot(a - u, b - v) / 17;
-      for (let i = 0; i < n; i++)
-        tree(a + ((u - a) * i) / n + rand() * 5, b + ((v - b) * i) / n + rand() * 4, 4 + rand() * 5);
-    }
-  }
-  const buildings = Object.entries(shells)
-    .map(([k, p]) => {
-      const X = p.map((q) => q[0]),
-        Y = p.map((q) => q[1]);
-      const left = Math.min(...X),
-        top = Math.min(...Y),
-        right = Math.max(...X),
-        bottom = Math.max(...Y);
-      const anchor = (right - left) * (bottom - top) > 4500;
-      return { k: +k, p, left, top, right, bottom, anchor, z: flat ? 0 : anchor ? 14 : 5 + (k % 3) };
-    })
-    .sort((a, b) => a.bottom - b.bottom);
-  if (!flat) {
-    c.save();
-    c.shadowColor = '#2f302d60';
-    c.shadowBlur = 6 * scale * dpr;
-    for (const { p, z } of buildings)
-      polygon(
-        p.map(([a, b]) => [a + z * 0.38, b + z * 0.45]),
-        '#746e6144',
+    for (let i = 0; i < 40; i++)
+      add(
+        ball,
+        '#516c32',
+        x + (random() - 0.5) * 0.78,
+        0.99,
+        z + (random() - 0.5) * 0.78,
+        0.07,
+        0.28,
+        0.08,
+        random() * 2,
+        random() * 3,
+        random(),
       );
-    c.restore();
   }
-  for (const { k, p, left, top, right, bottom, anchor, z } of buildings) {
-    const active = k === selected;
-    if (flat) {
-      polygon(p, active ? '#ffd385' : anchor ? '#849daf' : '#a8bac4', '#f8fbfc', 1.2);
-      continue;
-    }
-    polygon(p, '#263a46');
-    p.forEach(([a, b], i) => {
-      const [u, v] = p.at(i - 1);
-      const len = Math.hypot(a - u, b - v);
-      if (len < 0.1) return;
-      c.save();
-      c.transform((a - u) / len, (b - v) / len, 0, 1, u, v);
-      box(0, -z, len, z, a > u ? '#344756' : '#243645');
-      box(0, -z * 0.72, len, z * 0.62, '#936f50');
-      for (let j = 0.45; j < len - 1; j += 3.6) {
-        const width = Math.min(3, len - j);
-        box(j, -z * 0.7, width, z * 0.57, rand() > 0.28 ? '#ffc57e' : '#ef9b4a');
-        box(j, -z * 0.68, width, z * 0.21, '#ffe3a7');
-        box(j, -z * 0.53, 0.38, z * 0.39, '#ffedbe');
-      }
-      box(0, -z * 0.8, len, 0.8, '#101f2c');
-      box(0, -z * 0.14, len, 0.55, '#4a403d');
-      c.restore();
+  // A softly backlit glazed screen closes the distant vista.
+  box('#f4e1b9', 0, 3, -42, 13, 7, 0.25);
+  for (let i = -6; i <= 6; i++) {
+    box(navy, i, 0.6 + 2.1, -41.75, 0.075, 5.4, 0.18);
+    glow('#e9f6fc', i + 0.5, 3.1, -41.84, 0.92, 4.8, 0.08);
+  }
+  for (const y of [0.7, 3.3, 5.4]) box(navy, 0, y, -41.71, 12, 0.09, 0.1);
+  for (const { geo, lit, parts } of batches.values()) {
+    const mesh = new T.InstancedMesh(
+      geo,
+      lit ? new T.MeshLambertMaterial() : new T.MeshBasicMaterial(),
+      parts.length,
+    );
+    parts.forEach(([m, c], i) => {
+      mesh.setMatrixAt(i, m);
+      mesh.setColorAt(i, c);
     });
-    const roof = p.map(([a, b]) => [a, b - z]);
-    polygon(roof, anchor ? '#405363' : '#536779', '#203544', 1.4);
-    c.save();
-    c.clip();
-    const tone = ['#e3ded2', '#c7cfd0', '#e7e4d9', '#b4c0c6', '#dad6ce'][k % 5];
-    polygon(roof, active ? '#f6d597' : tone, '#314553', anchor ? 7 : 3);
-    c.clip();
-    c.save();
-    c.translate((left + right) / 2, (top + bottom) / 2 - z);
-    c.rotate(left > 960 ? 0.398 : -0.494);
-    if (anchor) {
-      for (let j = -175; j < 175; j += 3) {
-        box(j, -140, 0.55, 280, '#ffffff63');
-        box(j + 0.65, -140, 0.4, 280, '#13283a28');
-      }
-      for (let i = -1; i < 2; i++) {
-        const a = i * 46;
-        box(a - 17, -19, 38, 16, '#263a4544');
-        box(a - 19, -21, 38, 15, '#f9f6ed');
-        box(a - 18, -20, 36, 13, '#526b7a');
-        for (let j = 0; j < 6; j++) box(a - 17 + j * 6, -19, 5, 10, '#93acb6');
-      }
-      for (let a = -78; a < 80; a += 26) {
-        box(a + 2, 15, 13, 11, '#23384942');
-        box(a, 13, 13, 11, '#f6f4eb');
-        disc(a + 6, 18, 4, '#8b999f');
-        disc(a + 6, 18, 2, '#697984');
-      }
-    } else {
-      // Roof cutaways with display islands and a warm inset perimeter.
-      for (let j = -44; j < 44; j += 5) box(-65, j, 130, 0.4, '#57667746');
-      if (k % 3 === 0) {
-        box(-12, -9, 24, 18, '#f9f6ed');
-        box(-11, -8, 22, 16, '#597180');
-        for (let j = -10; j < 10; j += 4) box(j, -7, 3, 14, '#a5bfca');
-      } else
-        for (let j = -18; j < 20; j += 10) {
-          box(j - 2, -7, 6, 14, '#24314633');
-          box(j - 3, -8, 6, 14, '#f9f1de');
-          box(j - 2, -7, 4, 12, '#c49f76');
-        }
-    }
-    c.restore();
-    polygon(roof, null, anchor ? '#314658' : '#394e5a', anchor ? 6 : 2.8);
-    polygon(roof, null, active ? '#ffad16' : '#f8f4e8', active ? 3 : 0.72);
-    c.restore();
+    scene.add(mesh);
   }
-  return project;
+  const reflection = new T.WebGLRenderTarget(512, 288);
+  const mirror = camera.clone();
+  const floor = plane(
+    new T.ShaderMaterial({
+      uniforms: {
+        reflected: { value: reflection.texture },
+        resolution: { value: new T.Vector2() },
+        pots: { value: planters.map((p) => new T.Vector2(...p)) },
+      },
+      vertexShader: `
+     varying vec3 world;
+     void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}
+   `,
+      fragmentShader: `
+    varying vec3 world;
+    uniform sampler2D reflected;
+    uniform vec2 resolution,pots[6];
+    float hash(vec2 a){
+      vec3 p=fract(vec3(a.xyx)*.1031);
+      p+=dot(p,p.yzx+33.33);
+      return fract((p.x+p.y)*p.z);
+    }
+    float noise(vec2 p){
+      vec2 f=smoothstep(0.,1.,fract(p)),i=floor(p);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+    }
+    void main(){
+      vec2 p=world.xz,uv=gl_FragCoord.xy/resolution;
+      float dist=distance(cameraPosition,world);
+      vec2 tile=p/vec2(1.45,.98)+.5;
+      float grain=noise(p*3.)*.035+noise(p*25.)*.045+hash(uv*resolution)*.038;
+      vec3 col=vec3(.69,.61,.49)+grain+hash(floor(tile))*.095;
+      vec2 d=abs(fract(tile)-.5);
+      float w=min(.1,.0018*dist);
+      col*=1.-.38*smoothstep(.494-w,.5,max(d.x,d.y))*min(1.,6./dist);
+      float stripe=abs(fract((p.y+p.x*.61)/3.)-.5);
+      float light=smoothstep(.034,.063,stripe)*smoothstep(-2.,-1.85,p.x)*(1.-smoothstep(3.88,4.,p.x));
+      col*=mix(vec3(.71,.74,.8),vec3(1.19,1.15,1.08),light);
+      col*=1.-.46*smoothstep(3.4,4.6,abs(p.x));
+      for(int i=0;i<6;i++)col*=.48+.52*smoothstep(.48,1.24,length(p-pots[i]));
+      vec2 coord=vec2(uv.x,1.-uv.y)+(grain-.06)*.17;
+      // Directional cast shadows under the trees.
+      for(int i=0;i<6;i++){
+        vec2 q=(p-pots[i]-vec2(.79,-.63))*vec2(.72,1.);
+        col*=.84+.16*smoothstep(.55,1.04,length(q)+noise(q*6.)*.28);
+      }
+      vec3 shine=vec3(0.);
+      for(int i=-3;i<=3;i++)shine+=texture2D(reflected,coord+vec2(0.,float(i)*.012)).rgb/7.;
+      col=mix(col,shine,.15+smoothstep(3.,17.,dist)*.23);
+      col=mix(col,vec3(1.,.96,.89),1.-exp(-.0011*dist*dist));
+      gl_FragColor=vec4(col,1.);
+      #include <colorspace_fragment>
+    }`,
+    }),
+    0,
+    0,
+    -19,
+    15,
+    58,
+  );
+  floor.rotation.x = -Math.PI / 2;
+  const ribbon = plane(
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `varying vec2 p;void main(){vec4 v=modelMatrix*vec4(position,1.);p=v.xz;gl_Position=projectionMatrix*viewMatrix*v;}`,
+      fragmentShader: `varying vec2 p;
+   void main(){
+     float x=abs(p.x),edge=smoothstep(.29,.31,x);
+     float v=abs(mod(p.y-x*1.42+.8,2.35)-1.175);
+     float arrow=(1.-smoothstep(.095,.114,v))*(1.-smoothstep(.173,.185,x));
+     vec3 c=mix(vec3(.003,.128,.96),vec3(.045,.52,1.),smoothstep(.21,.29,x));
+     c=mix(c,vec3(.94,1.,1.),arrow);
+     gl_FragColor=vec4(c,mix(.97,.43*exp(-10.*(x-.31)),edge));
+     #include <colorspace_fragment>
+   }`,
+    }),
+    0,
+    0.009,
+    -8,
+    1.45,
+    16,
+  );
+  ribbon.rotation.x = -Math.PI / 2;
+  const pool = plane(
+    painted((g, n) => {
+      const a = g.createRadialGradient(256, 256, 0, 256, 256, 252);
+      a.addColorStop(0, '#fff5ac');
+      a.addColorStop(0.46, '#ffab20');
+      a.addColorStop(0.5, '#fff6af');
+      a.addColorStop(0.56, '#ffaf20');
+      a.addColorStop(1, '#ffa80000');
+      g.fillStyle = a;
+      g.fillRect(0, 0, n, n);
+    }),
+    0,
+    0.018,
+    -16,
+    3.1,
+    3.1,
+  );
+  pool.rotation.x = -Math.PI / 2;
+  pool.material.transparent = true;
+  const beam = plane(
+    painted((g, n) => {
+      const a = g.createLinearGradient(0, 0, 0, n);
+      a.addColorStop(0, '#ffb93400');
+      a.addColorStop(1, '#ffbb3788');
+      g.fillStyle = a;
+      g.fillRect(0, 0, n, n);
+    }),
+    0,
+    1.1,
+    -16,
+    0.85,
+    2.2,
+  );
+  beam.material.transparent = true;
+  return (progress, length, adaptive) => {
+    const W = canvas.clientWidth,
+      H = canvas.clientHeight;
+    if (!W || !H) return;
+    const ratio = Math.min(devicePixelRatio, 1.6, Math.sqrt((adaptive?260000:2100000) / (W * H)));
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+    if (canvas.width !== Math.floor(W * ratio) || canvas.height !== Math.floor(H * ratio))
+      renderer.setSize(W, H, false);
+    renderer.getDrawingBufferSize(floor.material.uniforms.resolution.value);
+    camera.aspect = W / H;
+    camera.fov = W / H < 0.85 ? 79 : 60;
+    camera.updateProjectionMatrix();
+    // A trailing camera stops short, keeping the frontage pool in the frame.
+    const setback = W / H < 0.85 ? 4.6 : 7;
+    const travel = (length - setback) * progress;
+    camera.position.set(0, 1.65, -travel);
+    // Off-axis projection leaves clear space for the route sheet.
+    camera.setViewOffset(W, H, 0, H * (W < 720 ? 0.135 : 0.084), W, H);
+    mirror.copy(camera);
+    mirror.position.y = -camera.position.y;
+    mirror.setViewOffset(W, H, 0, -camera.view.offsetY, W, H);
+    pool.position.z = beam.position.z = -length;
+    const remaining = length - travel;
+    ribbon.scale.y = Math.max(0.01, remaining - 0.15) / 16;
+    ribbon.position.z = -length + Math.max(0.01, remaining - 0.15) / 2;
+    floor.visible = ribbon.visible = pool.visible = beam.visible = false;
+    renderer.setRenderTarget(reflection);
+    renderer.render(scene, mirror);
+    renderer.setRenderTarget(null);
+    floor.visible = true;
+    ribbon.visible = pool.visible = beam.visible = true;
+    renderer.render(scene, camera);
+    const point = new T.Vector3(0, 0, -length).project(camera);
+    return Math.min(H * 0.65, ((1 - point.y) * H) / 2);
+  };
 }

@@ -17,3 +17,15 @@ if (deploymentHost) {
 }
 
 await import('./build-pwa.mjs');
+
+// Keep the perspective preview self-contained, including its renderer license.
+for (const name of ['three.module.min.js', 'three.core.min.js']) {
+  await cp('node_modules/three/build/' + name, 'dist/public/navigate/' + name);
+}
+await cp('node_modules/three/LICENSE', 'dist/public/navigate/three-LICENSE.txt');
+
+// Optional review assets stay outside both the application bundle and PWA cache.
+await cp('evidence', 'dist/public/navigate/review', {
+  recursive: true,
+  filter: path => path === 'evidence' || /\.(jpg|mp4)$/.test(path)
+});

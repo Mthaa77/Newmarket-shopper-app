@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Newmarket · Court 2 to Food Lover’s Market</title>
+<script src="gsap.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0}
+#film{width:1280px;height:800px;overflow:hidden;background:#122d47;color:white;font:700 26px 'DejaVu Sans', sans-serif}
+header{height:80px;display:flex;align-items:center;padding:0 40px;justify-content:space-between}
+header div{display:flex;align-items:center;gap:18px}
+b{width:16px;height:16px;background:#ffb335;border-radius:50%}
+aside{display:grid;text-align:right}
+aside span{grid-area:1/1;letter-spacing:2px;font-size:19px;color:#ffcf79}
+main{display:grid}
+main>*{grid-area:1/1;width:1280px;height:720px}
+</style>
+</head>
+<body>
+<div id="film" data-composition-id="concourse" data-start="0" data-duration="10" data-width="1280" data-height="800" data-fps="24">
+<header><div><b></b>Court 2 to Food Lover’s Market</div><aside><span id="orient">01   SCHEMATIC PLAN</span><span id="follow">02   ILLUSTRATIVE 3D</span><span id="stop">03   DEMO STOP</span></aside></header>
+<main>
+<video id="walk" class="clip" data-start="1.75" data-duration="8.25" data-track-index="1" src="walk.mp4" muted playsinline preload="auto"></video>
+<img id="overview" class="clip" data-start="0" data-duration="2.1" data-track-index="2" src="overview.jpg" alt="Schematic overview">
+</main>
+</div>
+<script>
+window.__timelines=window.__timelines||{}
+const tl=gsap.timeline({paused:true})
+tl.to('#orient',{opacity:0,y:-7,duration:.21},1.6)
+  .to('#overview',{opacity:0,duration:.32,ease:'sine.inOut'},1.76)
+  .from('#follow',{opacity:0,y:7,duration:.24,ease:'power2.out'},1.86)
+  .to('#follow',{opacity:0,y:-7,duration:.2},8.24)
+  .from('#stop',{opacity:0,y:7,duration:.24,ease:'power2.out'},8.5)
+  .to('header',{opacity:1,duration:.1},9.9)
+window.__timelines.concourse=tl
+</script>
+</body></html>

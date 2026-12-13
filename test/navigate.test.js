@@ -66,3 +66,26 @@ test('directory, normalized search and conflicts', () => {
   for (const n of ['9', '59']) assert.ok(search(n)[0].issue && !search(n)[0].pin);
   assert.deepEqual(search('unknown tenant'), []);
 });
+
+import { journey } from '../public/navigate/travel.js';
+test('every playback interval and stationary stop stays on the active edge', () => {
+  for (const start of Object.keys(courts))
+    for (const id of Object.keys(stops)) {
+      const path = route(start, id),
+        trip = journey(path);
+      assert.deepEqual(trip.at(0).point, nodes[start]);
+      for (let n = 0; n <= 500; n++) {
+        const {
+          point: [x, y],
+          i,
+        } = trip.at(n / 500);
+        const [a, b] = nodes[path[i]],
+          [u, v] = nodes[path[i + 1]];
+        assert.ok(Math.abs((u - a) * (y - b) - (v - b) * (x - a)) < 1e-7);
+        assert.ok((x - a) * (x - u) + (y - b) * (y - v) <= 1e-7);
+      }
+      const [x, y] = trip.at(1).point,
+        [a, b] = stops[id][1];
+      assert.ok(Math.hypot(x - a, y - b) < 1e-8);
+    }
+});
