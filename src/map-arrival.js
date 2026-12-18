@@ -3,7 +3,7 @@ import {
   arrivalGates, gateById, googleEntranceDirections, googleEntranceEmbed, streetViewForGate, travelModes,
 } from './mall-location.js';
 import { gateWalkPreview, rideshareNote } from './mall-experience.js';
-import { nearestEntranceForStops, parkingForEntrance } from './map-layout.js';
+import { nearestEntranceForStops, parkingForEntrance, shopPins } from './map-layout.js';
 import { renderArrivalPlan } from './arrival-plan.js';
 import { button, icon, link, pathFor, safe } from './ui.js';
 
@@ -50,7 +50,7 @@ function renderTravelOptions(mode) {
 
 export function insidePortalHref(gateId, visitStops = []) {
   const gate = gateById(gateId);
-  const suggestion = visitStops.length ? nearestEntranceForStops(visitStops) : null;
+  const suggestion = visitStops.length && visitStops.every(id=>shopPins[id]) ? nearestEntranceForStops(visitStops) : null;
   const preview = gateWalkPreview(gate.id, visitStops, 1);
   const firstStop = suggestion?.entrance?.id === gate.id && visitStops[0]
     ? visitStops[0]
@@ -149,18 +149,16 @@ export function syncArrivalDeckDOM(root, gateId, { travelMode = 'driving', visit
   }
 }
 
-export function mapOverview(arrival = false) {
-  return `${arrival ? '' : `<header class="map-hero">
-    <div class="map-hero-content">
-      <h1>Find your way</h1>
-      <p>Find a shop, preview the mall approach in 360°, or plan your route to Newmarket.</p>
-      <div class="map-hero-actions">
-        ${link(pathFor('navigate', 'arrival'), `${icon('route')} 360° Entrances &amp; Directions`, 'pill map-primary')}
-        <button type="button" class="pill map-secondary" data-action="map-find">${icon('search')} Find a store</button>
-      </div>
-    </div>
-  </header>`}
-  <nav class="map-destinations" aria-label="Map sections">
+export function mapOverview(arrival = false, stores = false) {
+  if (!arrival) return `<div class="nm-map-heading">
+    <h1>${stores?'Store plan':'Mall map'}</h1>
+    <nav aria-label="Map sections">
+      ${link(pathFor('navigate'), icon('map') + 'Mall map', '', stores ? '' : 'aria-current="page"')}
+      ${link(pathFor('site-plan','stores'), icon('layers') + 'Store plan','',stores?'aria-current="page"':'')}
+      ${link(pathFor('navigate','arrival'), icon('route') + '360° gates')}
+    </nav>
+  </div>`;
+  return `  <nav class="map-destinations" aria-label="Map sections">
     ${link(pathFor('navigate'), `${icon('map')} <span>Inside the mall</span>`, 'map-destination', arrival ? '' : 'aria-current="page"')}
     ${link(pathFor('navigate', 'arrival'), `${icon('route')} <span>360° Entrances &amp; arrival</span>`, 'map-destination', arrival ? 'aria-current="page"' : '')}
     ${arrival ? link(pathFor('commute'), `${icon('compass')} <span>Rideshare &amp; bays</span>`, 'map-destination') : ''}
@@ -171,7 +169,7 @@ export function mapOverview(arrival = false) {
 
 export function mapArrivalView(mode = 'driving', { gate = '', visitStops = [], carNote = null, view = 'streetview' } = {}) {
   const activeView = ['entrances', 'streetview', 'map', 'split'].includes(view) ? view : 'streetview';
-  const smartSuggestion = visitStops.length ? nearestEntranceForStops(visitStops) : null;
+  const smartSuggestion = visitStops.length && visitStops.every(id=>shopPins[id]) ? nearestEntranceForStops(visitStops) : null;
   const activeGate = gateById(gate || smartSuggestion?.entrance?.id || 'a');
   const camera = streetViewForGate(activeGate.id);
   const insideHref = insidePortalHref(activeGate.id, visitStops);

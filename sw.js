@@ -14,14 +14,27 @@ function isHome(client) {
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    for (const [url, expected] of files) {
-      const response = await fetch(url, {cache:'reload', credentials:'omit'});
-      if (!response.ok) throw Error('Public shell asset unavailable');
-      const data = await response.clone().arrayBuffer();
-      const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))].map(x => x.toString(16).padStart(2,'0')).join('');
-      if (digest !== expected) throw Error('Public shell changed during installation');
-      await cache.put(url, response);
+    // A small pool avoids paying one round trip per file on mobile networks.
+    const entries = files.entries();
+    async function installBatch() {
+      for (const [url, expected] of entries) {
+        const preview = Boolean(SHELL.previewHtml);
+        // Preview assets behind deployment protection require same-origin
+        // access. Limit this to the build's allowlist, and reject redirects.
+        const response = preview && url === '/index.html'
+          ? new Response(SHELL.previewHtml, {headers:{'Content-Type':'text/html;charset=utf-8'}})
+          : await fetch(url, {cache:'no-cache', credentials:preview ? 'same-origin' : 'omit',redirect:'error'});
+        if (!response.ok) throw Error('Public shell asset unavailable');
+        const data = await response.clone().arrayBuffer();
+        const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))].map(x => x.toString(16).padStart(2,'0')).join('');
+        if (digest !== expected) throw Error('Public shell changed during installation');
+        // No personalised headers or content in the cache.
+        await cache.put(url, preview
+          ? new Response(data, {headers:{'Content-Type':response.headers.get('Content-Type') || 'application/octet-stream'}})
+          : response);
+      }
     }
+    await Promise.all(Array.from({length:4},installBatch));
     // A browser restoring an old home tab should get the update without opening Settings.
     // Keep the manual update path for all other pages and for multiple tabs.
     if (self.registration.active) {
@@ -66,6 +79,7 @@ self.addEventListener('fetch', event => {
       const cache = await caches.open(CACHE);
       try {
         const fresh = await fetch(request);
+        if (SHELL.previewHtml && (fresh.redirected || fresh.status === 401 || fresh.status === 403)) return fresh;
         if (fresh.ok && (await fresh.clone().text()).includes(`name="newmarket-build" content="${SHELL.version}"`)) return fresh;
       } catch {}
       return (await cache.match('/index.html')) || Response.error();

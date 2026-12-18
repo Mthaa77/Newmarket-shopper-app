@@ -1,22 +1,37 @@
 # Mall at Newmarket
 
-An independent, mobile-first shopper app preview for Mall at Newmarket in Alberton. It includes an overview, a searchable mall directory, a shop locator linked to the published layout, visitor information, and a locally saved visit list.
+An independent, mobile-first guide to Mall at Newmarket in Alberton. See [shopper research and preview notes](docs/NEWMARKET-RESEARCH.md) for the comparison, design decisions and verification plan.
 
 ## Run locally
 
-Requires Node.js 20 or newer and Python 3 for the static development server. Run `npm ci` before testing or building. Set `PROMOTIONS_PREVIEW_FIXTURES=1` for the device-only preview; without explicit fixture or shared-preview configuration, campaign storage is unavailable.
+Use Node.js 20 or newer. The preview build serves the packaged directory and links to retailers when campaign storage is unavailable. The local Express server serves `dist/` in production mode.
 
 ```sh
+npm ci
 npm test
-npm run build
-npm run dev
+VERCEL_ENV=preview npm run build
+NODE_ENV=production VERCEL_ENV=preview npm start
 ```
 
-Open http://localhost:3000. The Vercel deployment builds with `npm run build` and serves `dist/`. Hash routes support direct links on static hosting.
+Open http://localhost:3000. For source development, `npm run dev` serves the unbundled app. The separate court walkthrough needs a build for its local Three.js modules. For isolated, device-only campaign fixtures, use `PROMOTIONS_PREVIEW_FIXTURES=1` on a local development server. Never use shopper data from production in an isolated preview.
+
+### Shopper checks
+
+After building an unconfigured preview, run `npm run test:shopper` with Playwright and Chromium and WebKit installed locally. It starts its own loopback server and checks search, the planner, directory, parking, the store plan and offline reload. Set `BROWSER_ENGINE=chromium` or `BROWSER_ENGINE=webkit` to run one. Set `CHROMIUM_PATH` if using system Chromium. Playwright is optional and the scripts do not download browsers. The existing `npm run test:e2e` runs against a local fixture server after `npm run build`. Redis-backed checks require isolated test storage.
+
+## Shopper routes
+
+- `#/home` opens the guide. `#/welcome` keeps the introduction available.
+- `#/directory/all` searches the full directory. `#/directory/dine` filters to dining.
+- `#/plan-trip` accepts names, items and lists. Try `coffee + pharmacy + groceries`. Confirm the choices and save to `#/wander`. Optional shorter orders use estimated map distances and a fixed start. Up to nine distinct stops are optimised exactly. For longer trips a nearest-neighbour heuristic is only offered if it shortens the estimated walk.
+- `#/site-plan/stores/woolworths` locates shop 63 on the newer building diagram. `#/navigate/visit` shows a saved trip on the route guide. These maps have different source dates and coverage.
+- `#/transport/find-my-car` keeps a bay note and optional photo on the device. The shared trip URL contains only store IDs. The parking screen has a separate, explicit sharing action.
 
 ## Directory and visitor information
 
-The directory adapts 71 mall and associated listings from the supplied November 2026 research, using the mall’s published directory as the recorded source. Makro is a separate precinct property and is excluded. Unit and public phone fields reflect the supplied records. Missing units are shown as unavailable. Centre trading hours are published hours. Individual retailers may have different schedules.
+The packaged directory has 72 listings, including Makro as a separate precinct destination. It was checked against the published directory on 4 December 2026. Missing units and individual opening times are left unconfirmed. Centre hours use South African local time.
+
+The 2026 store plan in `src/site-units.js` simplifies unit outlines from page 5 of the [landlord’s building brochure](https://moolmangroup.co.za/wp-content/uploads/2026/08/7385-MALL-AT-NEWMARKET-BROCHURE-2026-V5.pdf). It links 52 listings. Unit 11 contains two directory entries. The 46 and 32–33 outlines are area references for the overlapping directory ranges, and the labelled car wash and vehicle pod are landmarks. The plan provides no measured access routes.
 
 The locator matches by store name, category or shop number. The interactive 3D experience uses the supplied Mall at Newmarket HTML scene, with locally bundled Three.js r160 and OrbitControls. It includes a top-down camera, entrance route previews, a tour and model controls. The in-app store locator and scene synchronise confirmed matches between the current directory and reference geometry. The original 2048 × 1446 plan stays available in 2D and when WebGL is unavailable. Historical labels, building heights and walking routes are reference information. The map links to the centre-published layout and the arrival page links to external road directions.
 
@@ -24,9 +39,9 @@ The locator matches by store name, category or shop number. The interactive 3D e
 
 The arrival page opens with a full-width Street View and links each of the five entrance approaches to its own Google panorama. The shared panoramas and road map work without app credentials. To enable the pin-enabled road map and linked split view, set `GOOGLE_MAPS_BROWSER_KEY` on Vercel or in the local server environment and restrict it to the approved site referrers and Maps JavaScript API. The shared Google views also serve as the fallback.
 
-Offers, notification content, profile and rewards are demonstrations. Favourites, the Wander List and a parking note persist on the device. Shopper imagery uses real Newmarket photography and published retailer imagery. Listings without a verified image use text-led cards. The home gallery links each scene to a shopper task. It includes a looping carousel, thumbnail navigation and a full-photo viewer. Settings at #/settings store navigation colour, text size, reduced motion, autoplay and the default map view in the current browser. The wordmark is a prototype design. No server, live parking, authentication or indoor positioning backend is required.
+The shopper preview opens official retailer pages when centre campaigns are unavailable. A retailer link does not establish local availability, inventory or pricing. Favourites, visit stops, routine, trail progress and parking stay in the browser. Settings control appearance, type size, motion, the gallery and the default map mode.
 
-`src/tenants.js` contains the directory records. `src/data.js` manages shopper data and search. `src/map.js` contains the locator. `src/ui.js` holds reused UI components. `src/views.js` composes pages, `src/app.js` handles navigation and device state, and `src/style.css` defines the responsive navy and sky-blue design and self-hosted Bricolage Grotesque and Manrope, with their Open Font Licences in `public/fonts/`.
+The main shopper files are `src/tenants.js` (directory), `src/errands.js` and `src/visit-builder.js` (planning), `src/site-plan.js` and `src/map.js` (maps), `src/views.js` (page content) and `src/app.js` (navigation and state). The shopper shell uses local DM Sans and Playfair Display files with OFL notices in `public/fonts/`. The [category photography](public/media/discover/CREDITS.md) illustrates activities. The existing centre and licensed brand assets remain distinct.
 
 ## Public sources
 

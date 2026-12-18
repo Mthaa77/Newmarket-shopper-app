@@ -3,6 +3,8 @@ import { isPublicHoliday } from './public-holidays.js';
 import { tenantRecords } from './tenants.js';
 import { googleDirections, mallLocation } from './mall-location.js';
 
+export const publishedPreview = globalThis.document?.documentElement?.dataset?.directory === 'published';
+
 export const mall = {
   ...mallLocation,
   phone:'011 907 1000',
@@ -108,6 +110,8 @@ function toMinutes(hhmm) {
 let hoursVerified = typeof window === 'undefined';
 export function setHoursVerified(value) { hoursVerified = Boolean(value); }
 export function tradingStatus(place = null, date = new Date()) {
+  if (publishedPreview && place && globalThis.navigator?.onLine !== false)
+    return { state:'unknown',label:'Confirm hours with store',hours:'',custom:false };
   if (!hoursVerified || globalThis.navigator?.onLine === false) return {state:'unknown',label:'Hours unavailable',hours:'',custom:false};
   const index = scheduleIndex(date);
   const dateKey = today(date);

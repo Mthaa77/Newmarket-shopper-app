@@ -508,3 +508,11 @@ a {
     min-height: 0;
   }
 }
+
+#back-to-mall{display:flex;align-items:center;gap:6px;color:#173747;min-height:44px;min-width:44px}
+#filters{overflow-x:auto;scrollbar-width:thin}
+#filters button{white-space:nowrap;flex:none}
+@media(max-width:490px){
+  #back-to-mall{justify-content:center;background:#eff5f6;border-radius:50%}
+  #back-to-mall img{display:none}
+}

@@ -1,3 +1,5 @@
+import { issues, stops } from '../../src/concourse.js';
+export { issues, stops };
 import { tenantRecords } from '../../src/tenants.js';
 
 // Only join listings with matching names and units. These points label roofs.
@@ -20,13 +22,6 @@ export const pins = {
   'capitec-and-atm': [441, 813, 259, '14'],
   wimpy: [410, 689, 392, '30'],
 };
-export const issues = {
-  'dis-chem': 'The directory lists shop 9. The 2024 brochure lists 10.',
-  'mr-price-home': 'The directory lists Mr Price Home at 59. The brochure shows Decathlon.',
-  'seattle-coffee-company': 'The directory lists 5–7. The app says “At Food Lover’s Market”.',
-  spur: 'The directory lists 39–41. The brochure plan shows 41–42.',
-  'the-crazy-store': 'The directory lists 19A. The brochure shows 19B nearby.',
-};
 export const directory = tenantRecords
   .map(([id, name, group, category, unit]) => {
     const pin = pins[id]?.[3] === unit ? pins[id] : null;
@@ -48,7 +43,7 @@ export function search(query, filter = 'All') {
   return directory.filter((s) => {
     if (
       filter !== 'All' &&
-      !(filter === 'Mapped'
+      !(filter === 'Routes' ? Object.hasOwn(stops,s.id) : filter === 'Mapped'
         ? s.pin
         : filter === 'Dining'
           ? s.group === 'dine'
@@ -62,13 +57,6 @@ export function search(query, filter = 'All') {
 // Public-space landmarks only. Inferred centre lines through open space on
 // the brochure plan, not pedestrian entrances, shop doors or survey data.
 export const courts = { 'Court 1': [691, 338], 'Court 2': [857, 246], 'Court 3': [787, 318] };
-export const stops = {
-  'checkers-hyper': ['Checkers forecourt', [694, 308]],
-  'food-lovers-market': ['Food Lover’s frontage', [887, 242]],
-  'mugg-and-bean': ['Mugg & Bean frontage', [754, 309]],
-  'fnb-and-atms': ['FNB frontage', [725, 324]],
-  'incredible-connection': ['Incredible Connection frontage', [765, 303]],
-};
 export const nodes = {
   ...courts,
   bend: [699, 338],

@@ -1,6 +1,6 @@
 # Newmarket 3D Navigate
 
-Open `/public/navigate/` on the preview. Run npm ci and npm run build, then serve dist. The build copies the pinned Three.js modules locally. The source-only development server does not copy those modules. The shopper app and its existing maps have no link to this preview.
+Open `/public/navigate/` on the preview. Run npm ci and npm run build, then serve dist. The build copies the pinned Three.js modules locally. The source-only development server does not copy those modules. The shopper app links to supported frontages from the map and store profiles. For example, `/public/navigate/?shop=checkers-hyper` opens the illustrative route to Checkers Hyper and links back to its profile. The 2026 store plan at `#/site-plan/stores` is a separate diagram.
 
 The perspective camera shows an illustrative concourse facing each active segment. It unfolds the route into a local forward axis. Architecture, display bays, lighting, planters and scene scale are entirely conceptual. The inset route and trailing camera stop at the frontage preview. Switch to 2D for plan bearings, bends and progress. There is no claim about actual finishes, visibility, signs, doors, accessibility or present occupancy. Court names and signs still need on-site verification.
 

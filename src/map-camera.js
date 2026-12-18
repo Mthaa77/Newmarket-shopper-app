@@ -1,4 +1,5 @@
-import { artwork, planPoint, retailCentre } from './map-layout.js';
+import { icon } from './ui.js';
+import { artwork, planPoint, retailCentre, shopPins, entrancePins } from './map-layout.js';
 
 const maxZoom = 5;
 const clamp = (value,min,max) => Math.min(max,Math.max(min,value));
@@ -11,6 +12,51 @@ export function resetMapCamera(state) {
 
 export function focusMapPoint(state, point) {
   state.camera = {...defaultCamera(),bearing:state.camera.bearing,tilt:state.camera.tilt,focus:point,zoom:2.5};
+}
+
+// Fit the portion of the reference containing a visit. Avoid zooming to just
+// one stop or leaving the whole mall shrunk into the middle of a phone.
+export function frameVisit(state, ids) {
+  const points = ids.map(id=>shopPins[id]).filter(Boolean);
+  const entry = entrancePins.find(pin=>pin.id===state.start);
+  if (entry) points.push(entry.point);
+  if (!points.length) return;
+  const bounds = [0,1].map(i=>[Math.min(...points.map(p=>p[i])),Math.max(...points.map(p=>p[i]))]);
+  const focus = bounds.map(([min,max])=>(min+max)/2);
+  const span = bounds.map(([min,max])=>max-min);
+  const zoom = clamp(Math.min(artwork.width/(span[0]+350),artwork.height/(span[1]+330)),1,3.6);
+  state.camera = {...defaultCamera(),zoom,focus};
+}
+
+// An unselected pin can give way until there is room to tap it. Use model
+// positions instead of animated bounds so zoom and touch drags stay stable.
+function arrangePins(scene,state) {
+  const data = scenes.get(scene);
+  if (!data || state.mode !== '2d') return;
+  const { board, viewer } = data;
+  const width = board.clientWidth * state.camera.zoom;
+  const height = board.clientHeight * state.camera.zoom;
+  const signature = [width,height,state.selected,state.start,state.layer,state.visitMode].join('|');
+  if (!width || data.signature === signature) return;
+  data.signature = signature;
+  const selected = document.activeElement;
+  const trip = viewer.hasAttribute('data-visit-pins');
+  const boxes = [];
+  const pins = [...board.querySelectorAll('.map-pin-position')].map(box=>{
+    const pin = box.firstElementChild;
+    const order = Number(pin.dataset.visitOrder);
+    const active = pin.getAttribute('aria-pressed') === 'true';
+    const priority = pin===selected ? 0 : active ? 1 : pin.hasAttribute('data-start-pin') ? 2 : order ? 3 + order : 100;
+    return {box,priority,omit:trip && !active && !order && pin.dataset.action==='map-shop-pin',
+      x:parseFloat(box.style.left)*width/100,y:parseFloat(box.style.top)*height/100,
+      w:pin.offsetWidth,h:pin.offsetHeight};
+  }).sort((a,b)=>a.priority-b.priority);
+  for (const pin of pins) {
+    const hidden = pin.omit || (pin.w && boxes.some(b=>
+      Math.abs(pin.x-b.x) < (pin.w+b.w)/2+6 && Math.abs(pin.y-b.y) < Math.max(pin.h,b.h)+6));
+    pin.box.toggleAttribute('data-crowded', Boolean(hidden));
+    if (!hidden && pin.w) boxes.push(pin);
+  }
 }
 
 export function drawMapCamera(state) {
@@ -44,6 +90,7 @@ export function drawMapCamera(state) {
   }
   viewer.querySelector('[data-action="zoom-in"]').disabled = zoom >= maxZoom;
   viewer.querySelector('[data-action="zoom-out"]').disabled = zoom <= 1;
+  arrangePins(scene,state);
   viewer.querySelector('.map-zoom-value').textContent = `${Math.round(zoom * 100)}%`;
 }
 
@@ -70,13 +117,17 @@ function centre(points) {
   return {x:(one.x+two.x)/2,y:(one.y+two.y)/2,distance:Math.hypot(one.x-two.x,one.y-two.y)};
 }
 
-export function connectMapCamera(state) {
+export function connectMapCamera(state,signal) {
   const scene = document.querySelector('#map-canvas');
   const viewer = scene.closest('.map-viewer');
   const dialog = document.querySelector('#map-dialog');
   const host = viewer.parentElement;
   const full = viewer.querySelector('[data-action="map-expand"]');
-  scenes.set(scene, {viewer,dialog,host,full});
+  const board = scene.querySelector('.map-board');
+  scenes.set(scene, {viewer,dialog,host,full,board});
+  const bounds = new ResizeObserver(()=>arrangePins(scene,state));
+  bounds.observe(board);
+  signal?.addEventListener('abort',()=>bounds.disconnect(),{once:true});
   drawMapCamera(state);
 
   const pointers = new Map();
@@ -145,7 +196,9 @@ export function connectMapCamera(state) {
   });
   dialog.addEventListener('close',() => {
     document.body.classList.remove('map-full-open');
-    host.prepend(viewer);
+    if (host.moveBefore) host.moveBefore(viewer,host.firstChild);
+    else host.prepend(viewer);
+    full.innerHTML=icon('expand');
     full.setAttribute('aria-label','Expand map');
     full.setAttribute('aria-expanded','false');
     full.focus({preventScroll:true});
@@ -166,9 +219,11 @@ export function operateMapCamera(action,el,state) {
   } else if (action === 'map-expand') {
     if (dialog.open) dialog.close();
     else {
-      dialog.append(viewer);
+      if (dialog.moveBefore) dialog.moveBefore(viewer,null);
+      else dialog.append(viewer);
       dialog.showModal();
       document.body.classList.add('map-full-open');
+      full.innerHTML=icon('close');
       full.setAttribute('aria-label','Close expanded map');
       full.setAttribute('aria-expanded','true');
       full.focus({preventScroll:true});

@@ -290,12 +290,45 @@
     .embedded #tourCard{bottom:54px}
     .embedded #card{max-height:47%}
   }
+  /* In the shopper app the main search, gate selector and model switch
+     already surround the viewport. Leave the model free for direct touch. */
+  .embedded :is(.searchwrap,#dirBtn,#viewSeg,#tbTraffic,#tbTrees,#tbPhoto,.legend){display:none}
+  .embedded .topbar{padding:12px}
+  .embedded .controls{gap:6px;max-width:calc(100% - 54px);width:auto}
+  .embedded .btn,.embedded .tbtn{height:40px;min-height:40px;padding:0 14px;box-shadow:0 3px 12px #12384b17;font:700 12px var(--sans);border:1px solid #d9e3e6;border-radius:28px;background:#fff;color:#143442}
+  .embedded .toolbar{top:12px;right:12px;bottom:auto;transform:none}
+  .embedded .tbtn{width:40px;display:grid;place-items:center;padding:0}
+  .embedded .tbtn svg{width:20px;height:20px}
+  .embedded .btn.on,.embedded .tbtn.on{background:#133f48;color:#fff}
+  .embedded #card{left:10px;bottom:10px;max-height:64%;padding:12px 14px;width:min(360px,calc(100% - 20px));border-radius:16px;background:#fffffff5;color:var(--brand-ink)}
+  .embedded #card .head{padding-right:76px;gap:10px}
+  .embedded #card h2{font:700 15px/1.25 var(--sans);letter-spacing:-.03em;overflow-wrap:anywhere}
+  .embedded #card .badge{height:36px;min-width:36px;font-size:14px;border-radius:12px;text-shadow:0 1px 4px #001c2b7a}
+  .embedded #card .cat{font-size:10px;letter-spacing:.04em}
+  .embedded #card button{min-width:38px;height:38px;display:grid;place-items:center;border:0;color:inherit;padding:0;background:#6f909a18;border-radius:50%;cursor:pointer}
+  .embedded #cardClose{top:10px;right:9px}
+  #cardToggle{position:absolute;right:51px;top:10px;display:none}
+  #cardToggle[aria-expanded=true] svg{transform:rotate(180deg)}
+  .embedded #card.compact :is(.cat,#cardDesc,#routeRow,#cardChips){display:none!important}
+  .embedded #stage:has(#tourCard.show) #card{display:none}
+  #visitMarkers{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+  #visitMarkers button,#visitMarkers span{pointer-events:auto;position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;height:36px;min-width:36px;padding:0 8px;border:2px solid white;border-radius:22px;background:#933c29;color:white;box-shadow:0 3px 9px #09293655;font:bold 14px system-ui;cursor:pointer;touch-action:manipulation}
+  #visitMarkers span{pointer-events:none;background:#153744}
+  #visitMarkers button:focus-visible{outline:4px solid #ffc34d;outline-offset:2px}
+  #visitMarkers [hidden]{display:none}
+  .embedded #stage:has(#visitMarkers:not(:empty)) #tourBtn{display:none}
+  .embedded #tourCard{bottom:10px;max-width:calc(100% - 20px);width:400px;padding:15px}
+  .embedded #card .routeRow{flex-wrap:wrap;padding:6px;gap:6px}
+  .embedded #card .routeRow select{min-height:39px;max-width:100%}
+  .embedded body.night #card{background:#102a3aef;color:#fff}
+  .embedded #toast{top:65px;bottom:auto;pointer-events:none}
+  @media(max-width:450px){.embedded .btn{font-size:11px;padding:0 10px}}
   .reduced-motion *, .reduced-motion *::before, .reduced-motion *::after{animation:none!important;transition:none!important}
 </style>
 </head>
 <body>
 <div id="app">
-  <div id="stage">
+  <div id="stage">\n    <div id="visitMarkers"></div>
     <div class="topbar">
       <div class="brand-block">
         <img src="../brand/wordmark-navy.png" width="588" height="147" alt="Mall at Newmarket">
@@ -318,7 +351,7 @@
     </div>
 
     <div class="toolbar">
-      <button class="tbtn" id="tbNight"  data-label="Night mode (N)" title="Night mode">🌙</button>
+      <button class="tbtn" id="tbNight"  data-label="Night mode (N)" title="Night mode" aria-label="Night mode"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 15.5A9 9 0 0 1 8.5 4a9 9 0 1 0 11.5 11.5Z"/></svg></button>
       <button class="tbtn on" id="tbTraffic" data-label="Traffic (C)" title="Traffic">🚗</button>
       <button class="tbtn" id="tbTrees"  data-label="Landscaping (G)" title="Landscaping">🌳</button>
       <button class="tbtn" id="tbPhoto"  data-label="Save photo (S)" title="Save photo">📷</button>
@@ -337,7 +370,10 @@
       </svg>
     </div>
 
-    <div id="card">
+    <div id="card" class="compact">
+      <button type="button" id="cardToggle" aria-expanded="false" aria-label="Show location and route details" aria-controls="cardDesc routeRow cardChips">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 15 6-6 6 6"/></svg>
+      </button>
       <button id="cardClose" aria-label="Close">✕</button>
       <div class="head">
         <div class="badge" id="cardBadge">11</div>
@@ -678,6 +714,9 @@ renderer.toneMappingExposure = 1.05;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 stage.appendChild(renderer.domElement);
 
+renderer.domElement.addEventListener('webglcontextlost',()=>{
+  if (parent !== window) parent.postMessage({type:'newmarket-map-unavailable'},location.origin);
+});
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.dampingFactor = .06;
 controls.maxPolarAngle = Math.PI * .49;
@@ -1182,7 +1221,15 @@ function chipsFor(entry, ref){
   chips.push('Tap ✕ or map to explore more');
   return chips;
 }
+const cardToggle = document.getElementById('cardToggle');
+function expandCard(expanded) {
+  card.classList.toggle('compact', !expanded);
+  cardToggle.setAttribute('aria-expanded',String(expanded));
+  cardToggle.setAttribute('aria-label',expanded?'Collapse location details':'Show location and route details');
+}
+cardToggle.onclick = () => expandCard(card.classList.contains('compact'));
 function openCard(entry){
+  if (parent !== window && !fromApp) expandCard(false);
   const ref = entry.ref || {};
   cardBadge.textContent = entry.badge; cardBadge.style.background = entry.color;
   cardName.textContent = entry.label; cardCat.textContent = entry.sub;
@@ -1192,7 +1239,13 @@ function openCard(entry){
   card.classList.add('show');
 }
 function closeCard(){ card.classList.remove('show'); }
-document.getElementById('cardClose').onclick = ()=>{ closeCard(); if(selected && selected._capMat) selected._capMat.emissiveIntensity=0; selected=null; };
+function dismissSelection(notify=false) {
+  closeCard();
+  if (selected?._capMat) selected._capMat.emissiveIntensity=0;
+  selected=null;
+  if (notify && parent!==window) parent.postMessage({type:'newmarket-map-dismiss'},location.origin);
+}
+document.getElementById('cardClose').onclick=()=>dismissSelection(true);
 
 function flyTo(getPos, dist, dur=1.25){
   tip.style.opacity = 0;
@@ -1309,7 +1362,7 @@ renderer.domElement.addEventListener('pointerup', ev=>{
   if(moved>6) return;                       // it was a drag
   const hit = castAt(ev);
   if(hit){ const e=entryOf(hit); if(e) select(e); }
-  else { closeCard(); }
+  else if (currentEntry) dismissSelection(true);
 });
 function castAt(ev){
   const r = renderer.domElement.getBoundingClientRect();
@@ -1352,26 +1405,38 @@ renderer.domElement.addEventListener('pointermove', ev=>{
 /* ---------- resize / loop ---------- */
 let userTouched = false;
 controls.addEventListener('start', ()=>{ userTouched = true; });
+let awakeUntil = performance.now()+2400;
+function wakeScene(){ awakeUntil=performance.now()+(RM ? 360 : 2400); }
+for(const type of ['pointerdown','pointerup','pointermove','wheel','keydown','resize','message','click','focus']) {
+  addEventListener(type,wakeScene,{passive:true});
+}
+controls.addEventListener('change',wakeScene);
+let refitRoute=null;
 function resize(){
   const w=stage.clientWidth, h=stage.clientHeight;
+  if(!w || !h) return;
   camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h);
+  if (refitRoute) { refitRoute(); return; }
   /* portrait screens: pull the camera back so the diorama still fits */
-  if(!userTouched && !anim && camera.aspect < .95){
+  if(!userTouched && !anim && !selected && camera.aspect < .95){
     camera.position.setLength(32 * Math.min(2.08, Math.max(1, .95/camera.aspect)));
   }
 }
-addEventListener('resize', resize); resize();
 camera.position.set(9.5, 15.5, 16.5);
+addEventListener('resize', resize); resize();
 
 let inView = true, lastFrame = 0;
 if ('IntersectionObserver' in window) {
-  new IntersectionObserver(([entry])=>{ inView = entry.isIntersecting; }).observe(stage);
+  new IntersectionObserver(([entry])=>{ inView = entry.isIntersecting; if(inView) wakeScene(); }).observe(stage);
 }
 const clock = new THREE.Clock();
 function tick(){
   requestAnimationFrame(tick);
   const now = performance.now();
-  if (document.hidden || !inView || now - lastFrame < (compactDevice ? 41 : 24)) return;
+  if (document.hidden || !inView || now - lastFrame < (compactDevice ? 32 : 22)) return;
+  // A stationary view shouldn't keep a phone GPU busy. Gestures, resizing,
+  // keyboard actions and messages from the shopper app all resume rendering.
+  if ((RM || compactDevice) && !anim && !controls.autoRotate && !tourOn && now > awakeUntil) return;
   lastFrame = now;
   const dt = Math.min(clock.getDelta(),.05), t = RM ? 0 : clock.elapsedTime;
   if(anim){
@@ -1398,6 +1463,7 @@ function tick(){
     b._mesh.scale.z = lerp(b._mesh.scale.z, tgt, .18);
   });
   renderer.render(scene, camera);
+  if (visitPins.length) positionVisitPins();
 }
 
 /* ---------- boot ---------- */
@@ -1409,6 +1475,7 @@ Promise.all([
 ]).catch(()=>{}).finally(()=>{
   /* rebuild every canvas texture now that fonts are ready */
   rebuildTextures();
+  wakeScene();
   tick();
   resize();
   BOOT_HOOKS.forEach(f=>f());
@@ -1512,31 +1579,47 @@ function routePath(fromKey, toPos){
 let routeObjs=[], routeDots=[], routeCurve=null, routeRing=null, routeMat=null, routeCenter=null, routeLen=0;
 const routeDotTex = glowTexture('#ffd85e');
 function clearRoute(){
-  routeObjs.forEach(o=>scene.remove(o)); routeObjs=[]; routeDots=[]; routeCurve=null; routeRing=null; routeMat=null; routeCenter=null; routeLen=0;
+  refitRoute=null;
+  routeObjs.forEach(o=>{
+    scene.remove(o);
+    if (!o.isSprite) o.geometry?.dispose();
+    o.material?.dispose();
+  }); routeObjs=[]; routeDots=[]; routeCurve=null; routeRing=null; routeMat=null; routeCenter=null; routeLen=0;
   const ri=document.getElementById('routeInfo'); if(ri) ri.textContent='';
 }
-function drawRoute(fromKey, entry){
+function drawRoute(fromKey, entry, shared){
   clearRoute();
-  const pts=routePath(fromKey, entry.getPos());
+  const aligned = Array.isArray(shared?.points) && shared.points.length >= 2 && shared.points.length <= 256 &&
+    shared.points.every(validPoint);
+  const pts=aligned ? shared.points.map(([x,y])=>[x*MAPW,y*MAPH]) : routePath(fromKey, entry.getPos());
   const wp=pts.map(p=>V3(p[0],p[1],.11));
   routeCurve=new THREE.CatmullRomCurve3(wp,false,'catmullrom',.3);
-  const g=new THREE.BufferGeometry().setFromPoints(routeCurve.getPoints(140));
-  routeMat=new THREE.LineDashedMaterial({ color: state.night? 0x7fa8e8:0x2a5c9f, dashSize:.32, gapSize:.16, transparent:true, opacity:.95, toneMapped:false });
-  const line=new THREE.Line(g, routeMat); line.computeLineDistances(); scene.add(line); routeObjs.push(line);
+  // The line is a schematic overlay, like the one on the reference plan.
+  // Give it a contrasting edge so it remains visible over parking and roofs.
+  for (const [width,color,order] of [[.125,0xffffff,9],[.08,0x086b64,10]]) {
+    const geometry = new THREE.TubeGeometry(routeCurve,Math.max(64,pts.length*6),width,6,false);
+    const material = new THREE.MeshBasicMaterial({color,transparent:true,opacity:.96,depthTest:false,depthWrite:false,toneMapped:false});
+    const line = new THREE.Mesh(geometry,material);
+    line.renderOrder=order;
+    scene.add(line); routeObjs.push(line);
+    if (order===10) routeMat=material;
+  }
   const end=wp[wp.length-1];
   routeRing=new THREE.Mesh(new THREE.RingGeometry(.4,.52,40),
-    new THREE.MeshBasicMaterial({ color:0xffb02e, transparent:true, opacity:.9, side:THREE.DoubleSide, toneMapped:false }));
+    new THREE.MeshBasicMaterial({ color:0xe68900, transparent:true, opacity:1, depthTest:false, depthWrite:false, side:THREE.DoubleSide, toneMapped:false }));
+  routeRing.renderOrder=11;
   routeRing.rotation.x=-Math.PI/2; routeRing.position.set(end.x,.14,end.z);
   scene.add(routeRing); routeObjs.push(routeRing);
   for(let i=0;i<3;i++){
-    const sp=new THREE.Sprite(new THREE.SpriteMaterial({ map:routeDotTex, transparent:true, depthWrite:false, toneMapped:false }));
-    sp.scale.set(.55,.55,1); scene.add(sp); routeObjs.push(sp); routeDots.push({ sp, t:i/3 });
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({ map:routeDotTex, transparent:true, depthTest:false, depthWrite:false, toneMapped:false }));
+    sp.renderOrder=12;
+    sp.scale.set(.46,.46,1); scene.add(sp); routeObjs.push(sp); routeDots.push({ sp, t:i/3 });
   }
   routeLen=routeCurve.getLength();
   let ax=0, ay=0; pts.forEach(p=>{ ax+=p[0]; ay+=p[1]; });
   routeCenter=[ax/pts.length, ay/pts.length];
   const lenM = routeLen/S*.25;                        /* ≈0.25 m per map pixel */
-  const mins = Math.max(1, Math.round(lenM/80));
+  const mins = aligned && Number.isFinite(shared.minutes) ? shared.minutes : Math.max(1, Math.round(lenM/80));
   const ri=document.getElementById('routeInfo');
   if(ri) ri.textContent = `≈ ${mins} min walk`;
 }
@@ -1709,6 +1792,7 @@ function setNight(on){
   lampGroup.visible=on;
   carGroup.children.forEach(c=> c.userData.lights.forEach(s=> s.visible=on));
   document.getElementById('tbNight').classList.toggle('on',on);
+  document.getElementById('tbNight').setAttribute('aria-pressed',String(on));
 }
 
 /* ---------- compass ---------- */
@@ -1737,9 +1821,11 @@ function toast(msg){
 /* ---------- toolbar ---------- */
 const mapTheme = matchMedia('(prefers-color-scheme: dark)');
 function followMapTheme() {
-  if (state.night === mapTheme.matches) return;
+  const theme = new URLSearchParams(location.search).get('theme');
+  const night = theme ? theme === 'dark' : mapTheme.matches;
+  if (state.night === night) return;
   collectNightTints();
-  setNight(mapTheme.matches);
+  setNight(night);
 }
 BOOT_HOOKS.push(followMapTheme);
 mapTheme.addEventListener('change', followMapTheme);
@@ -1817,8 +1903,9 @@ document.getElementById('dClose').onclick=()=>{ drawer.classList.remove('open');
 let currentEntry=null;
 const _select=select;
 select=function(entry){
+  clearVisitPins();
   _select(entry); currentEntry=entry;
-  if (!fromApp && parent !== window) {
+  if (!fromApp && !tourOn && parent !== window) {
     parent.postMessage({type:'newmarket-map-selection', entry:mapEntry(entry)},location.origin);
   }
   clearRoute();
@@ -1829,12 +1916,25 @@ select=function(entry){
 };
 const _closeCard=closeCard;
 closeCard=function(){ _closeCard(); clearRoute(); currentEntry=null; };
-routeSel.onchange=()=>{
+function previewRoute(shared) {
   const k=routeSel.value;
   if(!k||!currentEntry){ clearRoute(); return; }
-  drawRoute('e'+k, currentEntry);
-  if(routeCenter){ const d=Math.min(28, Math.max(15, routeLen*1.6+4)); flyTo(()=>routeCenter, d); }
-  toast(`Estimated route from Entrance ${k}`);
+  drawRoute('e'+k, currentEntry, shared);
+  if(routeCenter){
+    refitRoute=()=>{
+      const d = Math.max(10, routeLen * 1.65 + 4) * Math.max(1, .96/camera.aspect);
+      flyTo(()=>routeCenter, Math.min(65,d), .68);
+    };
+    refitRoute();
+  }
+  if (!fromApp) toast(`Estimated route from Entrance ${k}`);
+}
+routeSel.onchange=()=>{
+  if (parent !== window && currentEntry) {
+    parent.postMessage({type:'newmarket-map-start',gate:routeSel.value,entry:mapEntry(currentEntry)},location.origin);
+    expandCard(false);
+  }
+  previewRoute();
 };
 
 /* ---------- guided tour: progress dots + prev/next ---------- */
@@ -1897,6 +1997,70 @@ document.addEventListener('keydown', ev=>{
 /* respect reduced-motion: start with orbit off */
 if(RM) spinBtn.classList.remove('on'), controls.autoRotate=false;
 
+// The parent sends only normalized public plan coordinates and store labels.
+// Keep each stop aligned with its reference point even as the shopper orbits.
+const visitLayer=document.getElementById('visitMarkers');
+let visitPins=[];
+const validPoint=pair=>Array.isArray(pair) && pair.length===2 && pair.every(n=>Number.isFinite(n) && n>=0 && n<=1);
+function clearVisitPins(){
+  visitLayer.replaceChildren();
+  visitPins=[];
+}
+function positionVisitPins(){
+  const width=stage.clientWidth, height=stage.clientHeight, taken=[];
+  const projection=new THREE.Vector3();
+  for(const {button,world} of visitPins){
+    projection.copy(world).project(camera);
+    const x=(1+projection.x)*width/2, y=(1-projection.y)*height/2;
+    const hidden=projection.z>1 || projection.z<0 || x<17 || y<18 || x>width-17 || y>height-18 ||
+      taken.some(p=>Math.abs(p[0]-x)<40 && Math.abs(p[1]-y)<40);
+    button.hidden=hidden;
+    if(!hidden){
+      button.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-50%)`;
+      taken.push([x,y]);
+    }
+  }
+}
+function showVisit(visit){
+  if (!Array.isArray(visit?.pins) || !visit.pins.length || visit.pins.length>72 ||
+      !visit.pins.every(pin=>validPoint(pin?.point) && Number.isInteger(pin.number) &&
+        typeof pin.id==='string' && typeof pin.name==='string') ||
+      !Array.isArray(visit.points) || visit.points.length>256 || !visit.points.every(validPoint)) return;
+  if (tourOn) stopTour();
+  dismissSelection();
+  clearVisitPins();
+  const line=visit.points.filter(([x,y],i,points)=>!i || x!==points[i-1][0] || y!==points[i-1][1]);
+  if (line.length>1) drawRoute(null,null,{points:line});
+  const points=[];
+  function addPin([x,y],label,store){
+    const button=document.createElement(store?'button':'span');
+    button.textContent=label;
+    button.hidden=true;
+    if(store){
+      button.type='button';
+      button.setAttribute('aria-label',`Stop ${store.number}, ${store.name}`);
+      button.onclick=()=>parent.postMessage({type:'newmarket-map-visit-stop',id:store.id},location.origin);
+    }
+    const world=V3(x*MAPW,y*MAPH,.18);
+    visitLayer.append(button);
+    visitPins.push({button,world});
+    points.push(world);
+  }
+  for(const pin of visit.pins) addPin(pin.point,pin.number,pin);
+  if(line.length && /^[A-E]$/.test(visit.gate)) addPin(line[0],visit.gate);
+  const bounds=new THREE.Box3().setFromPoints([...points,...line.map(([x,y])=>V3(x*MAPW,y*MAPH,.11))]);
+  const centre=bounds.getCenter(new THREE.Vector3());
+  const size=bounds.getSize(new THREE.Vector3());
+  refitRoute=()=>{
+    const span=Math.max((size.x+2.2)/Math.max(.35,camera.aspect),size.z+3);
+    const distance=Math.max(8,Math.min(66,span/Math.tan(camera.fov*Math.PI/360)*.71));
+    const offset=new THREE.Vector3(.12,1,.56).setLength(distance);
+    controls.autoRotate=false;
+    spinBtn.classList.remove('on');
+    anim={p0:camera.position.clone(),p1:centre.clone().add(offset),t0:controls.target.clone(),t1:centre,start:performance.now(),dur:RM?1:640};
+  };
+  refitRoute();
+}
 const mapEntry = entry => ({name:entry.label, unit:entry.badge, kind:entry.kind, entrance:entry.ref?.k || ''});
 let fromApp = false;
 if (parent !== window) {
@@ -1905,9 +2069,11 @@ if (parent !== window) {
     if (event.source !== parent || event.origin !== location.origin) return;
     const message = event.data;
     if (message?.type === 'newmarket-map-clear') {
-      document.getElementById('cardClose').click();
+      dismissSelection();
+      clearVisitPins();
       return;
     }
+    if (message?.type === 'newmarket-map-visit') return showVisit(message.visit);
     if (message?.type !== 'newmarket-map-focus') return;
     const entry = DIRECTORY.find(item => item.label === message.name && item.badge === message.unit &&
       item.kind === message.kind && (item.ref?.k || '') === message.entrance);
@@ -1919,7 +2085,7 @@ if (parent !== window) {
       if (['store','site','precinct','dining','office'].includes(entry.kind) &&
           ['A','B','C','D','E'].includes(message.routeStart)) {
         routeSel.value = message.routeStart;
-        routeSel.onchange();
+        previewRoute(message.route);
       }
     } finally { fromApp = false; }
   });

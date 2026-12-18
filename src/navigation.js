@@ -1,4 +1,4 @@
-import { icon, iconButton, link, pathFor } from './ui.js';
+import { icon, iconButton, iconLink, link, pathFor, safe } from './ui.js';
 import { reduceMotion } from './settings.js';
 
 export const tabs = [
@@ -16,7 +16,7 @@ const groups = [
     ['favourites','heart','Favourites','Stores you’ve saved'],
   ]],
   ['My visit',[
-    ['plan-trip','list','Plan a visit','Choose a store and an entrance'],
+    ['plan-trip','list','Plan a visit','Build a route around your errands'],
     [['transport','find-my-car'],'car','Find my car','Save or retrieve your parking note'],
     [['navigate','arrival'],'route','360° Entrance explorer','Preview Gates A–E before you arrive'],
     ['hours','clock','Trading hours','Check when the centre opens'],
@@ -25,11 +25,41 @@ const groups = [
   ]],
   ['App',[
     ['settings','settings','Settings','Appearance, motion and autoplay'],
+    ['welcome','home','Welcome screen','About this independent app preview'],
     ['more','user','Visitor tools','Saved places and visitor information'],
     ['support','info','Help and feedback','Contact reception or report a correction'],
     ['studio','calendar','Promotion Hub','Staff and retailer campaigns'],
   ]],
 ];
+
+export function shopperHeader({ page, id, label, main, place, state }) {
+  const visitCount = state.wander.length;
+  const links = [
+    ['home','Home',page === 'home'],
+    ['explore','Explore',['directory','place','explore'].includes(page) && id !== 'dine'],
+    ['directory/dine','Dining',['directory','explore'].includes(page) && id === 'dine'],
+    ['navigate','Mall map',page === 'navigate'||page === 'site-plan'],
+    ['promotions','Offers',['promotions','promotion','offers'].includes(page)],
+    ['more','Visitor info',['more','hours','commute','transport','service'].includes(page)],
+  ];
+  const favourite = place && state.favourites.includes(place.id);
+  return `<header class="nm-header${main ? '' : ' nm-subpage'}">
+    <div class="nm-bar">
+      ${link('#/home','<img src="/public/brand/wordmark-navy.png" alt="Mall at Newmarket" width="588" height="147">','nm-brand','aria-label="Mall at Newmarket home"')}
+      ${main ? '' : `<div class="nm-back">${iconButton('back','back','Go back')}<span>${safe(label)}</span></div>`}
+      <nav aria-label="Mall shortcuts">${links.map(([route,name,active]) =>
+        link('#/'+route,name,'',active ? 'aria-current="page"' : '')).join('')}</nav>
+      <div class="nm-tools">
+        ${page !== 'home' && !place ? iconLink('#/search','search','Search') : ''}
+        ${place ? iconButton('favourite','heart',favourite ? 'Remove from favourites' : 'Add to favourites',`data-id="${place.id}" aria-pressed="${favourite}"`) + iconButton('share','share','Share place',`data-id="${place.id}"`)
+          : iconLink('#/favourites','heart','Favourites','icon-button nm-hearts')}
+        ${link('#/wander',icon('bookmark')+'My Visit'+`<span data-visit-total${visitCount ? '' : ' hidden'}>${visitCount}</span>`,'nm-visit',page === 'wander' ? 'aria-current="page"' : '')}
+        ${iconButton('open-menu','menu','Open menu','aria-haspopup="dialog" aria-controls="mall-menu" aria-expanded="false"')}
+      </div>
+    </div>
+    ${main ? '' : `<div class="nm-crumb">${iconButton('back','back','Back')}<span>${safe(label)}</span></div>`}
+  </header>`;
+}
 
 export function navigationDock(destination, visitCount) {
   const selectedSlot = destination === 'more' ? tabs.length + 1 : tabs.findIndex(([id]) => id === destination) + 1;
@@ -162,6 +192,11 @@ export function connectMenu(dialog) {
 
 
 export function updateVisitBadge(visitCount) {
+  const total = document.querySelector('[data-visit-total]');
+  if (total) {
+    total.textContent = visitCount;
+    total.hidden = !visitCount;
+  }
   const count = document.querySelector('[data-menu-count]');
   if (count) count.textContent = stopLabel(visitCount);
   const item = document.querySelector('[data-visit-dock]');

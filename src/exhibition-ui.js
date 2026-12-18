@@ -1,3 +1,4 @@
+import { publishedPreview } from './data.js';
 import { courtOptions, exhibitionsView } from './brochure-views.js';
 import { courtFor, exhibitionStatuses, publicExhibition, updateExhibition } from './exhibition-records.js';
 import { today } from './campaigns.js';
@@ -129,6 +130,11 @@ export function hydrateExhibitions(root) {
   const inbox = root.querySelector('[data-exhibition-inbox]');
   if (inbox) void loadQueue(inbox);
   if (!panel && !eventPanel) return;
+  if (publishedPreview) {
+    if (panel) panel.innerHTML = exhibitionsView(panel.dataset.exhibitionPanel,'unavailable');
+    if (eventPanel) eventPanel.innerHTML = eventPanel.dataset.exhibitionEvents ? '<p>Exhibition details are unavailable in this preview.</p>' : eventsList([]);
+    return;
+  }
   request().then(data => {
     if (panel?.isConnected) panel.innerHTML = exhibitionsView(panel.dataset.exhibitionPanel, data.mode);
     if (!eventPanel?.isConnected) return;

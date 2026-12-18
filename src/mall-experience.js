@@ -206,10 +206,11 @@ export function passportStatus(state) {
     groupCount: visitedGroups.size,
     completed,
     summary: completed
-      ? 'Newmarket Multi-Stop Trail complete · Browse current offers & Weekend Passes'
+      ? 'Newmarket Multi-Stop Trail complete.'
       : count === 0
         ? 'Check off 3 stops across 2+ mall categories during one trip to complete a Newmarket Trail.'
-        : `${Math.max(0, targetStops - count)} more ${targetStops - count === 1 ? 'stop' : 'stops'}${visitedGroups.size < 2 ? ' (across 2+ categories)' : ''} to complete today’s Newmarket Trail.`,
+        : count >= targetStops ? 'Visit a different mall category to complete your trail.'
+        : `${targetStops - count} more ${targetStops - count === 1 ? 'stop' : 'stops'}${visitedGroups.size < 2 ? ' (across 2+ categories)' : ''} to complete today’s Newmarket Trail.`,
   };
 }
 

@@ -10,12 +10,12 @@ const fields = {
     options:{standard:'Standard', large:'Larger'}},
   motion: {label:'Motion', description:'Follow your device, use full motion just in Newmarket, or reduce movement. This does not change Windows settings.', icon:'layers',
     options:{system:'Use device setting', full:'Full motion (Newmarket only)', reduced:'Reduce motion'}},
-  autoplay: {label:'Carousel autoplay', description:'Rotate the home hero and photo gallery automatically when visible.', icon:'play',
+  autoplay: {label:'Carousel autoplay', description:'Rotate photo galleries automatically when visible.', icon:'play',
     options:{on:'On', off:'Off'}},
   mapMode: {label:'Default map view', description:'Choose the view used when you open the map.', icon:'map',
     options:{'3d':'3D view','2d':'Original 2D plan'}},
 };
-const defaults = {appearance:'light', navigationColour:'midnight', textSize:'standard', motion:'system', autoplay:'on', mapMode:'3d'};
+const defaults = {appearance:'light', navigationColour:'light', textSize:'standard', motion:'system', autoplay:'on', mapMode:'3d'};
 
 function readPreferences() {
   try {

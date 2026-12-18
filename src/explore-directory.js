@@ -1,12 +1,14 @@
+import { siteHref } from './site-units.js';
 import {
-  events, findMatches, findPlace, groups, isOpenNow, mall, placeLocation, places,
-  serviceGroups, services, tradingHours, tradingStatus,
+  findMatches, findPlace, groups, isOpenNow, mall, placeLocation, places,
+  serviceGroups, tradingHours, tradingStatus,
 } from './data.js';
-import { categoryImage, tenantImage } from './image-assets.js';
+import { editorialImage, tenantImage } from './image-assets.js';
+import { planLink, splitErrands } from './errands.js';
 import { shopPins } from './map-layout.js';
 import { groupPromotionHighlight } from './promotions.js';
 import {
-  accessibilityHighlights, bulkyLoadingZones, mallTrails, nearestGateForPlace, trustMetadata,
+  nearestGateForPlace, trustMetadata,
 } from './mall-experience.js';
 import { arrivalGates } from './mall-location.js';
 import {
@@ -14,7 +16,6 @@ import {
   placeHref, placeRow, row, safe, searchInput, section, statusBadge,
 } from './ui.js';
 
-const browse = group => pathFor('explore', group);
 const directory = (group, category = '') => pathFor('directory', ...[group, category].filter(Boolean));
 const external = (path, content, cls = 'pill', attrs = '') => link(path, content, cls, `target="_blank" rel="noopener noreferrer" ${attrs}`);
 
@@ -27,15 +28,15 @@ export const exploreGroupThemes = {
 };
 
 const groupSummaries = {
-  shop: 'Anchors, fresh groceries, fashion, hardware and everyday retail across the open-air concourse.',
-  dine: 'Morning espresso bars, relaxed family terraces and fast takeaway stops from early until late.',
-  entertain: 'Fitness training at Virgin Active and leisure destinations built into your weekly routine.',
-  services: 'Major banks, ATMs, pharmacies, optometrists, automotive care and guest reception.',
+  shop: 'Find groceries, fashion and everything for home.',
+  dine: 'From a quick coffee to lunch with the family.',
+  entertain: 'Make time for a workout or a little fun.',
+  services: 'Find a bank, pharmacy or optometrist.',
 };
 
 const categoryIcons = {
   'Groceries': 'bag',
-  'Fashion & footwear': 'tag',
+  'Fashion & footwear': 'shirt',
   'Home & hardware': 'layers',
   'Tech & mobile': 'target',
   'Jewellery & accessories': 'spark',
@@ -44,12 +45,12 @@ const categoryIcons = {
   'Speciality': 'compass',
   'Liquor': 'gift',
   'Restaurants': 'dine',
-  'Cafés': 'clock',
+  'Cafés': 'coffee',
   'Quick bites': 'spark',
   'Desserts': 'heart',
   'Fitness': 'heart',
   'Entertainment': 'spark',
-  'Banking & ATMs': 'gift',
+  'Banking & ATMs': 'bank',
   'Health & personal care': 'access',
   'Automotive': 'car',
   'Property & other': 'info',
@@ -78,7 +79,7 @@ const precinctHighlights = [
   {
     eyebrow: 'Everyday Resilience',
     title: 'Backup Power & Step-Free Bays',
-    detail: 'Essential groceries, ATMs, pharmacies and dining keep trading during grid outages on a flat, ground-level open-air concourse.',
+    detail: 'Ask the centre team about step-free access, parking and services during power outages.',
     actionLabel: 'Accessibility & bays',
     href: pathFor('service', 'accessibility'),
   },
@@ -154,7 +155,7 @@ function renderPrecinctView() {
         <div class="explore-cover-copy">
           <p class="explore-hero-kicker">Alberton · Newmarket Park Precinct</p>
           <h1>More around Mall at Newmarket</h1>
-          <p class="explore-hero-summary">Easy arterial access, five colour-coded entrances, backup power continuity and step-free walkways across 72 verified stores.</p>
+          <p class="explore-hero-summary">Explore five entrances, check access information and plan a few stops around the centre.</p>
           <div class="explore-hero-actions">
             ${link(pathFor('navigate', 'arrival', 'a', 'streetview'), `${icon('route')} Open 360° Entrance Guide`, 'explore-directory')}
             ${link(pathFor('navigate'), `${icon('map')} Interactive mall map`, 'explore-hero-ghost')}
@@ -166,9 +167,9 @@ function renderPrecinctView() {
         <h2>Plan before you park</h2>
         <p class="muted">Match your visit stops to the closest parking gate or load a 3-stop trail.</p>
         <div class="explore-side-links">
-          ${link(directory('shop'), `<span>Browse all ${places.length} listings</span>${icon('arrow')}`, 'explore-side-link')}
+          ${link(directory('all'), `<span>Browse all ${places.length} listings</span>${icon('arrow')}`, 'explore-side-link')}
           ${link(pathFor('commute'), `<span>Rideshare & bulky bays</span>${icon('arrow')}`, 'explore-side-link')}
-          ${link(pathFor('hours'), `<span>Live trading & public holidays</span>${icon('arrow')}`, 'explore-side-link')}
+          ${link(pathFor('hours'), `<span>Trading hours & public holidays</span>${icon('arrow')}`, 'explore-side-link')}
         </div>
       </aside>
     </section>
@@ -200,46 +201,49 @@ export function renderExploreView(group) {
   const hoursKnown = listings.some(p=>tradingStatus(p).state !== "unknown");
 
   const hero = `<div class="explore-cover">
-    ${image(config.image, '', 'fetchpriority="high"')}
+    <img class="media" src="${editorialImage({group})}" alt="" fetchpriority="high">
     <div class="explore-cover-copy">
-      <p class="explore-hero-kicker">${safe(config.name)} · ${listings.length} verified ${listings.length === 1 ? 'listing' : 'listings'} · ${hoursKnown ? openCount + ' open now' : 'Hours unavailable'}</p>
-      <h1>${safe(config.title)}</h1>
+      <p class="explore-hero-kicker">Mall at Newmarket · ${listings.length} places${hoursKnown ? ' · ' + openCount + ' open now' : ''}</p>
+      <h1>${safe({shop:"Shopping",dine:"Eat & drink",entertain:"Lifestyle",services:"Services"}[group])}</h1>
       <p class="explore-hero-summary">${safe(groupSummaries[group] || '')}</p>
       <div class="explore-hero-actions">
-        ${link(directory(group), `See all ${listings.length} listings ${icon('arrow')}`, 'explore-directory')}
+        ${link(directory(group), `See all ${listings.length} places ${icon('arrow')}`, 'explore-directory')}
         ${link(pathFor('navigate'), `${icon('map')} Find on map`, 'explore-hero-ghost')}
       </div>
     </div>
   </div>`;
 
   const highlight = groupPromotionHighlight(group);
-  const promoCard = link(
-    highlight ? pathFor('promotion', highlight.offer.id) : pathFor('promotions', 'All', group),
+  const promoCard = highlight ? link(
+    pathFor('promotion', highlight.offer.id),
     `<span class="explore-promo-top">${icon('tag')} ${safe(config.name)} offers${highlight?.count ? ` · ${highlight.count} active` : ''}</span>
-    ${highlight ? `<span class="explore-promo-preview">
+    <span class="explore-promo-preview">
       <img class="explore-promo-thumb" src="${safe(highlight.photo)}" alt="" loading="lazy">
       <span class="explore-promo-main">
         <small class="explore-promo-store">${safe(highlight.store?.name || config.name)} · ${safe(highlight.tag)}</small>
         <strong class="explore-promo-title">${safe(highlight.offer.title)}</strong>
         <small class="explore-promo-desc">${safe(highlight.urgency)}</small>
       </span>
-    </span>` : `<span class="explore-promo-main">
-      <strong class="explore-promo-title">Current promotions & Weekend Passes</strong>
-      <small class="explore-promo-desc">Browse live store deals & seasonal bundles.</small>
-    </span>`}
-    <span class="explore-promo-cta"><span>${highlight ? `View ${safe(highlight.store?.name || config.name)} deal` : `View ${safe(config.name.toLowerCase())} offers`}</span>${icon('arrow')}</span>`,
+    </span>
+    <span class="explore-promo-cta">View offer ${icon('arrow')}</span>`,
     'explore-promotion',
+  ) : link(
+    pathFor('plan-trip'),
+    `<span class="explore-plan-icon">${icon('route')}</span>
+    <span class="explore-plan-copy"><strong>Make a day of it</strong><small>Pick a few stops and get a suggested gate for mapped shops.</small></span>
+    <span class="explore-promo-cta">Plan my visit ${icon('arrow')}</span>`,
+    'explore-promotion explore-plan',
   );
 
-  const categories = Object.entries(config.categories).map(([category, photo]) => {
+  const categories = Object.keys(config.categories).map(category => {
     const catPlaces = listings.filter(place => place.category === category);
     const catOpen = catPlaces.filter(place => isOpenNow(place)).length;
-    const hasPhoto = ['Groceries', 'Restaurants', 'Cafés'].includes(category);
+    const hasPhoto = editorialImage({group,category}) !== editorialImage({group}) || ['Fashion & footwear','Banking & ATMs','Fitness'].includes(category);
     const glyph = categoryIcons[category] || config.icon;
     return link(
       directory(group, category),
       `${hasPhoto
-        ? `<span class="explore-cat-media">${image(photo)}</span>`
+        ? `<span class="explore-cat-media"><img src="${editorialImage({group,category})}" alt="" loading="lazy"></span>`
         : `<span class="explore-cat-icon" aria-hidden="true">${icon(glyph)}</span>`
       }<span class="explore-category-copy">
         <strong>${safe(category)}</strong>
@@ -304,23 +308,24 @@ function renderDirectoryCard(place, stateSavedSet, theme) {
       <div class="directory-card-title-wrap">
         <div class="directory-card-title-row">
           <h3>${link(placeHref(place), safe(place.name), 'directory-card-title')}</h3>
-          ${statusBadge(status)}
+          ${status.state !== 'unknown' ? statusBadge(status) : ''}
         </div>
-        <p class="directory-card-meta">${safe(place.category)} <span aria-hidden="true">·</span> ${safe(placeLocation(place))}${gate ? ` <span aria-hidden="true">·</span> Gate ${safe(gate.label)}` : ''}</p>
+        <p class="directory-card-meta">${safe(placeLocation(place))}${gate ? ` · Gate ${safe(gate.label)}` : ''}</p>
+        <p class="directory-card-category">${safe(place.category)}</p>
       </div>
     </div>
-    <p class="directory-card-desc">${safe(place.description)}.</p>
     <details class="directory-more">
       <summary><span>Hours, phone & access</span>${icon('down')}</summary>
       <div class="directory-more-body">
+        <p>${safe(place.description)}.</p>
         ${primaryPhone ? `<p><strong>Phone:</strong> <a class="text-link" href="tel:${safe(primaryPhone.replace(/[^0-9+]/g, ''))}">${safe(primaryPhone)}</a></p>` : '<p><strong>Enquiries:</strong> Assisted via mall reception (' + safe(mall.phone) + ')</p>'}
         ${gate ? `<p><strong>Best entrance:</strong> ${link(pathFor('navigate', 'arrival', gate.id, 'streetview'), `Gate ${safe(gate.label)} · ${safe(gate.road)} (360°)`, 'text-link')}</p>` : ''}
-        <p><strong>Trading:</strong> ${place.hours?.length ? `Mon–Fri ${safe(place.hours[0])} · Sat ${safe(place.hours[1] || place.hours[0])} · Sun ${safe(place.hours[2] || 'Check store')}` : `Centre hours (${safe(tradingHours[0].hours)} weekdays); retailer may differ`}</p>
+        <p><strong>Trading:</strong> ${place.hours?.length ? `Mon–Fri ${safe(place.hours[0])} · Sat ${safe(place.hours[1] || place.hours[0])} · Sun ${safe(place.hours[2] || 'Check store')}` : `Weekdays ${safe(tradingHours[0].hours)} at the centre. Confirm individual hours.`}</p>
       </div>
     </details>
     <div class="directory-card-actions">
       ${button('wander', `${icon(saved ? 'check' : 'pin')} ${saved ? 'In My Visit' : 'Pin stop'}`, `pill small directory-pin-btn${saved ? ' is-pinned' : ''}`, `data-id="${place.id}" aria-pressed="${saved}"`)}
-      ${link(Object.hasOwn(shopPins, place.id) ? mapHref(place) : pathFor('navigate'), `${icon('map')} ${Object.hasOwn(shopPins, place.id) ? 'Map' : 'Centre map'}`, 'pill small')}
+      ${link(Object.hasOwn(shopPins, place.id) ? mapHref(place) : siteHref(place) || pathFor('navigate'), `${icon('map')} ${Object.hasOwn(shopPins, place.id) ? 'Map' : siteHref(place) ? 'Store plan' : 'Centre map'}`, 'pill small')}
       ${link(placeHref(place), `Details ${icon('right')}`, 'text-link directory-card-details')}
     </div>
   </article>`;
@@ -333,7 +338,7 @@ function renderDirectoryCompactItem(place, stateSavedSet) {
   const primaryPhone = place.phone ? place.phone.split(/\s*\/\s*/).find(Boolean) : '';
   return `<div class="directory-compact-item">
     <div class="directory-compact-row">
-      ${placeRow(place, status)}
+      ${placeRow(place, status.state !== 'unknown' ? status : null)}
       ${button('wander', icon(saved ? 'check' : 'pin'), `icon-button directory-pin-icon${saved ? ' is-pinned' : ''}`, `data-id="${place.id}" aria-pressed="${saved}" aria-label="${saved ? `Remove ${safe(place.name)} from My Visit` : `Pin ${safe(place.name)} to My Visit`}"`)}
     </div>
     <details class="directory-more directory-more--inline">
@@ -354,13 +359,18 @@ export function renderDirectoryResults(group, category, query = '', openOnly = f
   if (openOnly && tradingStatus().state === 'unknown') return empty('Open now unavailable','Reconnect to check trading hours.');
   const { sort = 'az', layout = 'cards', savedIds = [] } = options;
   const savedSet = new Set(savedIds);
-  const theme = exploreGroupThemes[group] || 'slate';
+  if (splitErrands(query).length > 1) return planLink(query);
   const matched = findMatches(
-    places.filter(item => item.group === group && (!category || item.category === category)),
+    places.filter(item => (group === 'all' || item.group === group) && (!category || item.category === category)),
     query,
   );
   const filtered = openOnly ? matched.filter(item => isOpenNow(item)) : matched;
-  const items = sortDirectoryPlaces(filtered, sort);
+  // Retain exact name and shop number ranking while typing.
+  const ranked = sort === 'az' && query.trim();
+  const items = ranked ? filtered : sortDirectoryPlaces(filtered, sort);
+  const elsewhere = query.trim() && group !== 'all' && !openOnly
+    ? findMatches(places,query).filter(place => !matched.includes(place)).length : 0;
+  const seeAll = elsewhere ? link(directory('all'), `See ${elsewhere} more ${elsewhere === 1 ? 'match' : 'matches'} across the mall ${icon('arrow')}`,'nm-outbound') : '';
 
   if (!items.length) {
     return empty(
@@ -368,31 +378,24 @@ export function renderDirectoryResults(group, category, query = '', openOnly = f
       openOnly
         ? 'No matching places have confirmed open hours right now. Try turning off the Open now filter.'
         : 'Try another search or category.',
-      openOnly ? button('toggle-open-now', 'Show all places', 'pill primary') : '',
+      openOnly ? button('toggle-open-now', 'Show all places', 'pill primary') : seeAll || link(pathFor('search',query),'Search the whole mall','pill primary'),
     );
   }
 
-  const sortLabel = sort === 'unit' ? 'Sorted by shop number' : sort === 'open' ? 'Open stores first' : 'Sorted A–Z';
-  const grouped = sort === 'az' && items.length > 6 ? groupPlacesByLetter(items) : null;
+  const sortLabel = ranked ? 'Best matches' : sort === 'unit' ? 'Sorted by shop number' : sort === 'open' ? 'Open stores first' : 'Sorted A–Z';
+  const grouped = !ranked && sort === 'az' && items.length > 6 ? groupPlacesByLetter(items) : null;
   const jumpBar = grouped ? `<nav class="directory-az-bar" aria-label="Jump by first letter">${
     grouped.map(bucket => `<button type="button" class="directory-az-chip" data-action="directory-jump" data-letter="${safe(bucket.letter)}">${safe(bucket.letter)}</button>`).join('')
   }</nav>` : '';
 
-  const renderGroupItems = groupItems => (
-    layout === 'list'
-      ? `<div class="rows directory-compact-rows">${groupItems.map(item => renderDirectoryCompactItem(item, savedSet)).join('')}</div>`
-      : `<div class="directory-card-grid">${groupItems.map(item => renderDirectoryCard(item, savedSet, theme)).join('')}</div>`
-  );
-
-  const listMarkup = grouped
-    ? grouped.map(bucket => `<section class="directory-letter-section" data-letter-section="${safe(bucket.letter)}" aria-label="Listings starting with ${safe(bucket.letter)}">
-        <div class="directory-letter-head">
-          <h2>${safe(bucket.letter)}</h2>
-          <span>${bucket.items.length} ${bucket.items.length === 1 ? 'place' : 'places'}</span>
-        </div>
-        ${renderGroupItems(bucket.items)}
-      </section>`).join('')
-    : renderGroupItems(items);
+  const firstLetters = new Map(grouped?.map(({letter,items}) => [items[0], letter]));
+  const cards = layout === 'cards';
+  const listMarkup = `<div class="${cards ? 'directory-card-grid' : 'rows directory-compact-rows'}">${items.map(item => {
+    const letter = firstLetters.get(item);
+    const attrs = letter ? ` data-letter-section="${safe(letter)}"` : '';
+    const content = cards ? renderDirectoryCard(item, savedSet, exploreGroupThemes[item.group]) : renderDirectoryCompactItem(item, savedSet);
+    return `<div class="directory-cell"${attrs}>${content}</div>`;
+  }).join('')}</div>`;
 
   const backToTop = items.length > 8
     ? `<div class="directory-bottom-bar">${button('directory-top', `${icon('left')} Back to top of directory`, 'pill directory-top-btn')}</div>`
@@ -401,75 +404,51 @@ export function renderDirectoryResults(group, category, query = '', openOnly = f
   return `<div class="directory-results-meta">
       <p class="result-count">${items.length} ${items.length === 1 ? 'place' : 'places'}${openOnly ? ' · Open now' : ''} <span aria-hidden="true">·</span> ${sortLabel}</p>
     </div>
+    ${seeAll}
     ${jumpBar}
     ${listMarkup}
     ${backToTop}`;
 }
 
 export function renderDirectoryView(group, category, openOnly = false, options = {}) {
-  const config = groups[group];
-  if (!Object.hasOwn(groups, group) || (category && !Object.hasOwn(config.categories, category))) return null;
-
-  if (openOnly && tradingStatus().state === 'unknown') return empty('Open now unavailable','Reconnect to check trading hours.');
-  const { sort = 'az', layout = 'cards', savedIds = [] } = options;
-  const theme = exploreGroupThemes[group] || 'slate';
-  const groupPlaces = places.filter(item => item.group === group);
-  const title = safe(category || (
-    group === 'shop' ? 'Store directory'
-      : group === 'dine' ? 'Dining directory'
-        : group === 'services' ? 'Services directory'
-          : 'Lifestyle directory'
-  ));
-
-  const openChip = button(
-    'toggle-open-now',
-    `${icon('clock')} Open now`,
-    `chip open-filter-chip${openOnly ? ' active' : ''}`,
-    `aria-pressed="${Boolean(openOnly)}"`,
-  );
-
-  const sortOptions = [
-    ['az', 'A–Z'],
-    ['unit', 'Shop #'],
-    ['open', 'Open first'],
-  ];
-
-  const categoryLinks = [['', 'All places', groupPlaces.length], ...Object.keys(config.categories).map(key => [
-    key,
-    key,
-    groupPlaces.filter(item => item.category === key).length,
-  ])];
-
-  return `<div class="directory-header directory-theme--${theme}">
-      ${link(browse(group), `${icon('back')} Back to ${safe(config.name)} overview`, 'text-link directory-back-link')}
-      ${heading(title, '', `Explore · ${config.name}`)}
-      <p class="directory-audit-line">${places.length} verified centre listings <span aria-hidden="true">·</span> Audited ${safe(trustMetadata.auditDate)} <span aria-hidden="true">·</span> ${link(pathFor('support'), 'Report a correction', 'text-link')} <span aria-hidden="true">·</span> ${external(mall.directory, 'Official mall directory', 'text-link')}</p>
+  if (group !== 'all' && !Object.hasOwn(groups,group)) return null;
+  if (category && (group === 'all' || !Object.hasOwn(groups[group].categories, category))) return null;
+  const { sort = 'az', layout = 'cards', savedIds = [], query = '' } = options;
+  const hasHours = tradingStatus().state !== 'unknown' && places.some(p => tradingStatus(p).state !== 'unknown');
+  const sections = {all:'All', shop:'Shopping', dine:'Dining', services:'Services', entertain:'Lifestyle'};
+  const title = {all:'Mall directory', shop:'Store directory', dine:'Dining directory', services:'Services directory', entertain:'Lifestyle directory'}[group];
+  const sortOptions = [['az','A–Z'], ['unit','Shop #']];
+  if (hasHours) sortOptions.push(['open','Open first']);
+  const scope = Object.entries(sections).map(([id,label]) => link(
+    directory(id), label, 'directory-scope', id === group ? 'aria-current="page"' : '',
+  )).join('');
+  const categories = Object.entries(groups).filter(([key]) => group === 'all' || key === group);
+  const categorySelect = `<label class="directory-category">
+    ${icon('layers')}
+    <select id="directory-category" aria-label="Filter by category">
+      <option value="${directory(group)}">All categories</option>
+      ${categories.map(([key,config]) => `<optgroup label="${safe(sections[key])}">${
+        Object.keys(config.categories).map(name=>`<option value="${directory(key,name)}"${name === category ? ' selected' : ''}>${safe(name)} (${places.filter(p=>p.group===key && p.category===name).length})</option>`).join('')
+      }</optgroup>`).join('')}
+    </select>${icon('down')}
+  </label>`;
+  return `<div class="directory-header">
+      ${heading(title)}
+      <nav class="directory-scopes" aria-label="Directory sections">${scope}</nav>
     </div>
-    <div class="directory-toolbar directory-theme--${theme}">
-      <div class="directory-toolbar-top">
-        ${searchInput('directory-search', `Search ${config.name.toLowerCase()} directory`)}
-        <div class="directory-controls-row">
-          ${openChip}
-          <div class="directory-segmented" role="group" aria-label="Sort directory">
-            ${sortOptions.map(([mode, label]) => button(
-              'directory-sort',
-              label,
-              `directory-seg-btn${sort === mode ? ' is-active' : ''}`,
-              `data-sort="${mode}" aria-pressed="${sort === mode}"`,
-            )).join('')}
-          </div>
-          <div class="directory-segmented" role="group" aria-label="Directory layout">
-            ${button('directory-layout', `${icon('layers')} Cards`, `directory-seg-btn${layout === 'cards' ? ' is-active' : ''}`, `data-layout="cards" aria-pressed="${layout === 'cards'}"`)}
-            ${button('directory-layout', `${icon('list')} List`, `directory-seg-btn${layout === 'list' ? ' is-active' : ''}`, `data-layout="list" aria-pressed="${layout === 'list'}"`)}
-          </div>
+    <div class="directory-toolbar">
+      ${searchInput('directory-search', 'Name, item or shop number',query)}
+      ${categorySelect}
+      <div class="directory-controls-row">
+        ${hasHours ? button('toggle-open-now',`${icon('clock')} Open now`,`chip open-filter-chip${openOnly ? ' active' : ''}`,`aria-pressed="${openOnly}"`) : ''}
+        <div class="directory-segmented" role="group" aria-label="Sort directory">
+          ${sortOptions.map(([mode, label]) => button('directory-sort',label,`directory-seg-btn${sort === mode ? ' is-active' : ''}`,`data-sort="${mode}" aria-pressed="${sort === mode}"`)).join('')}
+        </div>
+        <div class="directory-segmented" role="group" aria-label="Directory layout">
+          ${[['cards','grid'],['list','list']].map(([key,glyph]) => button('directory-layout',icon(glyph),`directory-seg-btn${layout === key ? ' is-active' : ''}`,`data-layout="${key}" aria-label="Show ${key}" title="Show ${key}" aria-pressed="${layout === key}"`)).join('')}
         </div>
       </div>
-      <nav class="chips directory-chips-rail" aria-label="Categories">${categoryLinks.map(([key, name, count]) => link(
-        directory(group, key),
-        `${safe(name)} <span class="chip-count">${count}</span>`,
-        `chip ${key === (category || '') ? 'active' : ''}`,
-        key === (category || '') ? 'aria-current="page"' : '',
-      )).join('')}</nav>
     </div>
-    <div id="directory-results" aria-live="polite">${renderDirectoryResults(group, category, '', openOnly, { sort, layout, savedIds })}</div>`;
+    <div id="directory-results" aria-live="polite">${renderDirectoryResults(group,category,query,openOnly,{sort,layout,savedIds})}</div>
+    <p class="directory-audit-line">${places.length} verified centre listings · Audited ${safe(trustMetadata.auditDate)} · ${link(pathFor('support'), 'Report a correction', 'text-link')} · ${external(mall.directory, 'Official mall directory', 'text-link')}</p>`;
 }

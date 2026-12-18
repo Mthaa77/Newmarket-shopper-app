@@ -1,3 +1,6 @@
+import { siteHref } from './site-units.js';
+import { issues, walkthroughHref } from './concourse.js';
+import { discoverySuggestions, splitErrands, planLink, taskMatches } from './errands.js';
 import { searchIntent } from './search-intent.js';
 import { wayfindingPoints } from './wayfinding-points.js';
 import { brochureHomeLinks, brochureSearch } from './brochure-views.js';
@@ -5,10 +8,10 @@ import { courts } from './brochure-content.js';
 import * as promos from './promotions.js';
 import { today } from './campaigns.js';
 import { isPublicHoliday } from './public-holidays.js';
-import { amenities, events, findMatches, findPlace, groups, isOpenNow, localTimeSAST, mall, parking, placeLocation, places, publishedHoursToday, serviceGroups, services, todayHours, tradingHours, tradingStatus } from './data.js';
+import { publishedPreview, amenities, events, findMatches, findPlace, groups, isOpenNow, localTimeSAST, mall, parking, placeLocation, places, publishedHoursToday, serviceGroups, services, todayHours, tradingHours, tradingStatus } from './data.js';
 import { button, directions, empty, exploreTabs, heading, icon, iconLink, image, link, mapHref, pathFor, placeCard, placeHref, placeRow, row, safe, searchInput, section, statusBadge } from './ui.js';
 import { mallImage, photos } from './media.js';
-import { tenantImage } from './image-assets.js';
+import { editorialImage, groupPhotos, tenantImage } from './image-assets.js';
 import { galleryView } from './gallery.js';
 import { homeContext } from './home-context.js';
 import { entranceForParking, entrancePins, nearestEntranceForStops, shopPins, walkingRoute } from './map-layout.js';
@@ -126,12 +129,6 @@ export function homeHoursCopy(date = new Date()) {
   return `${statusBadge(visibleStatus)}${status.state === 'open' ? `<small>${safe(status.label)}</small>` : ''}`;
 }
 
-const homeActionEtching = {
-  stores: '<path d="M33 66 84 41l39 21-52 26Z M33 76l38 22 52-26 M33 86l38 22 52-26 M72 88v20 M84 41v20m-35 12 50-25m-32 34 50-26"/>',
-  map: '<path d="M18 81l25-35 29 9 37-24 24 11 M21 98l27-39 27 8 39-27 26 9 M33 109l25-38 21 8 39-27 26 10 M68 78l-3 24m47-57 11 33 M45 62l13 9"/>',
-};
-const actionArt = id => homeActionEtching[id] ? `<svg class="home-action-etch" viewBox="0 0 146 110" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true" focusable="false">${homeActionEtching[id]}</svg>` : '';
-
 function routinePanel(state) {
   const routine = (state.routine || []).map(findPlace).filter(Boolean);
   const current = state.wander.length;
@@ -146,98 +143,119 @@ function routinePanel(state) {
 }
 
 export function dayMatches(query) {
-  return findMatches(places,query).slice(0,3).map(place=>row(placeHref(place),'pin',place.name,placeLocation(place))).join('') +
-    row(pathFor('search',query),'search','See all results',query);
+  return discoverySuggestions(query);
+}
+
+const extraCollections = [
+  ['Groceries','shop','Groceries','groceries'],
+  ['Coffee stops','dine','Cafés','coffee'],
+  ['Health & beauty','services','Health & personal care','beauty'],
+  ['Home & DIY','shop','Home & hardware','decor'],
+];
+
+function discoveryRail() {
+  const collections = [
+    ...exploreMallTiles().map(portal => ({...portal, title:portal.id === 'shop' ? 'Shopping' : portal.title, photo:groupPhotos[portal.id]})),
+    ...extraCollections.map(([title,group,category,photo]) => ({
+      title, photo, path:directory(group,category), cta:'Browse '+title,
+      countLabel:places.filter(p=>p.group===group && p.category===category).length+' places',
+    })),
+  ];
+  return `<section class="section explore-mall-section" aria-labelledby="explore-mall-title">
+    <div class="collection-heading">
+      <h2 id="explore-mall-title">Explore Newmarket</h2>
+      <div class="collection-buttons">
+        ${button('open-now-directory', 'All stores', 'collection-all')}
+        ${button('collection-step',icon('left'),'nm-round','data-dir="-1" aria-label="Previous categories" disabled')}
+        ${button('collection-step',icon('right'),'nm-round','data-dir="1" aria-label="More categories"')}
+      </div>
+    </div>
+    <div class="collection-rail" tabindex="0" aria-label="Shop by category">
+      ${collections.map(({title,path,photo,countLabel,cta,theme})=>link(path,`
+        <img src="/public/media/discover/${photo}.webp" alt="" loading="lazy" width="640" height="500">
+        <span class="collection-caption"><span><strong>${safe(title)}</strong><small>${safe(countLabel)}</small></span>${icon('northeast')}</span>`,
+        'collection-card'+(theme && theme!=='gold' ? ' overview-tile--'+theme : ''), `aria-label="${safe(title)}, ${safe(countLabel)}. ${safe(cta)}"`)).join('')}
+    </div>
+  </section>`;
+}
+
+function featureView(feature) {
+  const stories = [
+    feature,
+    {photo:'/public/media/brochure/cafes.webp', label:'Eat & drink', title:'Coffee, lunch & more', href:directory('dine'), action:'Browse dining'},
+    {photo:'/public/media/brochure/concourse.webp', label:'Newmarket trails', title:'Three stops, one outing', href:'#/events', action:'Pick a trail'},
+  ];
+  return `<section class="day-hero" aria-label="Featured at Newmarket" aria-roledescription="carousel">
+    <div class="nm-hero-stage">
+      <div class="nm-stories" aria-live="polite">
+        ${stories.map((story,i)=>`<article class="nm-story" ${i ? 'hidden' : ''}>
+          <div class="nm-scene"><img src="${safe(story.photo)}" alt="${safe(story.alt || '')}" ${i?'loading="lazy"':'fetchpriority="high"'}></div>
+          <div class="nm-headline">
+            <p class="nm-eyebrow">${icon(i===1?'dine':i===2?'route':story.intro?'pin':'bookmark')} ${safe(story.label)}</p>
+            <h1${story.intro?' aria-label="Your day at Newmarket"':''} class="${story.intro ? 'nm-intro' : 'nm-feature'}">${story.intro ? 'Your day at <em>Newmarket</em>' : safe(story.title)}</h1>
+            ${story.description ? `<p class="nm-lead">${safe(story.description)}</p>` : ''}
+          </div>
+        </article>`).join('')}
+      </div>
+      <form id="overview-search" class="nm-finder" role="search">
+        ${icon('search')}<input name="query" type="search" aria-label="Find a store, restaurant or service" placeholder="Search stores, dining or services" autocomplete="off" maxlength="100" enterkeyhint="search" aria-controls="day-results">
+        <button type="submit" aria-label="Search the mall">${icon('arrow')}</button>
+        <div id="day-results" aria-live="polite" hidden></div>
+      </form>
+      <div class="nm-hero-foot">
+        ${stories.map((story,i)=>link(story.href,`${safe(story.action)} ${icon('arrow')}`,'nm-cta',`data-story-action="${i}" ${i?'hidden':''}`)).join('')}
+        <div class="nm-slides">
+          <div class="day-tabs" role="group" aria-label="Choose a feature">
+            ${stories.map(({title},i)=>button('day-slide','<span></span>','',`data-slide="${i}" aria-pressed="${i===0}" aria-label="${safe(title)}"`)).join('')}
+          </div>
+          ${button('story-step',icon('left'),'nm-round','data-dir="-1" aria-label="Previous feature"')}
+          ${button('story-step',icon('right'),'nm-round','data-dir="1" aria-label="Next feature"')}
+        </div>
+      </div>
+    </div>
+  </section>`;
 }
 
 export function homeView(state, selected, date = new Date()) {
   const moment = visitMoment(date);
   const context = homeContext({state, directory: places});
-  const mallPortals = exploreMallTiles().filter(portal => portal.id !== 'shop');
   const next = state.wander.map(findPlace).find(p => p && !(state.visited || []).includes(p.id));
   const complete = state.wander.length && !next;
   const routine = (state.routine || []).map(findPlace).filter(Boolean);
 
   const featuredToday = next ? {
     label: 'My Visit · Next stop', title: next.name, description: placeLocation(next) + ' · ' + tradingStatus(next).label,
-    href: shopPins[next.id] ? mapHref(next) : placeHref(next), action: shopPins[next.id] ? 'Show on map' : 'Store details',photo:photos.interior.url
+    href: shopPins[next.id] ? mapHref(next) : siteHref(next) || placeHref(next), action: shopPins[next.id] || siteHref(next) ? 'Show on map' : 'Store details',photo:photos.interior.url
   } : state.car ? {
     label:'Saved parking',title:'Find my car',description: state.car.bay,href:'#/transport/find-my-car',action:'View parking',photo:photos.forecourt.url
   } : complete ? {
     label:'My Visit',title:'All stops done',description:'Save this route for another day.',href:'#/wander',action:'Finish trip',photo:photos.exterior.url
   } : promos.homeFeaturedPromotion() || {
-    title: 'Your day at Newmarket',
-    label: 'Alberton · Gauteng',
+    intro: true, title: 'Your day at Newmarket',
+    label: 'Alberton, Gauteng',
     description: '',
     photo: photos.entrance.url,
     alt: photos.entrance.alt,
     href: '#/plan-trip',
     action: 'Plan my visit',
   };
+  const shortLabel = {stores:'Stores',map:'Map',arrival:'Directions',offers:'Offers'};
+  const quickIcons = {stores:'bag',map:'map',arrival:'location',offers:'tag'};
   return `
-    <div class="home-intro">
-
-      <form id="overview-search" class="overview-search" role="search">
-        ${icon('search')}<input name="query" type="search" aria-label="Find a store, restaurant or service" placeholder="Find a shop, meal or service" autocomplete="off"><button type="submit" aria-label="Search the mall">${icon('arrow')}</button><div id="day-results" class="rows" aria-live="polite" hidden></div>
-      </form>
+    ${featureView(featuredToday)}
+    <div class="nm-shortcuts">
+      <section class="today-actions" aria-label="Quick actions">
+        ${context.actions.map(action=>link(pathFor(...action.route),`<span class="nm-symbol">${icon(quickIcons[action.id])}</span><span><strong><span class="long-name">${safe(action.label)}</span><span class="short-name">${shortLabel[action.id]}</span></strong><small>${safe(action.detail)}</small></span>`,'nm-quick nm-'+action.id)).join('')}
+      </section>
+      ${link(pathFor('hours'),`<span class="nm-symbol">${icon('clock')}</span><span><strong><span class="long-name">Trading hours</span><span class="short-name">Hours</span></strong><span data-home-hours>${homeHoursCopy(date)}</span></span>`,'nm-quick nm-hours')}
     </div>
-    <section class="day-hero" aria-label="Featured at Newmarket">
-      <nav class="day-tabs" aria-label="Discover Newmarket">
-        ${['Visit','Dining','Trails'].map((name,i)=>button('day-slide',name,'',`data-slide="${i}" aria-pressed="${i===0}"`)).join('')}
-      </nav>
-      <div class="day-scene" aria-live="polite">
-      ${[featuredToday,
-        {photo:'/public/media/brochure/cafes.webp',label:'Food & drink',title:'Find your favourite table',href:directory('dine'),action:'Browse dining'},
-        {photo:'/public/media/brochure/concourse.webp',label:'Three-stop trails',title:'Take a new route',href:'#/events',action:'See the trails'}
-      ].map((slide,i)=>`<article class="day-story" ${i?'hidden':''}>
-        <img src="${safe(slide.photo)}" alt="${safe(slide.alt || '')}" ${i?'loading="lazy"':'fetchpriority="high"'}>
-        <div><small>${safe(slide.label)}</small><h1>${safe(slide.title)}</h1>
-        ${slide.description ? `<p>${safe(slide.description)}</p>` : ''}
-        ${link(slide.href, safe(slide.action)+' '+icon('arrow'),'day-cta')}</div>
-      </article>`).join('')}</div>
-
-    </section>
-    <section class="today-actions" aria-label="Quick actions">
-      ${context.actions.map(action => link(pathFor(...action.route), `<span class="today-action-icon">${icon(action.icon)}</span><span><strong>${safe(action.label)}</strong><small>${safe(action.detail)}</small></span>${actionArt(action.id)}${icon('right')}`, 'today-action today-action--' + action.id + (['stores','map'].includes(action.id) ? ' today-action--primary' : ' today-action--secondary'))).join('')}
-    </section>
-    ${link(pathFor('hours'), `<span class="visit-icon">${icon('clock')}</span><span><strong>Trading hours</strong><span data-home-hours>${homeHoursCopy(date)}</span></span><span class="home-time" aria-label="Alberton local time"><time data-home-clock datetime="${safe(localTimeSAST(date))}">${safe(localTimeSAST(date))}</time><small>SAST</small></span>${icon('right')}`, 'visit-tile home-hours')}
+    ${state.car && next ? link('#/transport/find-my-car',icon('car')+' Find my car '+icon('right'),'nm-parking-link') : ''}
     ${routine.length && !state.wander.length ? routinePanel(state) : ''}
-    <section class="section explore-mall-section" aria-labelledby="explore-mall-title">
-      <div class="section-heading explore-mall-head">
-        <div class="explore-mall-heading-copy">
-          <p class="explore-mall-kicker">Discover Newmarket</p>
-          <h2 id="explore-mall-title">Explore the mall</h2>
-          <p class="explore-mall-sub">Dining, leisure and everyday essentials.</p>
-        </div>
-        <div class="explore-mall-head-actions">
-          ${button('open-now-directory', `${icon(places.some(p=>p.group==='shop' && isOpenNow(p)) ? 'clock' : 'bag')} ${places.some(p=>p.group==='shop' && isOpenNow(p)) ? 'Open now' : 'All shops'}`, 'explore-mall-open-btn')}
-        </div>
-      </div>
-      <div class="overview-grid">${mallPortals.map(portal => link(
-        portal.path,
-        `<img class="portal-photo" loading="lazy" alt="" src="/public/media/brochure/${({red:'cafes',blue:'concourse',royal:'heritage'})[portal.theme]}.webp"><span class="overview-tile-top">
-          <span class="shortcut-icon" aria-hidden="true">${icon(portal.glyph)}</span>
-          <span class="overview-count">${safe(portal.countLabel)}</span>
-        </span>
-        <div class="overview-tile-body">
-          <strong>${safe(portal.title)}</strong>
-          <small>${safe(portal.copy)}</small>
-        </div>
-        <span class="overview-tile-cta">
-          <span>${safe(portal.cta)}</span>
-          <span class="overview-tile-arrow" aria-hidden="true">${icon('arrow')}</span>
-        </span>`,
-        `overview-tile overview-tile--${portal.theme}`,
-      )).join('')}</div>
-    </section>
+    ${discoveryRail()}
     <div class="home-concierge-band">
       <section class="centre-brief-strip" aria-label="Right now at Newmarket">
-        <svg class="trail-art" aria-hidden="true" viewBox="0 0 152 90" fill="none">
-          <circle cx="108" cy="47" r="42" fill="#8dffed" opacity=".13"/>
-          <path d="M6 68C22 18 57 85 70 52S29 9 41 42S102 84 117 48" stroke="#bafff1" stroke-width="2.5" stroke-dasharray="5 5" stroke-linecap="round"/>
-          <circle cx="6" cy="68" r="5" fill="#ffc971"/><circle cx="71" cy="49" r="5" fill="white"/>
-          <path fill="#ffcf87" d="M117 49Q99 30 99 22a18 18 0 1 1 36 0q0 8-18 27"/><circle cx="117" cy="22" r="7" fill="#133955"/>
-        </svg><div class="centre-brief-lead">
+        <img class="nm-brief-photo" src="/public/media/discover/${({morning:'coffee',midday:'lunch',afternoon:'groceries',evening:'dining'})[moment.id]}.webp" alt="" loading="lazy">
+        <div class="centre-brief-lead">
           <p class="eyebrow">Ideas for your visit</p>
           <h2>${safe(moment.heading)}</h2>
           <p class="muted">${safe(({morning:'Start with a coffee at Seattle Coffee Company, then pick up groceries at Checkers Hyper.',midday:'Take a lunch break at Mugg & Bean or grab a bite at RocoMamas.',afternoon:'Stop at Dis-Chem before picking up dinner at Food Lover’s Market.',evening:'Pick a trail for tomorrow and keep your favourite stops together in My Visit.'})[moment.id])}</p>
@@ -250,9 +268,10 @@ export function homeView(state, selected, date = new Date()) {
       <section class="planner-panel" aria-labelledby="planner-title">
         <div class="planner-intro"><p class="trip-kicker">${icon('list')} My Visit</p><h2 id="planner-title">Build your itinerary</h2><p>Choose a theme and tick the stops you want.</p></div>
         <div id="visit-planner">${plannerView(selected || moment.plan, state)}</div>
-        ${link(pathFor('plan-trip'), `Plan a store visit ${icon('arrow')}`, 'text-link trip-link')}
+        ${link(pathFor('plan-trip'), `Build a custom plan ${icon('arrow')}`, 'text-link trip-link')}
       </section>
     </div>
+    <div class="nm-local"><span>${icon('clock')} Alberton <time data-home-clock datetime="${safe(localTimeSAST(date))}">${safe(localTimeSAST(date))}</time> SAST</span>${link('#/hours','Trading hours '+icon('right'))}</div>
     ${brochureHomeLinks()}
     <details class="day-more"><summary>Photo gallery &amp; entrances ${icon('down')}</summary>
     ${section('A look around Newmarket',galleryView())}
@@ -298,13 +317,16 @@ const searchEntrances = wayfindingPoints.map(point => ({...point, name:point.tit
 const quickSearchTerms = ['Coffee','Banks & ATMs','Pharmacy','Groceries','Hardware','Optometrist','Exhibition courts'];
 export function searchResults(query, { recent = [], openOnly = false, stops = [] } = {}) {
   const intent = searchIntent(query, places, openOnly);
+  const shortcuts = !intent.openOnly && !intent.anchor ? taskMatches(query) : [];
+  const quickLinks = shortcuts.map(item=>row(item.href,item.glyph,item.title)).join('');
+  if (splitErrands(query).length>1 && !intent.openOnly) return planLink(query);
   if (intent.choices) return `<h2>Which store are you near?</h2><div class="rows">${intent.choices.map(p=>row(pathFor('search',intent.term+' near '+p.name+(intent.openOnly?' open now':'')),'pin',p.name,placeLocation(p))).join('')}</div>`;
   ({ term: query, openOnly } = intent);
-  if (openOnly && tradingStatus().state === 'unknown') return empty('Open now unavailable','Reconnect to check trading hours.');
+  if (openOnly && tradingStatus().state === 'unknown') return empty('Open now unavailable',publishedPreview ? 'This preview uses published centre hours.' : 'Reconnect to check trading hours.', link(pathFor('hours'),'View trading hours','pill primary') + (query ? link(pathFor('search',query),'Search without hours','pill') : ''));
   if (!query.trim() && !openOnly && !intent.anchor) {
     const recentMarkup = recent.length ? `<div class="search-suggestions"><div class="search-suggestions-head"><h2>Recent searches</h2>${button('clear-recent-searches','Clear','text-link')}</div><div class="chips">${recent.map(term => button('use-recent-search',safe(term),'chip',`data-query="${safe(term)}"`)).join('')}</div></div>` : '';
     const quickMarkup = `<div class="search-suggestions"><h2>Popular searches</h2><div class="chips">${quickSearchTerms.map(term => button('use-recent-search',safe(term),'chip',`data-query="${safe(term)}"`)).join('')}</div></div>`;
-    return `${recentMarkup}${quickMarkup}<div class="rows">${row(directory('shop'),'bag','Browse stores')}${row(directory('dine'),'dine','Find a restaurant or café')}${row(pathFor('navigate'),'map','Look up a shop number')}</div>`;
+    return `${recentMarkup}${quickMarkup}<div class="rows">${row(directory('all'),'bag','Browse the whole directory')}${row(directory('dine'),'dine','Find a restaurant or café')}${row(pathFor('navigate'),'map','Look up a shop number')}</div>`;
   }
   const matchedPlaces = findMatches(places,query);
   const anchorPin = shopPins[intent.anchor?.id];
@@ -323,16 +345,17 @@ export function searchResults(query, { recent = [], openOnly = false, stops = []
   const promotionMatches = openOnly ? '' : promos.matches(query);
   const fromBrochure = openOnly || intent.anchor ? [] : brochureSearch(query);
   const total = foundPlaces.length + foundServices.length + foundEvents.length + foundTrails.length + foundAmenities.length + entrances.length + fromBrochure.length;
+  if (!total && quickLinks) return quickLinks;
   if (!total && promotionMatches) return `<section><h2>Offers</h2>${promotionMatches}</section>`;
   if (!total) return proximity + empty('No results', openOnly ? 'No matching places have confirmed open hours right now.' : 'Try a place name, category or service.');
   const group = (title, content) => content ? `<section class="search-result-group"><h2>${title}</h2><div class="rows">${content}</div></section>` : '';
-  return proximity + `<p class="result-count">${[ [foundPlaces.length,'store'],[foundTrails.length,'trail'],[total-foundPlaces.length-foundTrails.length,'other result'] ].filter(([count])=>count).map(([count,type])=>count+' '+type+(count===1?'':'s')).join(' · ')}${openOnly ? ' · Open now' : ''}</p>` +
+  return quickLinks + proximity + `<p class="result-count">${[ [foundPlaces.length,'store'],[foundTrails.length,'trail'],[total-foundPlaces.length-foundTrails.length,'other result'] ].filter(([count])=>count).map(([count,type])=>count+' '+type+(count===1?'':'s')).join(' · ')}${openOnly ? ' · Open now' : ''}</p>` +
     group('Stores & dining',foundPlaces.map(item => {
       const saved = stops.includes(item.id);
       const call = storePhoneLinks(item)[0];
       return `<div>${placeRow(item, tradingStatus(item), {showDirections:false})}<div class="search-quick-actions" role="group" aria-label="Actions for ${safe(item.name)}">
         ${item.destination ? external(googleDirections('driving',item.destination),'Get directions','pill small')
-          : Object.hasOwn(shopPins,item.id) ? link(mapHref(item),'Navigate','pill small') : ''}
+          : Object.hasOwn(shopPins,item.id) ? link(mapHref(item),'Navigate','pill small') : siteHref(item) ? link(siteHref(item),'Store plan','pill small') : ''}
         ${button('wander', saved ? 'In My Visit' : 'Add to My Visit','pill small',`data-id="${item.id}" aria-pressed="${saved}"`)}
         ${call ? link(call.href,'Call','pill small') : ''}
       </div></div>`;
@@ -347,7 +370,11 @@ export function searchResults(query, { recent = [], openOnly = false, stops = []
 }
 export function searchView(query = '', options = {}) {
   const openOnly = Boolean(options.openOnly);
-  return `${heading('Search Newmarket','Know where you’re headed? Search by name, category or shop number.')}${searchInput('global-search','Search Newmarket',query)}<div class="search-filter-bar">${button('toggle-open-now',`${icon('clock')} Open now`,`chip open-filter-chip${openOnly ? ' active' : ''}`,`aria-pressed="${openOnly}"`)}</div><div id="search-results" class="search-results" aria-live="polite">${searchResults(query, options)}</div>`;
+  const hasHours = tradingStatus().state !== 'unknown' && places.some(p => tradingStatus(p).state !== 'unknown');
+  return `${heading('Search Newmarket','Look up a shop, facility or gate. Join errands with a + to plan a visit.') }
+    ${searchInput('global-search','Woolies, Shop 11 or coffee + pharmacy',query)}
+    ${hasHours || openOnly ? `<div class="search-filter-bar">${button('toggle-open-now',`${icon('clock')} Open now`,`chip open-filter-chip${openOnly ? ' active' : ''}`,`aria-pressed="${openOnly}"`)}</div>` : ''}
+    <div id="search-results" class="search-results" aria-live="polite">${searchResults(query, options)}</div>`;
 }
 function storePhoneLinks(place) {
   return place.phone.split(/\s*\/\s*/).map(phone => ({ phone, href:'tel:'+phone.replace(/[^0-9+]/g,'') }))
@@ -375,21 +402,21 @@ export function placeView(place,state) {
   const visited = Boolean(state.visited?.includes(place.id));
   const rawStatus = tradingStatus(place);
   const status = { ...rawStatus, label: tradingCountdownLabel(place) };
+  const walkthrough = walkthroughHref(place);
   const phones = storePhoneLinks(place);
   const quickAction = phones.length && storeQuickAction(place);
   const loadingBay = bulkyLoadingZones.find(item => item.storeId === place.id);
   const nearby = nearbyPairings(place.id, 3).filter(({ place: peer }) => peer.id !== place.id);
   const nearestGate = nearestGateForPlace(place.id);
   const theme = exploreGroupThemes[place.group] || 'slate';
-  const initials = safe(place.name.split(/\s+/).filter(w => w !== '&').slice(0, 2).map(w => w[0]).join('').toUpperCase());
   const scheduleRows = tradingHours.map(({ days, hours }, index) => ({
     days,
     hours: (place.hours?.[index] ?? (index === 3 ? place.hours?.[2] : '')) || hours,
   }));
   const storeHours = `<div class="store-schedule-card">
     <div class="store-schedule-head">
-      <h3>Trading hours</h3>
-      <span>${place.hours?.some(Boolean) ? 'Store hours where provided; other days show centre hours' : 'Published centre hours; retailer may differ'}</span>
+      <h3>Trading hours</h3>${rawStatus.state === "unknown" ? `<span>${safe(rawStatus.label)}</span>` : ""}
+      <span>${place.hours?.some(Boolean) ? 'Store hours where available. Other days show centre hours.' : 'Published centre hours. Retailer hours may differ.'}</span>
     </div>
     <dl class="store-hours">${scheduleRows.map(entry => `<div><dt>${safe(entry.days)}</dt><dd>${safe(entry.hours)}</dd></div>`).join('')}</dl>
   </div>`;
@@ -397,21 +424,15 @@ export function placeView(place,state) {
     ? external(googleDirections('driving', place.destination), `${icon('map')} Get directions`, 'pill primary')
     : Object.hasOwn(shopPins,place.id)
       ? link(mapHref(place), `${icon('map')} View shop location`, 'pill primary')
+      : siteHref(place) ? link(siteHref(place),icon('map')+' View on 2026 plan','pill primary')
       : link(pathFor('navigate'), `${icon('map')} View centre map`, 'pill primary');
   const photo = tenantImage(place.id);
-  const visual = photo
-    ? `<div class="detail-visual${photo.isBrand ? ' is-brand' : ''}"><img class="media" src="${photo.url}" alt="${safe(photo.label)}" fetchpriority="high"><span class="image-note">${safe(photo.label)}</span></div>`
-    : `<div class="detail-visual detail-monogram detail-visual--crest detail-crest--${theme}">
-        <div class="detail-crest-top">
-          <span class="detail-crest-cat">${safe(place.category)}</span>
-          ${nearestGate ? `<span class="detail-crest-gate">Gate ${safe(nearestGate.label)} · ${safe(nearestGate.road)}</span>` : ''}
-        </div>
-        <div class="detail-crest-emblem" aria-hidden="true">${initials}</div>
-        <div class="detail-crest-foot">
-          <strong>${safe(place.name)}</strong>
-          <span>${safe(placeLocation(place))}${loadingBay ? ' · Easy trolley loading' : ''}</span>
-        </div>
-      </div>`;
+  const visual = `<div class="detail-visual detail-visual--crest detail-crest--${theme}">
+    <img class="media" src="${photo && !photo.isBrand ? photo.url : editorialImage(place)}" alt="${photo && !photo.isBrand ? safe(photo.label) : ''}" fetchpriority="high">
+    ${photo?.isBrand ? `<span class="nm-retailer-logo"><img src="${safe(photo.url)}" alt="${safe(photo.label)}"></span>` : ''}
+    ${!photo ? `<span class="nm-retailer-monogram detail-monogram" aria-hidden="true">${safe(place.name.split(/\s+/).filter(w=>w!=='&').slice(0,2).map(w=>w[0]).join('').toUpperCase())}</span>` : ''}
+    <span class="nm-scene-label">${safe(photo && !photo.isBrand ? photo.label : place.category)}</span>
+  </div>`;
   const nearbySection = nearby.length ? `<section class="nearby-section" aria-label="${Object.hasOwn(shopPins,place.id) ? 'While you’re nearby' : 'More to explore'}">
     <div class="nearby-head"><h2>More to explore</h2><p class="muted">Pair this stop with coffee, a meal or another essential.</p></div>
     <div class="nearby-grid">${nearby.map(({ place: peer, route }) => {
@@ -421,7 +442,7 @@ export function placeView(place,state) {
       return `<article class="nearby-card">
         <div class="nearby-card-meta"><span>${safe(peer.category)}</span><span aria-hidden="true">·</span><span>${walkLabel}</span></div>
         <h3>${link(placeHref(peer), safe(peer.name))}</h3>
-        <p class="nearby-card-status">${statusBadge(peerStatus)}</p>
+        <p class="nearby-card-status">${peerStatus.state === 'unknown' ? '' : statusBadge(peerStatus)}</p>
         <div class="nearby-card-actions">
           ${button('wander', `${icon(peerSaved ? 'check' : 'pin')} ${peerSaved ? 'In My Visit' : 'Pin stop'}`, 'pill small', `data-id="${peer.id}" aria-pressed="${peerSaved}"`)}
           ${link(Object.hasOwn(shopPins,peer.id) ? mapHref(peer) : pathFor('navigate'), Object.hasOwn(shopPins,peer.id) ? 'Map' : 'Centre map', 'text-link')}
@@ -431,18 +452,32 @@ export function placeView(place,state) {
   </section>` : '';
   const correctionHref = 'mailto:' + mall.email + '?subject=' + encodeURIComponent(`Store listing update: ${place.name}`) + '&body=' + encodeURIComponent(`Store: ${place.name} (${placeLocation(place)})\nRequested update:\n`);
   return `<article class="detail">${visual}
-    <div class="detail-copy">${heading(safe(place.name),safe(place.destination ? `External precinct · ${placeLocation(place)}` : placeLocation(place)),safe(place.category))}
-      <div class="place-status-row">${statusBadge(status)}${visited ? '<span class="status-badge" data-status="visited">Visited on this trip</span>' : ''}</div>
-      <p class="store-trust-bar"><span>Directory audit: ${safe(trustMetadata.auditShort)}</span><span aria-hidden="true">·</span><span>${safe(placeLocation(place))}</span><span aria-hidden="true">·</span><span>${phones.length ? 'Published tenant number' : 'Assisted via reception'}</span></p>
+    <div class="detail-copy">
+      ${heading(safe(place.name), '', safe(place.category))}
+      <div class="nm-shop-unit">${icon('storefront')} ${safe(place.destination ? `External precinct · ${placeLocation(place)}` : placeLocation(place))}
+        ${nearestGate ? link(pathFor('navigate','arrival',nearestGate.id,'streetview'), `${icon('pin')} Gate ${safe(nearestGate.label)} · ${safe(nearestGate.road)}`, 'nm-gate-hint') : ''}
+      </div>
+      ${rawStatus.state !== 'unknown' || visited ? `<div class="place-status-row">${rawStatus.state !== 'unknown' ? statusBadge(status) : ''}${visited ? '<span class="status-badge" data-status="visited">Visited on this trip</span>' : ''}</div>` : ''}
       <p>${safe(place.description)}.</p>
-      ${isAgeRestricted(place) ? '<p class="age-restriction-notice" role="note"><strong>18+ Responsible Retail:</strong> Valid South African ID is required at point of sale under applicable law.</p>' : ''}
-      <div class="detail-actions">${locationAction}${place.destination ? '' : link(pathFor('plan-trip', place.id), icon('route') + ' Plan arrival', 'pill')}${nearestGate ? link(pathFor('navigate', 'arrival', nearestGate.id, 'streetview'), `${icon('route')} Gate ${safe(nearestGate.label)} in 360°`, 'pill') : ''}${button('wander',`${icon(saved ? 'check' : 'pin')} ${saved ? 'Pinned to My Visit' : 'Pin to My Visit'}`,'pill',`data-id="${place.id}" aria-pressed="${saved}"`)}${phones.length ? link(phones[0].href, `${icon('phone')} ${safe(quickAction?.href === phones[0].href ? quickAction.label : 'Call store')}`, 'pill') : ''}</div>
+      ${isAgeRestricted(place) ? '<p class="age-restriction-notice" role="note"><strong>18+ Responsible Retail</strong> Valid South African ID is required at point of sale under applicable law.</p>' : ''}
+      <div class="detail-actions">
+        ${locationAction}
+        ${button('wander',`${icon(saved ? 'check' : 'pin')} ${saved ? 'Pinned to My Visit' : 'Pin to My Visit'}`,'pill',`data-id="${place.id}" aria-pressed="${saved}"`)}
+        ${phones.length ? link(phones[0].href, `${icon('phone')} ${safe(quickAction?.href === phones[0].href ? quickAction.label : 'Call store')}`, 'pill') : ''}
+      </div>
+      ${place.destination ? '' : `<div class="nm-store-travel">${siteHref(place) && shopPins[place.id] ? link(siteHref(place),icon('layers')+' 2026 store plan','text-link') : ''}${link(pathFor('plan-trip',place.id),icon('route')+' Plan arrival','text-link')}${nearestGate ? link(pathFor('navigate','arrival',nearestGate.id,'streetview'),`Gate ${safe(nearestGate.label)} in 360° ${icon('northeast')}`,'text-link') : ''}</div>`}
+      ${walkthrough && globalThis.navigator?.onLine !== false ? link(walkthrough, `${icon('walk')}<span><strong>Preview the walk in 3D</strong><small>Illustrative route from one of three courts</small></span>${icon('right')}`, 'nm-walkthrough') : ''}
+      ${Object.hasOwn(issues,place.id) && !place.mapUnitChanged ? `<p class="nm-plan-caution">${icon('info')}<span>${safe(issues[place.id])} Please check the signs at the mall.</span></p>` : ''}
+      ${storeHours}
       <details class="day-more"><summary>Meet here ${icon('whatsapp')}</summary>
         <p>Meet me at ${safe(place.name)} · ${safe(placeLocation(place))}, Mall at Newmarket.</p>
         ${external('https://wa.me/?text='+encodeURIComponent('Meet me at '+place.name+' · '+placeLocation(place)+', Mall at Newmarket. '+new URL(placeHref(place),globalThis.location?.href || 'https://newmarket.example/').href),'Share meeting point on WhatsApp','pill primary')}
       </details>
       ${loadingBay && Object.hasOwn(shopPins,place.id) ? `<div class="place-access-note">${icon('car')}<div><strong>Easy loading & access:</strong> ${safe(loadingBay.bay)} — ${safe(loadingBay.note)} ${link(pathFor('navigate', 'from', loadingBay.entranceId, place.id), 'Route from entrance', 'text-link')} · ${link(pathFor('navigate', 'arrival', loadingBay.entranceId, 'streetview'), '360° gate preview', 'text-link')}</div></div>` : ''}
-      <div class="rows">${phones.map(({phone, href}) => row(href,'phone',phone,'Published store number')).join('')}${row(pathFor('service','guest-services'),'info','Ask mall reception','Confirm store-specific hours and facilities')}${row(correctionHref,'mail','Suggest a store correction',`Flag changed hours, phone or unit for ${place.name}`)}</div>${storeHours || `<p class="muted">Published centre hours today: ${safe(todayHours())}. Retailer hours may differ.</p>`}
+      <details class="day-more"><summary>Contacts & listing details ${icon('down')}</summary>
+        <div class="rows">${phones.map(({phone, href}) => row(href,'phone',phone,'Published store number')).join('')}${row(pathFor('service','guest-services'),'info','Ask mall reception','Confirm store-specific hours and facilities')}${row(correctionHref,'mail','Suggest a store correction',`Flag changed hours, phone or unit for ${place.name}`)}</div>
+        <p class="store-trust-bar">Directory audit: ${safe(trustMetadata.auditShort)} · ${phones.length ? 'Published tenant number' : 'Assisted via reception'}</p>
+      </details>
     </div></article>${nearbySection}`;
 }
 export function commuteView(state, selectedGate = 'a') {
@@ -542,6 +577,28 @@ export function moreView(state) {
   ${section('Your plans',`<div class="rows">${row(pathFor('favourites'),'heart','Favourites',`${state.favourites.length} saved`)}${row(pathFor('wander'),'list','My Visit',`${state.wander.length} pinned`)}${row(pathFor('promotions'),'tag','Promotions')}</div>`)}
   ${section('Visitor information',`<div class="rows">${row(pathFor('hours'),'clock','Opening hours')}${row(pathFor('about-mall'),'info','About Newmarket')}${row(pathFor('brochure-directory'),'list','2026 directory reference')}${row(pathFor('events'),'calendar','What’s On')}${row(pathFor('exhibitions'),'calendar','Exhibit at Newmarket')}${row(pathFor('support'),'info','Help and feedback')}${row(pathFor('accessibility'),'map','Accessibility and access')}</div>`)}`;
 }
+function nextStopCard(next, state) {
+  const mapped = next && (shopPins[next.id] || siteHref(next));
+  const parked = !next && state.car;
+  const picture = next ? editorialImage(next) : parked ? photos.forecourt.url : photos.entrance.url;
+  const target = next ? placeHref(next) : parked ? '#/transport/find-my-car' : '#/events';
+  const title = next ? next.name : parked ? 'Find my car' : 'You’re all done';
+  const detail = next ? placeLocation(next) : parked ? parked.bay : 'Discover another trail at Newmarket.';
+  return `<section class="visit-next" aria-label="${next ? 'Next stop' : 'Visit complete'}">
+    <img alt="" width="90" height="96" src="${picture}">
+    <div class="visit-next-place">
+      <p>${next ? 'Next stop' : 'Visit complete'}</p>
+      <h2>${link(target,safe(title))}</h2>
+      <span>${safe(detail)}</span>
+    </div>
+    <div class="visit-next-actions">
+      ${next ? link(mapped ? (shopPins[next.id] ? mapHref(next) : siteHref(next)) : target,icon(mapped ? 'map':'storefront')+(mapped ? ' Show on map':' Store details'),'visit-next-open')
+        + button('toggle-visited',icon('check')+' Done','visit-next-done',`data-id="${next.id}" aria-label="Mark ${safe(next.name)} as done"`)
+        : link(target,icon(parked?'car':'route')+(parked?' Open parking':' Browse trails'),'visit-next-open')}
+    </div>
+  </section>`;
+}
+
 export function savedView(kind,state) {
   const wander = kind === 'wander';
   const title = wander ? 'My Visit' : 'Favourites';
@@ -551,7 +608,6 @@ export function savedView(kind,state) {
   const pinnedCount = wander ? items.filter(item => Object.hasOwn(shopPins, item.id)).length : 0;
   const partial = wander && pinnedCount < items.length;
   const suggestion = wander && !partial && items.length ? nearestEntranceForStops(items.map(item => item.id)) : null;
-  const suggestedArea = suggestion ? parking.find(area => area.id === suggestion.parking)?.name : '';
   const routeEstimate = wander && !partial && items.length ? estimateVisitRoute(items.map(item => item.id), suggestion?.entrance?.id) : null;
   const companions = wander && !partial && items.length ? companionsAlongRoute(items.map(item => item.id), 3) : [];
   const closingSoon = wander && items.length ? closingSoonStops(items.map(item => item.id)) : [];
@@ -562,31 +618,33 @@ export function savedView(kind,state) {
     <div><strong>Closing soon on this list:</strong> ${closingSoon.map(c => `${safe(c.place.name)} (${safe(tradingCountdownLabel(c.place))})`).join(', ')}</div>
     ${items.length > 1 ? button('prioritize-closing', `${icon('clock')} Put closing-soon stops first`, 'pill small') : ''}
   </section>` : '';
-  const progress = wander && items.length ? `<section class="visit-progress" aria-label="Trip progress">
+  const next = items.find(item=>!visitedSet.has(item.id));
+  const progress = wander && items.length ? `<div class="visit-brief">
+    ${nextStopCard(next,state)}
+    <section class="visit-progress" aria-label="Trip progress">
     <div class="visit-progress-head"><strong>${visitedCount} of ${items.length} ${items.length === 1 ? 'stop' : 'stops'} visited</strong>
       ${visitedCount ? button('clear-visited','Reset checks','text-link') : ''}</div>
-    <div class="visit-progress-bar" role="progressbar" aria-valuenow="${visitedCount}" aria-valuemin="0" aria-valuemax="${items.length}"><span style="width:${Math.round(visitedCount / items.length * 100)}%"></span></div>
+    <div class="visit-progress-bar" role="progressbar" aria-label="Stops visited" aria-valuenow="${visitedCount}" aria-valuemin="0" aria-valuemax="${items.length}"><span style="width:${Math.round(visitedCount / items.length * 100)}%"></span></div>
     ${trail ? `<div class="trail-ticket" role="status">
       <small>NEWMARKET TRAILS · ${collected}/3</small><strong>${safe(trail.name)}</strong>
       <div class="trail-stamps">${trail.stops.map((id,i)=>link(placeHref(findPlace(id)),`<b>${visitedSet.has(id)?icon('check'):i+1}</b>${safe(findPlace(id).name)}`,visitedSet.has(id)?'collected':'')).join('')}</div>
       <p>${collected===3 ? 'Trail complete · Your stamp is saved on this device.' : 'Tick each stop as you go. Collect all three for a digital stamp.'}</p>
-    </div>` : `<p class="visit-trail-note">${passport.completed ? `<strong>Trail unlocked:</strong> ${safe(passport.summary)} ` : safe(passport.summary)}${passport.completed ? link(pathFor('promotions'), 'Browse offers →', 'text-link') : ''}</p>`}
-  </section>` : '';
+    </div>` : `<p class="visit-trail-note">${safe(passport.summary)} ${passport.completed ? link(pathFor('promotions'), 'Browse offers →', 'text-link') : ''}</p>`}
+  </section></div>` : '';
   const shareUrl = new URL(pathFor('shared-visit',items.map(p=>p.id).join(',')),globalThis.location?.href||'https://newmarket.example/').href;
   const routeMetricsBar = routeEstimate?.mappedCount ? `<div class="visit-route-metrics" aria-label="Visit walk and errand estimate">
-    <div><span>Suggested start</span><strong>Entrance ${safe(routeEstimate.gate.label)} · ${safe(routeEstimate.gate.road)}</strong></div>
+    <div><span>Suggested entrance:</span><strong>Entrance ${safe(routeEstimate.gate.label)} · ${safe(routeEstimate.gate.road)}</strong></div>
     <div><span>Approximate walk</span><strong>~${routeEstimate.walkMinutes} min · ${routeEstimate.totalMeters} m</strong></div>
     <div><span>Estimated time</span><strong>~${routeEstimate.errandMinutes} min total trip</strong></div>
   </div>` : '';
   const plannerCard = wander && items.length ? `<section class="visit-suggestion-card" aria-label="Trip wayfinding">
-    <div><p class="eyebrow">Smart trip tools</p>
-      ${suggestion ? `<p><strong>Suggested entrance: Entrance ${suggestion.entrance.label} · ${safe(suggestion.entrance.name)}</strong>${suggestedArea ? ` (${safe(suggestedArea)})` : ''}</p>` : '<p><strong>Share or map your saved stops</strong></p>'}
+    <div><p class="eyebrow">Your route</p>
     </div>
-    ${partial ? `<p class="route-gap"><strong>${pinnedCount} of ${items.length} stops mapped</strong><br>Location pending · ${items.filter(p=>!shopPins[p.id]).map(p=>link(placeHref(p),safe(p.name),'text-link')).join(', ')}. Open a store for details.</p>` : routeMetricsBar}
+    ${partial ? `<p class="route-gap"><strong>${pinnedCount} of ${items.length} stops mapped for walking</strong><br>No route for ${items.filter(p=>!shopPins[p.id]).map(p=>link(siteHref(p) || placeHref(p),safe(p.name)+(siteHref(p)?' (store plan)':''),'text-link')).join(', ')}.</p>` : routeMetricsBar}
     <div class="detail-actions">
       ${pinnedCount ? link(pathFor('navigate','visit'),`${icon('map')} View stops on map`,'pill primary') : ''}
       ${suggestion ? link(pathFor('navigate','arrival',suggestion.entrance.id, 'streetview'),`${icon('expand')} 360° Entrance ${suggestion.entrance.label}`,'pill') : ''}
-      ${suggestion ? link(pathFor('navigate','from',suggestion.entrance.id),`Start at Entrance ${suggestion.entrance.label}`,'pill') : ''}
+      ${suggestion ? link(pathFor('navigate','from',suggestion.entrance.id,next?.id || items[0].id),`Start at Entrance ${suggestion.entrance.label}`,'pill') : ''}
       ${!partial && pinnedCount >= 2 ? button('optimize-wander',`${icon('route')} Suggest an order`,'pill') : ''}
       ${button('copy-visit-invite',`${icon('share')} Copy invite card`,'pill')}
       ${link('https://wa.me/?text='+encodeURIComponent('Join my Newmarket visit · '+items.map(p=>p.name).join(', ')+(suggestion ? ' (Suggested entrance: '+suggestion.entrance.label+')' : '')+' '+shareUrl),'Share on WhatsApp','pill','target="_blank" rel="noopener noreferrer"')}
@@ -600,7 +658,7 @@ export function savedView(kind,state) {
       return `<article class="nearby-card">
         <div class="nearby-card-meta"><span>${safe(peer.category)}</span><span aria-hidden="true">·</span><span>${walkLabel}</span></div>
         <h3>${link(placeHref(peer), safe(peer.name))}</h3>
-        <p class="nearby-card-status">${statusBadge(peerStatus)}</p>
+        <p class="nearby-card-status">${peerStatus.state === 'unknown' ? '' : statusBadge(peerStatus)}</p>
         <div class="nearby-card-actions">
           ${button('wander', `${icon('pin')} Pin stop`, 'pill small', `data-id="${peer.id}" aria-pressed="false"`)}
           ${link(mapHref(peer), 'Map', 'text-link')}
@@ -608,14 +666,22 @@ export function savedView(kind,state) {
       </article>`;
     }).join('')}</div>
   </section>` : '';
-  return `${heading(title,wander ? 'Keep your stops in order, tick them off as you go and share your plan when you’re ready.' : 'Find the shops and restaurants you’d like to come back to.','Your visit')}
-    ${closingBanner}${progress}${wander ? routinePanel(state) : ''}${plannerCard}
+  return `${heading(title,wander ? (items.length ? '' : 'Tick off stops as you go, or share your plan with a friend.') : 'Find the shops and restaurants you’d like to come back to.',wander && items.length?'':'Your visit')}
+    ${wander ? `<div class="visit-tools">
+      ${pinnedCount?link('#/navigate/visit',icon('map')+' Trip map','pill primary'):items.some(siteHref)?link(siteHref(next || items[0]) || '#/site-plan/stores',icon('map')+' Store plan','pill primary'):''}
+      ${link('#/plan-trip',icon('plus')+(items.length?' Add stops':' Plan my visit'),pinnedCount?'pill':'pill primary')}
+      ${link('#/transport/find-my-car',icon('car')+(state.car?' Find my car':items.length?' Parking':' Save parking'),'pill')}
+    </div>` : ''}
+    ${closingBanner}${progress}
+    <div class="visit-workspace${wander && items.length?' has-trip':''}">
+    ${items.length ? plannerCard : wander ? routinePanel(state) : ''}
     ${items.length ? `<div class="rows">${items.map(item => {
       const done = wander && visitedSet.has(item.id);
-      const rowStatus = { ...tradingStatus(item), ...(done ? {} : {}) };
+      const rowStatus = tradingStatus(item);
       const loadingZone = wander ? bulkyLoadingZones.find(z => z.storeId === item.id) : null;
-      return `<div class="saved-row${done ? ' is-visited' : ''}">${wander ? button('toggle-visited',icon('check'),`icon-button visited-toggle${done ? ' is-visited' : ''}`,`data-id="${item.id}" aria-pressed="${done}" aria-label="${done ? 'Mark not visited' : 'Mark visited'} ${safe(item.name)}"`) : ''}<div class="saved-row-main">${placeRow(item, rowStatus)}${loadingZone ? `<p class="saved-trolley-hint">${icon('car')} ${safe(loadingZone.bay)}</p>` : ''}</div>${done ? '<span class="status-badge visit-done-pill" data-status="visited">Visited</span>' : ''}${wander?[-1,1].map(step=>button('move-stop',step<0?'↑':'↓','pill',`data-id="${item.id}" data-step="${step}" aria-label="Move ${safe(item.name)} ${step<0?'up':'down'}" ${!items[items.indexOf(item)+step]?'disabled':''}`)).join(''):''}${button(wander ? 'wander' : 'favourite',icon('close'),'icon-button',`data-id="${item.id}" aria-label="Remove ${safe(item.name)}"`)}</div>`;
-    }).join('')}</div>${companionsSection}` : empty(`Your ${title.toLowerCase()} is empty`,wander ? 'Open a place and pin it to build your visit. You can also load one of our 3-stop mall trails.' : 'Tap the heart on any listing to keep it handy.',link(wander ? pathFor('events') : browse('shop'),wander ? 'Explore 3-stop trails' : 'Explore stores','pill primary'))}`;
+      return `<div class="saved-row${done ? ' is-visited' : ''}">${wander ? button('toggle-visited',icon('check'),`icon-button visited-toggle${done ? ' is-visited' : ''}`,`data-id="${item.id}" aria-pressed="${done}" aria-label="${done ? 'Mark not visited' : 'Mark visited'} ${safe(item.name)}"`) : ''}<div class="saved-row-main">${placeRow(item, rowStatus.state==='unknown'?null:rowStatus)}${loadingZone ? `<p class="saved-trolley-hint">${icon('car')} ${safe(loadingZone.bay)}</p>` : ''}</div>${done ? '<span class="status-badge visit-done-pill" data-status="visited">Visited</span>' : ''}${wander?[-1,1].map(step=>button('move-stop',step<0?'↑':'↓','pill',`data-id="${item.id}" data-step="${step}" aria-label="Move ${safe(item.name)} ${step<0?'up':'down'}" ${!items[items.indexOf(item)+step]?'disabled':''}`)).join(''):''}${button(wander ? 'wander' : 'favourite',icon('close'),'icon-button',`data-id="${item.id}" aria-label="Remove ${safe(item.name)}"`)}</div>`;
+    }).join('')}</div>` : empty(`Your ${title.toLowerCase()} is empty`,wander ? 'Open a place and pin it to build your visit. You can also load one of our 3-stop mall trails.' : 'Tap the heart on any listing to keep it handy.',link(wander ? pathFor('events') : browse('shop'),wander ? 'Explore 3-stop trails' : 'Explore stores','pill primary'))}
+    </div>${wander && items.length ? routinePanel(state) : ''}${companionsSection}`;
 }
 export function sharedVisitView(stopIds) {
   const stops = [...new Set(stopIds)].map(findPlace).filter(Boolean);
@@ -623,7 +689,7 @@ export function sharedVisitView(stopIds) {
   const suggestion = stops.every(s=>shopPins[s.id]) ? nearestEntranceForStops(stops.map(s => s.id)) : null;
   return `${heading('Join this Newmarket visit', `${stops.length} ${stops.length === 1 ? 'stop' : 'stops'} planned${suggestion ? ` · Suggested meeting point: Entrance ${suggestion.entrance.label} (${safe(suggestion.entrance.name)})` : ''}.`, 'Shared itinerary')}
     <section class="shared-visit-card">
-      <div class="rows">${stops.map((place, index) => `<div class="shared-visit-row"><span class="visit-order-badge">${index + 1}</span>${placeRow(place, tradingStatus(place))}</div>`).join('')}</div>
+      <div class="rows">${stops.map((place, index) => `<div class="shared-visit-row"><span class="visit-order-badge">${index + 1}</span>${placeRow(place, tradingStatus(place).state==='unknown'?null:tradingStatus(place))}</div>`).join('')}</div>
       <div class="detail-actions">
         ${button('import-visit', `${icon('pin')} Save all ${stops.length} stops to My Visit`, 'pill primary')}
         ${suggestion ? link(pathFor('navigate', 'from', suggestion.entrance.id, stops[0].id), `${icon('map')} Start at Entrance ${suggestion.entrance.label}`, 'pill') : ''}
@@ -651,15 +717,21 @@ export function eventView(id) {
   const event = events.find(item => item.id === id);
   return event ? `<article class="detail"><div class="detail-visual">${image(event.image)}</div><div class="detail-copy">${heading(event.name,'',event.label)}<p>${event.description}</p>${row(pathFor(...event.path),'arrow','Browse related places')}</div></article>` : null;
 }
-export const hoursView = () => {
-  const status = tradingStatus();
-  const holiday = isPublicHoliday(today());
-  return `${heading('Trading hours','Centre hours published by Mall at Newmarket. Individual stores may trade at different times.','Visit')}
-  <div class="hours-live-banner">${statusBadge(status)}<span>${status.state === 'unknown' ? 'Hours need confirmation · ' : holiday ? 'Public holiday hours apply today · ' : ''}Current time in Alberton: ${localTimeSAST()} SAST</span></div>
+export function hoursBanner(date = new Date()) {
+  const status = tradingStatus(null,date);
+  const holiday = isPublicHoliday(today(date));
+  const label = status.state === 'unknown'
+    ? `<strong>Published today · ${safe(publishedHoursToday(date))}</strong>` : statusBadge(status);
+  return `${label}<span>${holiday ? 'Public holiday · ' : ''}Alberton · ${localTimeSAST(date)} SAST</span>`;
+}
+export const hoursView = () => `${heading('Trading hours','Centre hours published by Mall at Newmarket. Individual stores may trade at different times.','Visit')}
+  <div class="hours-live-banner">${hoursBanner()}</div>
   <div class="rows hours">${tradingHours.map(item => `<div><strong>${item.days}</strong><span>${item.hours}</span></div>`).join('')}</div>
-  <div class="hours-governance-note"><strong>Holiday &amp; centre schedule governance</strong> The public holiday schedule applies on listed South African public holidays. Reception and centre security can confirm anchor or restaurant evening hours on ${safe(mall.phone)}.</div>
+  <p class="nm-note">On South African public holidays, use the holiday hours above. Check with the store before a special trip.</p>
+  <div class="detail-actions">${link('#/directory/all',icon('storefront')+' Find a store','pill primary')}${link('tel:'+mall.phone.replace(/\s/g,''), icon('phone')+' Call reception','pill')}</div>
+  <details class="day-more"><summary>Holiday &amp; centre schedule governance ${icon('down')}</summary><p>For changes to normal hours or evening trading, contact reception on ${safe(mall.phone)}.</p></details>
   ${contact()}`;
-};
+
 export const referenceView = () => `${heading('About & governance','An independent shopper app preview by Carter Digitals and Sihle Makama, operating with verified directory and safety standards.')}
   ${section('Enterprise trust standards',`<div class="trust-pillars-grid">${centreTrustPillars.map(pillar => `<article class="trust-pillar-card"><span class="trust-pillar-icon">${icon(pillar.icon)}</span><div><h3>${safe(pillar.title)}</h3><p class="muted">${safe(pillar.detail)}</p></div></article>`).join('')}</div>`)}
   ${section('Data provenance & audit schedule',`<div class="trust-table-wrap"><table class="trust-table"><thead><tr><th scope="col">Source</th><th scope="col">Audit cadence</th><th scope="col">Coverage</th></tr></thead><tbody>${provenanceSources.map(row => `<tr><th scope="row">${safe(row.source)}</th><td>${safe(row.cadence)}</td><td>${safe(row.scope)}</td></tr>`).join('')}</tbody></table></div>`)}

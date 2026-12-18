@@ -2,26 +2,7 @@ import { brochureMedia } from './brochure-content.js';
 import { preferenceOptions } from './settings.js';
 import { icon } from './ui.js';
 
-const entryKey = 'newmarket-guide.welcome.v1';
 const wordmark = '/public/brand/wordmark-white.png';
-
-export function hasEnteredApp() {
-  try {
-    if (sessionStorage.getItem(entryKey) === 'entered') return true;
-  } catch {}
-  try {
-    return localStorage.getItem(entryKey) === 'entered';
-  } catch {
-    return false;
-  }
-}
-
-export function rememberAppEntry() {
-  try {
-    sessionStorage.setItem(entryKey, 'entered');
-  } catch {}
-  try { localStorage.setItem(entryKey, 'entered'); } catch {}
-}
 
 export function welcomeView() {
   return `
@@ -65,7 +46,7 @@ export async function playWelcomeTransition(revealHome) {
     try {
       await scene.animate(
         [{ opacity: 0 }, { opacity: 1 }],
-        { duration: 360, easing: 'cubic-bezier(.32,0,.28,1)', fill: 'forwards' },
+        { duration: 160, easing: 'cubic-bezier(.32,0,.28,1)', fill: 'forwards' },
       ).finished.catch(() => {});
     } catch { /* Unsupported or failed animation must not block entry. */ }
 
@@ -73,7 +54,7 @@ export async function playWelcomeTransition(revealHome) {
     try {
       await scene.animate(
         [{ opacity: 1 }, { opacity: 1, offset: .42 }, { opacity: 0 }],
-        { duration: 1100, easing: 'cubic-bezier(.42,0,.22,1)', fill: 'forwards' },
+        { duration: 350, easing: 'cubic-bezier(.42,0,.22,1)', fill: 'forwards' },
       ).finished.catch(() => {});
     } catch { /* The home view is already available. */ }
   } finally {

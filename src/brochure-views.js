@@ -109,7 +109,7 @@ export function sitePlanView(layer = 'courts', item = '') {
       : rows(courts.map(c => row(path('site-plan','courts',c.id),'pin',`Court ${c.id} · ${c.name}`,c.landmark)).join(''));
   }
   return `${heading('Explore the published site plan', 'Browse the precinct, road approaches and exhibition courts on the 2026 layout.')}
-    <nav class="brochure-tabs" aria-label="Site plan layers">${layers.map(([key,label]) => link(path('site-plan',key),label,'pill',key === active ? 'aria-current="page"' : '')).join('')}</nav>
+    <nav class="brochure-tabs" aria-label="Site plan layers">${link(path('site-plan','stores'),'Store plan','pill')}${layers.map(([key,label]) => link(path('site-plan',key),label,'pill',key === active ? 'aria-current="page"' : '')).join('')}</nav>
     <div class="brochure-map-scroll" tabindex="0" aria-label="Scrollable site plan"><div class="brochure-map-art">
       ${photo('layout','Published site plan for Mall at Newmarket with units, courts, roads, car parks and precinct landmarks')}
       ${markers.join('')}</div></div>

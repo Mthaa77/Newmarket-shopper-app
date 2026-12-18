@@ -453,7 +453,8 @@ test('partial trips never present a complete itinerary or a made-up shortcut',()
   const result=savedView('wander',{wander,visited:[]});
   assert.match(result,/1 of 2 stops mapped/);
   assert.doesNotMatch(result,/Suggested entrance:|visit-route-metrics|Suggest an order|On your route/);
-  assert.match(mapResults(initialMap('visit'),{visitStops:wander}),/Woolworths · Location pending/);
+  assert.match(mapResults(initialMap('visit'),{visitStops:wander}),/Woolworths · Store plan only/);
+  assert.match(mapResults(initialMap('visit'),{visitStops:['the-crazy-store']}),/The Crazy Store · Location pending/);
 });
 
 test('routines survive finishing a trip and stay out of the share link',()=>{

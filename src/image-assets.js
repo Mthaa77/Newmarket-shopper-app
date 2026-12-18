@@ -24,3 +24,17 @@ const tenantPhotos = {
   'mugg-and-bean': {url:cafe, label:'Mugg & Bean at Newmarket'},
 };
 export const tenantImage = id => Object.hasOwn(tenantPhotos, id) ? tenantPhotos[id] : null;
+
+
+// Editorial images represent categories, separate from the actual store photos above.
+export const groupPhotos = {shop:'fashion', dine:'dining', entertain:'fitness', services:'services'};
+const activityPhotos = {
+  'Groceries':'groceries', 'Fashion & footwear':'fashion', 'Home & hardware':'decor',
+  'Tech & mobile':'technology', 'Sports & outdoors':'fitness', 'Restaurants':'lunch',
+  'Quick bites':'pizza', 'Cafés':'coffee', 'Fitness':'fitness', 'Banking & ATMs':'services',
+  'Health & personal care':'beauty',
+};
+export const editorialImage = ({group,category}) => {
+  const key = activityPhotos[category] || groupPhotos[group];
+  return key ? '/public/media/discover/' + key + '.webp' : exterior;
+};

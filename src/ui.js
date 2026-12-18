@@ -1,8 +1,22 @@
+import { siteHref } from './site-units.js';
 import { categoryImage, tenantImage } from './image-assets.js';
 import { groups, placeLocation } from './data.js';
 import { shopPins } from './map-layout.js';
 
 const icons = {
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  bookmark:'<path d="M5 20.5v-16a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4.6z"/>',
+  northeast:'<path d="M5.5 18.5 18 6M6 6h12v12"/>',
+  basket:'<path d="M3 10h18l-2 10H5L3 10Zm-1 0h20M6 10l4-7m8 7-4-7M9 14v2.5m6-2.5v2.5"/>',
+  coffee:'<path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6zM17 10h2a2.5 2.5 0 0 1 0 5h-2M6 3v2M10 3v2M14 3v2"/>',
+  shirt:'<path d="M8 3a4 4 0 0 0 8 0l6 3-2 5-3-1v11H7V10l-3 1-2-5z"/>',
+  storefront:'<path d="M4 12v9h16v-9M4 3h16l2 6a3.3 3.3 0 0 1-6.67 0 3.33 3.33 0 0 1-6.66 0A3.3 3.3 0 0 1 2 9l2-6ZM9 3l-.33 6M15 3l.33 6M9 21v-6h6v6"/>',
+  location:'<path d="m3 11.5 18-8.4-8.5 18-1.7-7.8z"/>',
+  medical:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+  bank:'<path d="m2 9 10-6 10 6H2Zm3 3v6m5-6v6m4-6v6m5-6v6M2 21h20"/>',
+  up:'<path d="m5 15 7-7 7 7"/>',
+  swap:'<path d="M3 7h17l-4-4m5 14H4l4 4"/>',
+  walk:'<circle cx="13" cy="4" r="1.8"/><path d="m5 12 2-3 5-1 3 4 4 1m-7-5-2 7 4 2 1 5m-5-7-2 4-3 2"/>',
   home:'<path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/>',
   map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15"/>',
   compass:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6z"/>',
@@ -68,6 +82,7 @@ export const placeHref = place => pathFor('place',place.id);
 export const mapHref = place => pathFor('navigate','place',place.id);
 export const directions = place => Object.hasOwn(shopPins,place.id)
   ? iconLink(mapHref(place),'map',`View location for ${place.name}`,'icon-button directions')
+  : siteHref(place) ? iconLink(siteHref(place),'map',`View ${place.name} on the store plan`,'icon-button directions')
   : iconLink(pathFor('navigate'),'map','View centre map','icon-button directions');
 export function placeCard(place, eager = false) {
   const photo = tenantImage(place.id);

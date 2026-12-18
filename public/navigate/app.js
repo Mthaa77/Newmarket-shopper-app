@@ -27,7 +27,10 @@ const query = $('query'),
   menu = $('directory'),
   canvas = $('scene'),
   plan = $('plan');
-let current = directory.find((s) => s.id === 'food-lovers-market'),
+const requested = new URLSearchParams(location.search).get('shop');
+const initial = directory.find(s => s.id === requested && s.pin && Object.hasOwn(stops,s.id));
+$('back-to-mall').href = initial ? '/#/place/' + encodeURIComponent(initial.id) : '/#/navigate';
+let current = initial || directory.find((s) => s.id === 'food-lovers-market'),
   trip,
   progress = 0,
   playing = false,
@@ -62,7 +65,7 @@ function show() {
 }
 function chips() {
   $('filters').replaceChildren();
-  for (const name of ['All', 'Mapped', 'Groceries', 'Dining']) {
+  for (const name of ['All', 'Routes', 'Mapped', 'Groceries', 'Dining']) {
     const b = document.createElement('button');
     b.textContent = name;
     b.setAttribute('aria-pressed', name === filter);

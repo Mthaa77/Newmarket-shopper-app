@@ -2,6 +2,29 @@ export function normalizeSearch(value) {
   return value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ');
 }
 const searchSynonyms = {
+  // Local shopper vocabulary and common errands, including Afrikaans and isiZulu.
+  apteek:['pharmacy'], ikhemisi:['pharmacy'], umuthi:['pharmacy'],
+  koffie:['cafe','coffee'], ikhofi:['coffee'], kos:['restaurant','groceries'], ukudla:['restaurant','groceries'],
+  eet:['restaurant'], brood:['supermarket'], groente:['fresh produce','supermarket'],
+  kruideniersware:['groceries'], klere:['fashion'], izingubo:['fashion'], skoene:['footwear'],
+  imali:['banking'], banke:['banking'], haarsny:['barber'],
+  woolies:['woolworths'], dischem:['dis chem'], checkershyper:['checkers hyper'],
+  stationery:['stationery'], airtime:['mobile'], data:['mobile connectivity'],
+  clothes:['fashion'], clothing:['fashion'], shoes:['footwear'], jeans:['fashion'],
+  takkies:['footwear','sports apparel'], sneakers:['footwear','sports apparel'], trainers:['footwear','sports apparel'],
+  boots:['footwear','outdoor equipment'], running:['sports apparel','fitness'],
+  vegetables:['fresh produce','supermarket'], fruit:['fresh produce','supermarket'], veggies:['fresh produce','supermarket'],
+  laptop:['computers'], headphones:['electronics'], screen:['repairs','electronics'], coffeehouse:['cafe'],
+  muggandbean:['mugg bean'], pnp:['pick n pay'], nando:['nandos'], picknpay:['pick n pay'],
+  supper:['restaurants'], dinner:['restaurants'], date:['restaurants'],
+  kids:['family dining','toys'], family:['family dining','toys'],
+  grocery:['groceries','supermarket'], groceries:['supermarket','fresh produce'], breakfast:['breakfast','cafes'],
+  pizza:['pizza'], burger:['burgers'], takeaway:['quick bites'], sushi:['sushi'],
+  shoe:['footwear'], phone:['mobile'], phones:['mobile'], cellphone:['mobile'], charger:['electronics','mobile'], cashpoint:['bank','atms'],
+  painkillers:['pharmacy'], nappies:['pharmacy','supermarket'], lunchbox:['groceries','supermarket'],
+  haircut:['barber'], prescription:['pharmacy'], prescriptions:['pharmacy'],
+  toilet:['washroom'], toilets:['washroom'], loo:['washroom'], restroom:['washroom'],
+  wheelchair:['accessibility'], pram:['accessibility'],
   chemist:['pharmacy'],
   meds:['pharmacy','health'],
   medicine:['pharmacy','health'],
@@ -54,10 +77,23 @@ function searchable(item) {
 }
 
 export function findMatches(items, query) {
-  const normalized = normalizeSearch(query).trim();
-  const words = normalized.split(/\s+/).filter(Boolean);
+  const normalized = normalizeSearch(query).trim().replace(/^(?:unit|shop|store|winkel)\s+(?:no\s+|number\s+)?(?=\d)/,'');
+  // A numbered request is a unit lookup. A street or lot number such as
+  // 1611/0002 should not outrank (or appear alongside) shops in unit 11.
+  if (/^\d+[a-z]?$/.test(normalized) && items.some(item=>item.unit)) {
+    const matches = items.filter(item=>searchable(item).unit === normalized);
+    if (matches.length) return matches.sort((a,b)=>a.name.localeCompare(b.name,'en-ZA'));
+    const number = Number(normalized);
+    return Number.isInteger(number) ? items.filter(item=>{
+      const range = /^(\d+)\s*[-–]\s*(\d+)$/.exec(item.unit);
+      return range && number>=Number(range[1]) && number<=Number(range[2]);
+    }) : [];
+  }
+  const words = normalized
+    .replace(/^(coffee|koffie|ikhofi|cake|clothes|clothing|grocery|book|shoe|hardware|phone|pet|sport|sports) (?:shop|store)$/, '$1')
+    .replace(/^mugg (?:and|n) bean$/, 'mugg bean').split(/\s+/).filter(Boolean);
   if (!words.length) return query.trim() ? [] : items.slice();
-  return items.map((item, index) => {
+  const results = items.map((item, index) => {
     const { name, unit, category, text, names, tokens } = searchable(item);
     const matchScores = words.map(word => {
       if (names.some(token => token.startsWith(word)) || unit === word) return 4;
@@ -67,6 +103,10 @@ export function findMatches(items, query) {
       return 0;
     });
     const exact = name === normalized || unit === normalized ? 100 : name.startsWith(normalized) ? 50 : 0;
-    return {item, index, score:matchScores.every(Boolean) ? exact + matchScores.reduce((sum, score) => sum + score, 0) : -1};
-  }).filter(result => result.score >= 0).sort((a,b) => b.score - a.score || String(a.item.name || '').localeCompare(String(b.item.name || '')) || String(a.item.id || '').localeCompare(String(b.item.id || '')) || a.index - b.index).map(result => result.item);
+    const relevant = ['groceries','grocery','kruideniersware','veg','fruit','vegetables','veggies'].includes(normalized) && /supermarket|fresh produce/.test(text) ? 6 : 0;
+    return {item, index, fuzzy:matchScores.includes(1), score:matchScores.every(Boolean) ? exact + relevant + matchScores.reduce((sum, score) => sum + score, 0) : -1};
+  }).filter(result => result.score >= 0);
+  // Typo tolerance is a fallback. Do not mix e.g. “books” into a search for boots.
+  const direct = results.filter(result=>!result.fuzzy);
+  return (direct.length ? direct : results).sort((a,b) => b.score - a.score || String(a.item.name || '').localeCompare(String(b.item.name || '')) || String(a.item.id || '').localeCompare(String(b.item.id || '')) || a.index - b.index).map(result => result.item);
 }

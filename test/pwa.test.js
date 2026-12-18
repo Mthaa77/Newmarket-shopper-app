@@ -87,3 +87,39 @@ test('worker refreshes a single cached Home tab and waits when a staff screen is
   await dispatch('activate');
   assert.deepEqual(navigations,['https://example.test/#/home']);
 });
+
+test('protected preview caches only build-verified bytes and respects an online sign-in wall', async () => {
+  const html='<meta name="newmarket-build" content="hash">';
+  const hash=body=>createHash('sha256').update(body).digest('hex');
+  const assets=[{url:'/index.html',sha256:hash(html)},{url:'/src/app.js',sha256:hash('42')}];
+  const shell={version:'hash',assets,previewHtml:html};
+  const source=(await readFile(new URL('../sw.js',import.meta.url),'utf8')).replace('__PUBLIC_SHELL__',JSON.stringify(shell));
+  const data=new Map(), handlers={};
+  const cache={put:async(key,value)=>data.set(key,value),match:async key=>data.get(key)?.clone()};
+  const scope={location:{origin:'https://example.test'},registration:{active:null},addEventListener:(name,fn)=>handlers[name]=fn};
+  const caches={open:async()=>cache};
+  const calls=[];
+  let network=async(url,opts)=>{
+    calls.push(url);
+    assert.equal(opts.credentials,'same-origin');
+    assert.equal(opts.redirect,'error');
+    return new Response('42',{headers:{'Content-Type':'text/javascript','X-Sensitive-Example':'do-not-cache'}});
+  };
+  runInNewContext(source,{self:scope,caches,fetch:(...a)=>network(...a),crypto:webcrypto,URL,Response,Uint8Array});
+  let pending;
+  const install=()=>{handlers.install({waitUntil:p=>pending=p});return pending;};
+  await install();
+  assert.deepEqual(calls,['/src/app.js']);
+  assert.equal(await cache.match('/index.html').then(r=>r.text()),html);
+  const script=await cache.match('/src/app.js');
+  assert.equal(script.headers.has('X-Sensitive-Example'),false);
+  assert.equal(script.headers.get('Content-Type'),'text/javascript');
+  const navigate=()=>{handlers.fetch({request:{method:'GET',url:'https://example.test/',mode:'navigate'},respondWith:p=>pending=p});return pending;};
+  network=async()=>new Response('Sign in',{status:401});
+  assert.equal((await navigate()).status,401);
+  network=async()=>{throw Error('offline');};
+  assert.equal(await (await navigate()).text(),html);
+  network=async()=>new Response('a different asset');
+  await assert.rejects(install(),/changed during installation/);
+  assert.equal(await (await cache.match('/src/app.js')).text(),'42');
+});

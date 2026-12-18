@@ -1,6 +1,6 @@
 import { photos } from './media.js';
 import { campaignImage } from './image-assets.js';
-import { places, findPlace, findMatches, placeLocation, tradingStatus } from './data.js';
+import { publishedPreview, places, findPlace, findMatches, placeLocation, tradingStatus } from './data.js';
 import { button, empty, safe, mapHref, pathFor, placeHref, link, heading, icon, searchInput, statusBadge } from './ui.js';
 import { active, ordered, sampleOffer, samples, shopperOffers, today } from './campaigns.js';
 import { nearestGateForPlace } from './mall-experience.js';
@@ -138,6 +138,11 @@ export async function refresh() {
 }
 
 export async function initialisePromotions() {
+  if (publishedPreview) {
+    // This build has no remote store. Keep edits, claims and live status unavailable.
+    mode = 'error';
+    return;
+  }
   await Promise.all([refresh(), refreshDirectory().catch(() => {})]);
   if (mode === 'live') {
     await refreshStaff().catch(() => {});
@@ -282,16 +287,49 @@ export function catalogueResults(period = 'All', group = 'all', state = {}, quer
     <div class="promo-editorial-grid">${remaining.map(c => catalogueCard(c, state)).join('')}</div>` : ''}`;
 }
 
+// These are links to retailer catalogues, never active Newmarket campaigns.
+const retailerPages = [
+  ['food-lovers-market','groceries','All specials','https://foodloversmarket.co.za/all-specials/'],
+  ['checkers-hyper','lunch','Store leaflets','https://www.checkers.co.za/store-directory-and-leaflets'],
+  ['dis-chem','beauty','Promotions','https://www.dischem.co.za/specials'],
+  ['builders-warehouse','decor','Deals','https://www.builders.co.za/deals/c/deals-17'],
+  ['spur','dining','Specials & competitions','https://www.spursteakranches.com/za/promotions'],
+];
+
+function retailerSpecials(state) {
+  const offline = globalThis.navigator?.onLine === false;
+  const availability = offline ? 'Reconnect to view retailer websites.' :
+    publishedPreview ? 'This preview links directly to retailer websites.' :
+    mode === 'error' ? 'Mall offers are temporarily unavailable. You can still browse these retailer sites.' :
+    mode === 'loading' ? 'Checking offers…' : 'There are no current mall offers. Browse retailer sites instead.';
+  return `<section class="retailer-guides">
+    ${heading('Retailer specials','Check the latest catalogues before you visit. Choose your branch on the retailer’s site and confirm local prices and stock.','Offers')}
+    <p class="nm-disclosure" role="status">${icon('info')} ${availability}</p>
+    <div class="retailer-grid">${retailerPages.map(([id,photo,label,url])=>{
+      const place = findPlace(id);
+      if (!place || (place.referenceName && place.referenceName!==place.name)) return '';
+      const saved = state.wander?.includes(id);
+      return `<article class="retailer-card">
+        <img loading="lazy" src="/public/media/discover/${photo}.webp" width="640" height="300" alt="">
+        <div><h2>${link(placeHref(place),safe(place.name))}</h2>
+          <p>${safe(placeLocation(place))}</p>
+          <div class="retailer-actions">
+            ${link(url,safe(label)+' '+icon('northeast'),'nm-outbound','target="_blank" rel="noopener noreferrer"')}
+            ${button('wander',icon(saved?'check':'plus'),'nm-round',`data-id="${id}" aria-pressed="${Boolean(saved)}" aria-label="${saved?'Remove':'Add'} ${safe(place.name)} ${saved?'from':'to'} My Visit"`)}
+          </div>
+        </div></article>`;
+    }).join('')}</div>
+    <p class="nm-note">Retailers set their own terms. These links open external websites and don’t guarantee a deal at Newmarket.</p>
+  </section>`;
+}
+
 export function catalogue(period, group, state = {}, query = '') {
   const allLive = live();
   const selectedPeriod = ['Weekly', 'Monthly', 'EndingSoon'].includes(period) ? period : 'All';
   const labels = { all: 'All categories', dine: 'Dining', shop: 'Shopping', entertain: 'Lifestyle', services: 'Services' };
   const selectedGroup = Object.hasOwn(labels, group) ? group : 'all';
 
-  if (!allLive.length) return `<section class="day-hero empty-deals"><img src="${photos.cafe.url}" alt=""><div><small>NEWMARKET · OFFERS</small>
-    <h1>${mode === 'error' ? 'Offers temporarily unavailable' : mode === 'loading' ? 'Checking offers…' : 'No offers today'}</h1>
-    <p>${mode === 'error' ? 'Please reconnect and try again.' : 'Explore the restaurants and cafés for your next visit.'}</p>
-    ${link('#/directory/dine','Find a bite '+icon('arrow'),'day-cta')}</div></section>`;
+  if (!allLive.length) return retailerSpecials(state);
   const soonCount = allLive.filter(c => {
     const d = daysRemaining(c.end);
     return d >= 0 && d <= 3;
