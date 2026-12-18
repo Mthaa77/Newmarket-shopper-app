@@ -49,6 +49,8 @@ async function shoppingTrip(engine,browser) {
   await page.waitForFunction(async()=>Boolean(await navigator.serviceWorker.getRegistration()),null,{timeout:20000});
   await page.evaluate(()=>Promise.race([navigator.serviceWorker.ready.then(()=>true),
     new Promise((_,reject)=>setTimeout(()=>reject(Error('Service worker failed to install')),20000))]));
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller &&
+    document.querySelector('link[rel="manifest"]')?.getAttribute('href')==='/manifest.webmanifest');
   await page.reload();
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   if(engine==='chromium'){

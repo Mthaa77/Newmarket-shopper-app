@@ -96,8 +96,12 @@ test('protected preview caches only build-verified bytes and respects an online 
   const source=(await readFile(new URL('../sw.js',import.meta.url),'utf8')).replace('__PUBLIC_SHELL__',JSON.stringify(shell));
   const data=new Map(), handlers={};
   const cache={put:async(key,value)=>data.set(key,value),match:async key=>data.get(key)?.clone()};
-  const scope={location:{origin:'https://example.test'},registration:{active:null},addEventListener:(name,fn)=>handlers[name]=fn};
-  const caches={open:async()=>cache};
+  let claims=0;
+  const scope={
+    location:{origin:'https://example.test'},registration:{active:null},addEventListener:(name,fn)=>handlers[name]=fn,
+    clients:{claim:async()=>{claims++;},matchAll:async()=>[]},
+  };
+  const caches={open:async()=>cache,keys:async()=>[]};
   const calls=[];
   let network=async(url,opts)=>{
     calls.push(url);
@@ -110,6 +114,13 @@ test('protected preview caches only build-verified bytes and respects an online 
   const install=()=>{handlers.install({waitUntil:p=>pending=p});return pending;};
   await install();
   assert.deepEqual(calls,['/src/app.js']);
+  const activate=()=>{handlers.activate({waitUntil:p=>pending=p});return pending;};
+  await activate();
+  assert.equal(claims,1,'the initial preview can use its cached assets immediately');
+  scope.registration.active={};
+  await install();
+  await activate();
+  assert.equal(claims,1,'an update leaves existing clients alone');
   assert.equal(await cache.match('/index.html').then(r=>r.text()),html);
   const script=await cache.match('/src/app.js');
   assert.equal(script.headers.has('X-Sensitive-Example'),false);

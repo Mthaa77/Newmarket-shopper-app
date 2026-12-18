@@ -4,6 +4,7 @@ const PREFIX = 'newmarket-shell-';
 const CACHE = PREFIX + SHELL.version;
 const files = new Map(SHELL.assets.map(asset => [asset.url, asset.sha256]));
 let refreshHome;
+let firstPreviewInstall = false;
 
 function isHome(client) {
   const url = new URL(client.url);
@@ -35,6 +36,7 @@ self.addEventListener('install', event => {
       }
     }
     await Promise.all(Array.from({length:4},installBatch));
+    firstPreviewInstall = Boolean(SHELL.previewHtml) && !self.registration.active;
     // A browser restoring an old home tab should get the update without opening Settings.
     // Keep the manual update path for all other pages and for multiple tabs.
     if (self.registration.active) {
@@ -52,6 +54,9 @@ self.addEventListener('activate', event => {
     for (const name of await caches.keys()) {
       if (name.startsWith(PREFIX) && name !== CACHE) await caches.delete(name);
     }
+    // Let the initial preview page use the cached manifest without reloading.
+    // Updates still follow the existing tab and form safeguards.
+    if (firstPreviewInstall) await self.clients.claim();
     if (refreshHome) {
       const client = await self.clients.get(refreshHome);
       // Start navigation without making worker activation wait for the navigation response.

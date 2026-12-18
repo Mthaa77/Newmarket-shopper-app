@@ -67,25 +67,26 @@ The time model assumes 75 metres of walking per minute, with a two-minute floor 
 
 ## Verification
 
-The comparison uses the [previous concourse preview, 8eea49f](https://github.com/Mthaa77/Newmarket-shopper-app/commit/8eea49f52cd8e3044d9d7162872ff6478a149106) as the baseline. Both locally served builds opened `/#/home` directly to exclude the old welcome screen. Five paired cold loads alternated order in Chromium 156 at 390 × 844, with touch, reduced motion, cache disabled, service workers blocked, 70 ms simulated latency, 10 Mibit/s down and 2 Mibit/s up. No CPU throttling. The table shows medians.
+The comparison uses the [previous concourse preview, 8eea49f](https://github.com/Mthaa77/Newmarket-shopper-app/commit/8eea49f52cd8e3044d9d7162872ff6478a149106) as the baseline. Both locally served builds opened `/#/home` directly to exclude the old welcome screen. Five paired cold loads alternated order in Chromium 156 at 390 × 844, with touch, reduced motion, cache disabled, service workers blocked, 70 ms simulated latency, 10 Mibit/s down and 2 Mibit/s up. No CPU throttling. The table shows the medians from the final check. See the [ten individual measurements](shopper-timings.csv).
 
 | Observation | Earlier preview | New preview | Change |
 | --- | ---: | ---: | ---: |
-| Search input first has a rendered width | 1,458 ms | 954 ms | 35% sooner |
-| Largest contentful paint | 2,000 ms | 1,404 ms | 30% sooner |
-| First contentful paint | 1,508 ms | 984 ms | 35% sooner |
-| Resource entries at sample time | 71 | 16 | 55 fewer |
+| Search input first has a rendered width | 1,415 ms | 957 ms | 32% sooner |
+| Largest contentful paint | 1,880 ms | 1,384 ms | 26% sooner |
+| First contentful paint | 1,468 ms | 992 ms | 32% sooner |
+| Resource entries at sample time | 71 | 15 | 56 fewer |
 | CSS and JS resources | 60 | 3 | 57 fewer |
-| Decoded CSS and JS size | 817,218 B | 713,303 B | 13% smaller |
+| Decoded CSS and JS size | 817,218 B | 713,510 B | 13% smaller |
 
-The check sampled 750 ms after load and search layout. A second five-pair run with the [portable timing script](../tools/shopper-timing.mjs) returned 1,440 vs 920 ms for search and 1,916 vs 1,364 ms for largest contentful paint. To repeat it, serve the two built versions on separate local ports and run `node tools/shopper-timing.mjs 3136 3135` with Playwright available. Set `CHROMIUM_PATH` for system Chromium. The first number is the baseline port. Search layout is a proxy for visibility. These measurements exclude background offline installation and do not establish field performance, input latency or business impact.
+The check sampled 750 ms after load and search layout. Two earlier five-pair checks before the installation fix showed search 35% and 36% sooner, with largest contentful paint 30% and 29% sooner. Results vary with the run and the home image can change with the time of day. To repeat the [timing check](../tools/shopper-timing.mjs), serve the two built versions on separate local ports and run `node tools/shopper-timing.mjs 3136 3135` with Playwright available. Set `CHROMIUM_PATH` for system Chromium. The first number is the baseline port. Search layout is a proxy for visibility. These measurements exclude background offline installation and do not establish field performance, input latency or business impact.
 
 **Quality checks on local builds**
 
 - 83 automated tests passed with isolated Redis, including existing campaign and redemption checks. A separate clean installation and build passed both Chromium and WebKit smoke tests.
 - The [shopper journey tests](../tools/shopper-smoke.mjs) cover search, substitutions, list progress, cross-category discovery, store contact, parking privacy, site-plan zoom and selection, offline reload and reconnection in both engines.
 - The layout sweep covered 27 routes across six viewport and appearance combinations, from 320 to 1,440 pixels wide. Automated axe checks on 23 routes in light and dark mobile modes returned no violations for the selected WCAG tags. Screen-reader testing with real shoppers is still needed.
-- Chromium with software WebGL exercised trip pins, gate changes, map expansion and the store walkthrough. Real-device graphics, protected-host offline installation, indoor signal strength, step-free paths and live campaigns need separate field checks.
+- On a local server requiring a sign-in cookie, both browsers loaded the install manifest on first use and after a disconnected reload. Chromium also passed a separate multi-tab update, old-cache removal and rollback test.
+- Chromium with software WebGL exercised trip pins, gate changes, map expansion and the store walkthrough. Real-device graphics and installation, indoor signal strength, step-free paths and live campaigns need separate field checks.
 
 ## Proposed pilot for centre management
 

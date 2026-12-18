@@ -5,16 +5,26 @@ function safeToUpdate() {
   return !/^#\/(?:studio|redeem-pass|submit-promotion|promotion)(?:\/|$)/.test(location.hash) && !document.querySelector('#app form, dialog[open]');
 }
 
+function connectPreviewManifest() {
+  const link = document.querySelector('link[rel="manifest"][data-preview-href]');
+  if (!link || !navigator.serviceWorker.controller) return;
+  link.href = link.dataset.previewHref;
+  link.removeAttribute('data-preview-href');
+}
+
 export async function registerPwa() {
   if (!('serviceWorker' in navigator)) return;
   try {
-    registration = await navigator.serviceWorker.register('/sw.js', {scope:'/',updateViaCache:'none'});
     navigator.serviceWorker.addEventListener('message', event => {
       if (event.data?.type === 'UPDATE_BLOCKED') { updateRequested = false; window.alert(event.data.reason); }
     });
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+      connectPreviewManifest();
       if (updateRequested && safeToUpdate()) location.reload();
     });
+    // A controlled offline tab can use the cache even if registration rejects.
+    connectPreviewManifest();
+    registration = await navigator.serviceWorker.register('/sw.js', {scope:'/',updateViaCache:'none'});
   } catch { /* The app remains usable online if installation is unavailable. */ }
 }
 

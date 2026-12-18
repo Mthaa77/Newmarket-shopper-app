@@ -26,7 +26,11 @@ paths.push('/public/media/brochure/cafes.webp', '/public/media/brochure/concours
   '/public/media/brochure/layout.webp');
 await cp('manifest.webmanifest', 'dist/manifest.webmanifest');
 paths.push('/manifest.webmanifest');
-const sourceHtml = await readFile('dist/index.html', 'utf8');
+const preview = process.env.VERCEL_ENV === 'preview';
+const entry = await readFile('dist/index.html', 'utf8');
+// WebKit omits credentials on its first manifest request even with
+// use-credentials. On protected previews, wait for the verified cached file.
+const sourceHtml = preview ? entry.replace('rel="manifest" href=', 'rel="manifest" data-preview-href=') : entry;
 const input = await Promise.all(paths.map(path => readFile('dist' + path)));
 const template = await readFile('sw.js','utf8');
 const version = hash(Buffer.concat([Buffer.from(sourceHtml), ...input, Buffer.from(template)])).slice(0,20);
@@ -37,5 +41,5 @@ const assets = [{url:'/index.html',sha256:hash(Buffer.from(html))},
   ...paths.map((url,index) => ({url,sha256:hash(input[index])}))];
 // A protected preview may decorate HTML with the developer toolbar. Only
 // cache the exact static HTML we built, never the user's authenticated page.
-const previewHtml = process.env.VERCEL_ENV === 'preview' ? html : undefined;
+const previewHtml = preview ? html : undefined;
 await writeFile('dist/sw.js',template.replace('__PUBLIC_SHELL__',JSON.stringify({version,assets,previewHtml})));
