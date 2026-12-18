@@ -25,11 +25,11 @@ paths.push('/public/media/brochure/cafes.webp', '/public/media/brochure/concours
   '/public/media/newmarket-entrance.webp', '/public/media/brochure/entrance.webp',
   '/public/media/brochure/layout.webp');
 await cp('manifest.webmanifest', 'dist/manifest.webmanifest');
+paths.push('/manifest.webmanifest');
 const sourceHtml = await readFile('dist/index.html', 'utf8');
 const input = await Promise.all(paths.map(path => readFile('dist' + path)));
 const template = await readFile('sw.js','utf8');
-const manifest = await readFile('manifest.webmanifest');
-const version = hash(Buffer.concat([Buffer.from(sourceHtml), ...input, Buffer.from(template), manifest])).slice(0,20);
+const version = hash(Buffer.concat([Buffer.from(sourceHtml), ...input, Buffer.from(template)])).slice(0,20);
 const html = sourceHtml.replace('content="__NEWMARKET_BUILD__"', `content="${version}"`);
 if (html === sourceHtml) throw Error('Missing shell version marker');
 await writeFile('dist/index.html',html);

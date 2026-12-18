@@ -45,6 +45,7 @@ async function shoppingTrip(engine,browser) {
   await page.goto(origin+'/');
   await main('home');
   assert.equal(await loc('.welcome').count(),0);
+  assert.equal(await loc('link[rel="manifest"]').getAttribute('crossorigin'),'use-credentials');
   await page.waitForFunction(async()=>Boolean(await navigator.serviceWorker.getRegistration()),null,{timeout:20000});
   await page.evaluate(()=>Promise.race([navigator.serviceWorker.ready.then(()=>true),
     new Promise((_,reject)=>setTimeout(()=>reject(Error('Service worker failed to install')),20000))]));
@@ -173,6 +174,13 @@ async function shoppingTrip(engine,browser) {
   await page.reload();
   await page.waitForFunction(()=>!navigator.onLine);
   await loc('[data-directory-unavailable]').waitFor();
+  // The manifest must remain accessible on a protected host and on an offline reload.
+  const manifest = await page.evaluate(async()=> {
+    const link = document.querySelector('link[rel="manifest"]');
+    const response = await fetch(link.href, {credentials:'include'});
+    return response.json();
+  });
+  assert.equal(manifest.start_url,'/#/home');
   assert.match(await loc('.site-store-title').innerText(),/Woolworths/);
   await visit();
   assert.match(await loc('.visit-next').innerText(),/Row F & 4/);
