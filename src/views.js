@@ -198,7 +198,7 @@ function featureView(feature) {
         </article>`).join('')}
       </div>
       <form id="overview-search" class="nm-finder" role="search">
-        ${icon('search')}<input name="query" type="search" aria-label="Find a store, restaurant or service" placeholder="Search stores, dining or services" autocomplete="off" maxlength="100" enterkeyhint="search" aria-controls="day-results">
+        ${icon('search')}<input name="query" type="search" aria-label="Find a store, restaurant or service" placeholder="Find stores, dining & more" autocomplete="off" maxlength="100" enterkeyhint="search" aria-controls="day-results">
         <button type="submit" aria-label="Search the mall">${icon('arrow')}</button>
         <div id="day-results" aria-live="polite" hidden></div>
       </form>

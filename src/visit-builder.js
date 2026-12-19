@@ -1,3 +1,4 @@
+import { captureStops, animateStops } from './interaction-motion.js';
 import { siteHref } from './site-units.js';
 import { findPlace, placeLocation, mall } from './data.js';
 import { icon, button, safe, link, placeHref } from './ui.js';
@@ -176,8 +177,12 @@ export function connectBuilder(root,draft,state,save,notify) {
     for (const el of needs) el.setAttribute('aria-pressed',String(draft.items.some(item=>item.term.toLowerCase()===el.dataset.term.toLowerCase())));
   }
   updateButtons();
+  let displayed = draft.items.slice();
   function refresh(selector) {
+    const before = captureStops(results, displayed);
     results.innerHTML=draftResults(draft,state);
+    displayed = draft.items.slice();
+    animateStops(results, displayed, before);
     updateButtons();
     if (selector) (results.querySelector(selector)||field).focus({preventScroll:true});
   }

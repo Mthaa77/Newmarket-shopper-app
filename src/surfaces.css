@@ -1,0 +1,164 @@
+/* Shared shopper surfaces. Use the local palette so midnight navigation
+   works independently of the page theme. */
+.nm-header .icon-button {
+  background:linear-gradient(150deg,var(--nm-bg) 18%,var(--nm-soft));
+  border:1px solid var(--nm-line);
+  box-shadow:var(--shadow-control);
+}
+.nm-tools{gap:7px;margin-right:0}
+.nm-back{gap:9px}
+.nm-back button{margin:0}
+.nm-bar nav a::after{height:3px;border-radius:5px;background:linear-gradient(90deg,currentColor,#6ac1ac)}
+:root #app .nm-tools [data-action=open-menu]{
+  background:var(--enamel);color:var(--enamel-ink);border:0;box-shadow:var(--enamel-shadow)
+}
+:root[data-navigation-colour=midnight] .nm-header{
+  --edge:inset 0 1px 0 #ffffff1c;
+  --enamel:linear-gradient(140deg,#c4f9e9,#7ed5c4);--enamel-ink:#0a3239
+}
+@media(max-width:365px){
+  .nm-tools{gap:4px}
+  .nm-brand{width:130px}
+  .nm-bar{width:calc(100% - 24px)}
+}
+@supports (backdrop-filter:blur(1px)) and (background:color-mix(in srgb,red,blue)){
+  :root #app .bottom-nav.floating-dock,.nm-header{
+    background:color-mix(in srgb,var(--nm-bg) 92%,transparent);
+    backdrop-filter:blur(18px) saturate(145%);
+  }
+}
+:root #app .dock-icon{position:relative}
+:root #app .floating-dock .dock-count{background:#104b49;box-shadow:0 0 0 2px var(--nm-bg)}
+#mall-menu .menu-picks a,#mall-menu .menu-group,.menu-tools label{box-shadow:var(--shadow)}
+#mall-menu::backdrop{background:#021c2da6;backdrop-filter:blur(5px)}
+#notice.toast{
+  background:#112f3c;color:white;border:1px solid #ffffff30;border-radius:22px;
+  padding:12px 18px;box-shadow:var(--elevated);font-weight:550
+}
+:root #main .page-heading .eyebrow,.vb-intro .eyebrow{
+  display:flex;align-items:center;gap:9px;letter-spacing:.16em;color:var(--nm-action)
+}
+.page-heading .eyebrow:before,.vb-intro .eyebrow:before{
+  content:"";width:26px;height:2px;background:linear-gradient(90deg,#bd8b48,#f0d19c)
+}
+#main [data-directory-unavailable],.page-home>[role=status],#main .nm-disclosure{
+  border:1px solid var(--nm-line);background:var(--nm-bg);border-radius:16px;
+  font-size:.86rem;padding:11px 14px
+}
+:root #main :is(.search-field,.vb-search form){
+  box-shadow:var(--shadow-control);border:1px solid var(--nm-line);background:var(--nm-bg)
+}
+:root #main :is(.search-field,.vb-search form,.nm-finder):focus-within{
+  box-shadow:0 0 0 2px #17867d,0 0 0 6px #67cbbf38,var(--shadow)
+}
+#main :is(.map-frame,.explore-cover,.centre-brief-strip,.visit-next,.vb-summary){box-shadow:var(--elevated)}
+#main :is(.explore-category,.retailer-card,.vb-idea,.directory-card,.nearby-card,.rows,
+  .store-schedule-card,.settings-panel,.planner-panel,.visit-progress,.place-card,
+  .passport-trail-card,.today-action,.campaign-card,.explore-promotion){
+  box-shadow:var(--shadow);border-radius:21px
+}
+#main :is(.explore-cat-media,.vb-idea img,.directory-card-thumb,.row-icon,.menu-glyph,.nm-retailer-logo){
+  box-shadow:0 1px 2px #112e3614,0 6px 11px -5px #102e3640
+}
+#main :is(.vb-needs button,.nm-map-heading a,.directory-scope,.explore-tabs a,.map-layer,.entrance-start-pill,.nm-round,.vb-time [aria-pressed=true],.search-suggestions .chip){
+  box-shadow:var(--shadow-control)
+}
+:root #main :is(.explore-tabs .selected,.directory-scope[aria-current],.map-layer[aria-pressed=true],.nm-map-heading a[aria-current],.entrance-start-pill[aria-pressed=true],
+  .map-toggle[aria-pressed=true],.directory-pin-btn:not(.is-pinned),.vb-save:not(:disabled),.vb-search form button[type=submit]){
+  background:var(--enamel);color:var(--enamel-ink);border-color:transparent;
+  box-shadow:var(--enamel-shadow);text-shadow:none
+}
+#main .retailer-actions .nm-outbound{
+  padding:0 15px;border-radius:32px;background:var(--nm-mint);box-shadow:var(--shadow-control)
+}
+#main .retailer-actions [aria-pressed=true]{background:var(--enamel);color:var(--enamel-ink)}
+#main .explore-promotion{
+  background:linear-gradient(115deg,var(--nm-mint),var(--nm-soft));
+  border:1px solid var(--nm-line)
+}
+#main .explore-plan-icon{box-shadow:var(--shadow-control)}
+/* The empty itinerary uses a real photo of the concourse. */
+#main.page-wander .empty{
+  background:linear-gradient(120deg,#072537ed,#0b363be6),url('/public/media/brochure/concourse.webp') center/cover;
+  color:#fff;border:0;border-radius:25px;box-shadow:var(--elevated)
+}
+#main.page-wander .empty :is(h2,h3,p,.muted){color:#fff;-webkit-text-fill-color:currentColor}
+#main.page-wander .empty .empty-icon{background:#ffffff20;color:#ffe3ad;border:1px solid #ffdfaa66}
+:root #main.page-wander .empty .pill.primary{
+  background:linear-gradient(130deg,#ffedcb,#e9c388);color:#142f36;box-shadow:0 5px 15px #021a2366
+}
+
+/* Motion is opt-in through the shopper's device or in-app setting.
+   Leave #main untransformed so fixed map tools stay viewport-relative. */
+.visit-flight{
+  position:fixed;display:grid;place-items:center;pointer-events:none;z-index:40;
+  width:32px;height:32px;border-radius:50%;background:#f6d79f;color:#0e3640;
+  border:1px solid #fff9;box-shadow:0 6px 14px #021b2d45
+}
+.visit-flight svg{width:19px;height:19px}
+.nm-scene.story-outgoing{pointer-events:none}
+.nm-scene.story-outgoing img{animation:none}
+@keyframes enter-panel{
+  from{opacity:.68;translate:var(--enter-x,0) var(--enter-y,10px)}
+  to{opacity:1;translate:0 0}
+}
+@keyframes field-open{from{opacity:.5;transform:translateY(-6px) scale(.99)}}
+@keyframes settle-photo{from{transform:scale(1.05)}}
+@keyframes offer-check{from{scale:.62;rotate:-16deg}60%{scale:1.13}}
+:root[data-motion=full] #main.route-enter{animation:none}
+.route-back{--enter-y:-8px;--enter-x:-6px}
+:root[data-motion=full] #main.route-enter:not(.page-home)>:not(.provenance,.map-layout,[data-directory-unavailable]),
+:root[data-motion=full] .route-enter :is(.map-frame,.nm-finder,.nm-shortcuts,.nm-hero-foot,.vb-intro,.vb-grid),
+:root[data-motion=full] #main .section-enter{
+  animation:enter-panel 360ms var(--glide) backwards;
+  animation-delay:var(--arrival,0ms)
+}
+:root[data-motion=full] #main.route-enter>.vb{animation:none}
+.route-enter :is(.page-heading,.vb-intro,.directory-header,.explore-tabs,.nm-map-heading){--arrival:0ms}
+.route-enter :is(.vb-grid,.explore-cover,.retailer-grid,.visit-tools,.map-frame,.nm-finder){--arrival:45ms}
+.route-enter :is(.visit-workspace,.nm-hero-foot,.explore-promotion){--arrival:75ms}
+.route-enter .nm-shortcuts{--arrival:100ms}
+[data-motion=full] .nm-scene:not(.story-outgoing) img{animation:settle-photo 1.1s var(--glide)}
+[data-motion=full] .nm-headline{animation:enter-panel .42s var(--glide)}
+[data-motion=full] .nm-cta{animation:enter-panel .32s var(--glide)}
+:root[data-motion=full] #day-results:not([hidden]),[data-motion=full] .directory-more[open] .directory-more-body{
+  transform-origin:top;animation:field-open .22s var(--glide)
+}
+:root[data-motion=full] #main :is(.directory-pin-btn,.nm-round,.vb-needs button)[aria-pressed=true] svg{
+  animation:offer-check .34s var(--glide)
+}
+[data-motion=full] #notice.toast{transition:opacity .2s ease,transform .32s var(--glide)}
+[data-motion=full] #notice.toast:not(.visible){transform:translate(-50%,12px) scale(.97)}
+:root[data-motion=full] #app :is(.pill,.nm-cta,.nm-visit,.nm-header .icon-button,.nm-round,.vb-idea,
+  .map-layer,.vb-needs button,.explore-category,.collection-card,.retailer-card,.directory-card,
+  .explore-tabs a,.directory-scope,.search-field,.nm-finder,.vb-search form,.nm-outbound,.vb-save){
+  transition:translate .27s var(--glide),scale .16s var(--glide),box-shadow .26s ease,
+    border-color .22s ease,background-color .22s ease,color .22s ease,filter .2s ease
+}
+[data-motion=full] :is(.nm-header .icon-button,.nm-outbound,.vb-idea,.nm-finder button,.menu-picks a) svg{
+  transition:transform .32s var(--glide)
+}
+:root[data-motion=full] #app :is(.nm-quick,.nm-cta,.nm-header .icon-button,.pill,.collection-card,.vb-idea,.explore-category,.nm-round):active{
+  scale:.97
+}
+@media(hover:hover) and (pointer:fine){
+  :root[data-motion=full] #app :is(.collection-card,.explore-category,.retailer-card,.vb-idea,.directory-card):hover{
+    translate:0 -3px;box-shadow:var(--elevated)
+  }
+  :root[data-motion=full] #app :is(.pill,.nm-cta,.nm-visit,.nm-round,.nm-header .icon-button,.vb-save,.vb-needs button,.nm-outbound):hover:not(:disabled){
+    translate:0 -2px;filter:brightness(1.055)
+  }
+  [data-motion=full] .nm-outbound:hover svg{transform:translate(2px,-2px)}
+  [data-motion=full] .vb-idea:hover>svg:last-child{transform:rotate(90deg)}
+  [data-motion=full] .nm-finder button:hover svg{transform:translateX(3px)}
+  [data-motion=full] .nm-header .icon-button:hover svg{transform:scale(1.09)}
+}
+
+#main .visit-progress-bar span{background:linear-gradient(90deg,#10857c,#4fbca4);border-radius:inherit}
+#main .vb-needs button[aria-pressed=true]{background:var(--nm-mint);color:var(--nm-action);border-color:var(--nm-action)}
+#main .vb-time button[aria-pressed=true]{box-shadow:var(--shadow-control)}
+#main .vb-entry .vb-ordinal{box-shadow:var(--shadow-control)}
+#mall-menu :is(.menu-link,.menu-picks a) strong{font-family:var(--sans)}
+#mall-menu h2{font-family:var(--display);font-weight:570}
+#mall-menu .menu-glyph{box-shadow:var(--shadow-control)}
+#mall-menu .menu-heading span{color:#f6dbab}

@@ -29,7 +29,7 @@ import { trustFooter, trustView } from './trust.js';
 import { createShopperTour } from './tour.js';
 import { mountSuggestions } from './suggestions.js';
 import { playWelcomeTransition, welcomeView } from './welcome.js';
-import { playPressFeedback } from './interaction-motion.js';
+import { playPressFeedback, blendStory, pinToVisit, advanceVisit } from './interaction-motion.js';
 import {
   clearSavedPasses, refreshPass, refreshPassTimer, scanStaffPass, signOutStaff,
   staffForm, staffView, stopPassCamera,
@@ -65,6 +65,7 @@ let stopGallery;
 let carouselPreferencesSignal;
 let revealObserver;
 let renderedPath;
+let lastPageId = 0;
 let renderedHomeContent;
 let pendingNavigation;
 let enteringWelcome = false;
@@ -417,7 +418,13 @@ function render({scroll = window.scrollY, focus = '', preserveGallery = false} =
   const pageContent = document.getElementById('main');
   if (renderedPath !== location.hash) {
     renderedPath = location.hash;
-    if (!enteringWelcome && !reduceMotion()) pageContent.classList.add('route-enter');
+    if (!enteringWelcome && !reduceMotion()) {
+      const nextSlot = app.querySelector('.dock-selection')?.dataset.slot;
+      const backwards = current.id < lastPageId || Number(nextSlot) < Number(previousDock?.slot);
+      pageContent.classList.toggle('route-back', backwards);
+      pageContent.classList.add('route-enter');
+    }
+    lastPageId = current.id;
   }
   observeReveals(pageContent);
 }
@@ -467,7 +474,10 @@ function connectDay(root) {
     const active = (index + slides.length) % slides.length;
     entry.heroSlide = active;
     slides.forEach((tab,i) => tab.setAttribute('aria-pressed',String(i === active)));
-    hero.querySelectorAll('.nm-story').forEach((story,i) => story.hidden = i !== active);
+    const stories = hero.querySelectorAll('.nm-story');
+    const previous = hero.querySelector('.nm-story:not([hidden])');
+    stories.forEach((story,i) => story.hidden = i !== active);
+    blendStory(previous,stories[active]);
     hero.querySelectorAll('[data-story-action]').forEach((action,i) => action.hidden = i !== active);
   }
   show(selectedIndex());
@@ -591,8 +601,8 @@ function fadeTo(commit) {
   let fade;
   try {
     fade = content.animate(
-      [{ opacity: getComputedStyle(content).opacity }, { opacity: .25 }],
-      { duration: 65, easing: 'ease-out', fill: 'forwards' },
+      [{ opacity: getComputedStyle(content).opacity }, { opacity: .85 }],
+      { duration: 70, easing: 'ease-in', fill: 'forwards' },
     );
   } catch {
     const navigate = pendingNavigation;
@@ -773,10 +783,11 @@ function moveCarousel(el) {
   const index = el.dataset.index !== undefined ? Number(el.dataset.index) : (indexOfSlide(slides) + Number(el.dataset.dir) + size) % size;
   slides.scrollTo({left:index*slides.clientWidth,behavior:reduceMotion() ? 'instant' : 'smooth'});
 }
-function toggleSaved(field,id) {
+function toggleSaved(field,id,control) {
   if (!findPlace(id)) return;
   const exists = state[field].includes(id);
   state[field] = exists ? state[field].filter(saved => saved !== id) : [...state[field],id];
+  if (field === 'wander' && !exists) pinToVisit(control);
   if (field === 'wander' && exists) state.visited = state.visited.filter(saved => saved !== id);
   const name = field === 'wander' ? 'My Visit' : 'favourites';
   save(exists ? `Removed from ${name}.` : `Added to ${name}.`);
@@ -968,7 +979,9 @@ app.addEventListener('error',event => {
 },true);
 app.addEventListener('click', event => {
   const target = event.target.closest('button:enabled, a[href]');
-  if (target?.closest('.page-home, .floating-dock')) playPressFeedback(target);
+  if (target && !target.closest('.map-canvas,.page-studio,.map-camera-controls,.day-tabs')) {
+    playPressFeedback(target);
+  }
 }, {capture:true});
 app.addEventListener('click',async event => {
   const [page,campaignId]=parseRoute();
@@ -980,6 +993,7 @@ app.addEventListener('click',async event => {
       const isCardToggle = promo.classList.contains('promo-toggle-btn') || promo.classList.contains('promo-quick-btn');
       if (isCardToggle) {
         const exists = state.wander.includes(id);
+        if (!exists) pinToVisit(promo);
         state.wander = exists ? state.wander.filter(x => x !== id) : [...state.wander, id];
         save(exists ? 'Store removed from My Visit' : 'Store pinned to My Visit');
       } else {
@@ -1159,12 +1173,16 @@ app.addEventListener('click',async event => {
     const focus = el.closest('.visit-next')
       ? '.visit-next-done, .visit-next-actions a:only-child'
       : `.visited-toggle[data-id="${id}"]`;
+    const previousWidth = document.querySelector('.visit-progress-bar span')?.style.width;
     render({scroll:window.scrollY,focus});
+    advanceVisit(previousWidth);
   }
   else if (action === 'clear-visited') {
+    const previousWidth = document.querySelector('.visit-progress-bar span')?.style.width;
     state.visited = [];
     save('Visited checks cleared.');
     render({focus:'.visit-next-done'});
+    advanceVisit(previousWidth);
   }
   else if (action === 'optimize-wander') {
     const next = suggestedOrder(state.wander);
@@ -1360,7 +1378,7 @@ app.addEventListener('click',async event => {
   else if (action === 'planner-choose' || action === 'planner-save') updatePlanner(el,action);
   else if (action.startsWith('carousel-')) moveCarousel(el);
   else if (action === 'favourite') toggleSaved('favourites',id);
-  else if (action === 'wander') toggleSaved('wander',id);
+  else if (action === 'wander') toggleSaved('wander',id,el);
   else if (action === 'share') sharePlace(id);
   else if (action === 'map-find' || action === 'reset-map-filter') {
     if (action === 'reset-map-filter') mapAction(action,el);

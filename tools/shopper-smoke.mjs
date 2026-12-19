@@ -14,6 +14,56 @@ const server=spawn(process.execPath,['server.js'],{
   stdio:['ignore','pipe','inherit'],
 });
 
+// Exercise the same interactions with motion on and off. Observe insertion
+// instead of sampling midway through an animation on a busy test runner.
+async function motionChecks(engine,browser) {
+  const page = await browser.newPage({
+    viewport:{width:320,height:740},isMobile:true,hasTouch:true,
+    reducedMotion:'no-preference',serviceWorkers:'block',
+  });
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(7000);
+  await page.goto(origin+'/#/home');
+  await page.locator('.nm-finder').waitFor();
+  await page.evaluate(async()=>{
+    await document.fonts.ready;
+    window.effects=[];
+    new MutationObserver(records=>{
+      for (const record of records) for(const node of record.addedNodes){
+        if(node.matches?.('.visit-flight,.story-outgoing'))window.effects.push(node.className);
+      }
+    }).observe(document.body,{childList:true,subtree:true});
+  });
+  for(const mode of ['no-preference','reduce']){
+    await page.emulateMedia({reducedMotion:mode});
+    await page.locator('html[data-motion="'+(mode==='reduce'?'reduced':'full')+'"]').waitFor();
+    await page.evaluate(()=>window.effects=[]);
+    const top=()=>page.locator('.nm-finder').evaluate(el=>el.offsetTop);
+    const initial=await top();
+    for(const n of [1,2,0]){
+      await page.locator('[data-slide="'+n+'"]').click();
+      assert.ok(Math.abs(await top()-initial)<2,'Search must stay put when switching stories');
+    }
+    await page.locator('.story-outgoing').waitFor({state:'detached'});
+    await page.locator('.nm-stores').click();
+    const pin=page.locator('.directory-pin-btn').first();
+    await pin.click();
+    await page.locator('.visit-flight').waitFor({state:'detached'});
+    assert.equal(await page.locator('.dock-count').innerText(),'1');
+    const effects=await page.evaluate(()=>window.effects);
+    assert.equal(effects.filter(c=>c.includes('story-outgoing')).length,mode==='reduce'?0:3);
+    assert.equal(effects.filter(c=>c.includes('visit-flight')).length,mode==='reduce'?0:1);
+    await pin.click();
+    await page.goBack();
+    await page.locator('.nm-finder').waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+  assert.deepEqual(errors,[]);
+  console.log(engine+': full and reduced motion, stable carousel, pin feedback and back navigation passed');
+  await page.close();
+}
+
 async function shoppingTrip(engine,browser) {
   const context=await browser.newContext({
     viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'en-ZA',
@@ -210,6 +260,6 @@ try {
   for(const [name,engine] of Object.entries({chromium,webkit})){
     if(process.env.BROWSER_ENGINE && process.env.BROWSER_ENGINE!==name)continue;
     const browser=await engine.launch(engine===chromium ? {executablePath:process.env.CHROMIUM_PATH} : {});
-    try {await shoppingTrip(name,browser);} finally {await browser.close();}
+    try {await motionChecks(name,browser);await shoppingTrip(name,browser);} finally {await browser.close();}
   }
 } finally { server.kill(); }

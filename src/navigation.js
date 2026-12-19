@@ -102,10 +102,10 @@ export function animateDock(root, previous) {
       selection.animate(
         [
           {translate:`${distance}px 0`, scale:1},
-          {scale:1.27, offset:.52},
+          {scale:'1.1 .95', offset:.42},
           {translate:'0 0', scale:1},
         ],
-        {duration:320, easing:'cubic-bezier(.25,.8,.25,1)'},
+        {duration:390, easing:'cubic-bezier(.21,.83,.25,1)'},
       );
     }
   }
