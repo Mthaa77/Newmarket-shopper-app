@@ -1,3 +1,5 @@
+import { presentationEnabled, presenter, presenterCodeValid, preparePresentation, reservedId } from '../lib/showcase.js';
+import { campaignImagePath, campaignJpeg } from '../lib/campaign-image.js';
 import { readReport } from '../lib/campaign-attribution.js';
 import { reportRows, metrics } from '../src/campaign-report.js';
 import { findPlace } from '../src/data.js';
@@ -5,10 +7,16 @@ import { readDirectoryUpdate } from '../src/directory-content.js';
 import { promotionStorage } from '../lib/promotion-storage.js';
 import {
   accountId, accountKey, accountSecret, auditEntry, auditKey, closeSession, hashAccountSecret,
-  namedAccounts, openSession, publicAccount, studioActor, loginAllowed,
+  namedAccounts, openSession, publicAccount, studioActor, loginAllowed, issuePair,
 } from '../lib/studio-access.js';
 import { bearer, verifiedKey } from '../lib/weekend-passes.js';
 import { allowedWrite } from '../lib/write-origin.js';
+
+// Do not inflate the full dashboard response with every uploaded cover.
+// Unpublished artwork is available only after a second role and store check.
+function workspaceCampaign({photo,requestFingerprint,...row}) {
+  return campaignJpeg(photo) ? {...row,imageUrl:campaignImagePath(row.id)+'&staff=1'} : row;
+}
 
 const bootstrapOnce = `
   if redis.call('EXISTS', KEYS[3]) == 1 or redis.call('HLEN', KEYS[1]) ~= 0 then return 0 end
@@ -38,9 +46,12 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       const actor = await studioActor(req, storage);
-      if (req.query.retailer) {
+      const session = {account:actor ? publicAccount(actor) : null,
+        expiresAt:actor?.expiresAt || null, presentation:presentationEnabled(storage)};
+      if (req.query.session || (req.query.workspace && !actor)) return res.json(session);
+      if (req.query.retailer || (req.query.workspace && actor?.role === 'retailer')) {
         if (actor?.role !== 'retailer') return res.status(403).json({error:'Retailer access required.'});
-        // The signed-in store is authoritative. Return counters only, never the raw report.
+        // Filter the queue and aggregate counters on the server. No other tenant's records leave this scope.
         const [campaigns, week, pending] = await Promise.all([
           redis('HVALS',key), readReport(storage), redis('HGET',reviewKey,actor.store)
         ]);
@@ -49,14 +60,17 @@ export default async function handler(req, res) {
         for (const {counts} of reportRows(own,week.placements,week.activity)) {
           for (const metric of Object.keys(totals)) totals[metric] += counts[metric];
         }
-        return res.json({store:actor.store,starts:week.starts,ends:week.ends,totals,pending:Boolean(pending)});
+        const weekly = {store:actor.store, starts:week.starts, ends:week.ends, totals,
+          pending:Boolean(pending), offers:own.map(workspaceCampaign)};
+        return res.json(req.query.workspace ? {...session,weekly} : weekly);
       }
-      if (req.query.session) return res.json({ account: actor ? publicAccount(actor) : null });
       if (actor?.role !== 'marketing') return res.status(403).json({ error: 'Marketing access required.' });
-      const [rawAccounts, rawAudit, reviews] = await Promise.all([
+      const [rawAccounts, rawAudit, reviews, campaigns, week] = await Promise.all([
         redis('HVALS', accounts), redis('LRANGE', auditKey(key), 0, 49), redis('HVALS',reviewKey),
+        ...(req.query.workspace ? [redis('HVALS',key),readReport(storage)] : []),
       ]);
-      return res.json({ reviews:reviews.map(JSON.parse), accounts: rawAccounts.map(raw => publicAccount(JSON.parse(raw))), audit: rawAudit.map(JSON.parse) });
+      const admin = {reviews:reviews.map(JSON.parse), accounts:rawAccounts.map(raw=>publicAccount(JSON.parse(raw))), audit:rawAudit.map(JSON.parse)};
+      return res.json(req.query.workspace ? {...session, ...admin, campaigns:campaigns.map(raw=>workspaceCampaign(JSON.parse(raw))), week} : admin);
     }
     if (req.method !== 'POST') return res.status(405).end();
     if (!allowedWrite(req)) return res.status(403).json({ error: 'Use the Newmarket app to submit this request.' });
@@ -64,8 +78,24 @@ export default async function handler(req, res) {
     const body = req.body;
     if (body.action === 'login') {
       if (!await loginAllowed(storage, body.id)) return res.status(429).json({ error: 'Too many sign-in attempts. Try again later.' });
-      const account = await openSession(req, res, storage, body.id, body.code);
-      return account ? res.json({ account }) : res.status(401).json({ error: 'Check your account ID and personal access code.' });
+      const session = await openSession(req, res, storage, body.id, body.code);
+      return session ? res.json(session) : res.status(401).json({ error: 'Check your account ID and personal access code.' });
+    }
+    if (body.action === 'present' || body.action === 'switch') {
+      const target = presenter(storage,body.role);
+      if (!target) return res.status(403).json({error:'Presentation access is unavailable.'});
+      let until;
+      if (body.action === 'present') {
+        if (!await loginAllowed(storage,null,true)) return res.status(429).json({error:'Too many sign-in attempts. Try again in 15 minutes.'});
+        if (!presenterCodeValid(storage,body.code)) return res.status(401).json({error:'Check the private presenter code and try again.'});
+        await preparePresentation(storage);
+      } else {
+        const current = await studioActor(req,storage);
+        if (!current?.presenter || !current.expiresAt) return res.status(403).json({error:'Sign in as a presenter first.'});
+        until = current.expiresAt;
+      }
+      const session = await openSession(req,res,storage,target.id,null,{presenter:true,until});
+      return session ? res.json(session) : res.status(401).json({error:'Sign in to start a new presentation.'});
     }
     if (body.action === 'logout') {
       await closeSession(req, res, storage);
@@ -114,9 +144,16 @@ export default async function handler(req, res) {
         body.id, previous, JSON.stringify(record), auditEntry(actor, 'directory.update', body.id));
       return saved ? res.json({ record }) : res.status(409).json({ error: 'The listing changed. Refresh the page before editing again.' });
     }
-    if (!['issue', 'disable', 'bootstrap'].includes(body.action) || !accountId(body.id)) return res.status(400).json({ error: 'Enter a valid account ID.' });
+    if (presentationEnabled(storage) && reservedId(body.id)) return res.status(403).json({error:'The presentation accounts are managed separately.'});
+    if (!['issue', 'pair', 'disable', 'bootstrap'].includes(body.action) || !accountId(body.id)) return res.status(400).json({ error: 'Enter a valid account ID.' });
     const previous = await redis('HGET', accounts, body.id) || '';
     let record = previous ? JSON.parse(previous) : null;
+    if (body.action === 'pair') {
+      if (!record?.active || record.presenter || body.id === actor?.id) return res.status(400).json({error:'Choose another active staff account.'});
+      const result = await issuePair(storage,actor,record,previous);
+      if (!result) return res.status(409).json({error:'Account changed. Refresh and retry.'});
+      return res.json({account:publicAccount(record), ...result});
+    }
     let code;
     if (body.action === 'disable') {
       if (!record || body.id === actor?.id) return res.status(400).json({ error: 'You can only disable another existing account.' });

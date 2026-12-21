@@ -93,6 +93,16 @@ test('named staff enforce role and store scope, audit changes and redeem with a 
   const { data:{ id } } = await request(campaigns,{ cookie:retailer, body:offer });
   const imageQuery = { id, image:'1' };
   assert.equal((await request(preview,{ query:imageQuery })).code,302);
+  const protectedImage={...imageQuery,staff:'1'};
+  assert.equal((await request(preview,{query:protectedImage})).code,404);
+  assert.equal((await request(preview,{query:protectedImage,cookie:other})).code,404);
+  for (const cookie of [retailer,marketing]) {
+    const desk=(await request(studio,{cookie,query:{workspace:'1'}})).data;
+    const row=(desk.campaigns||desk.weekly.offers).find(c=>c.id===id);
+    assert.ok(row.imageUrl.endsWith('&staff=1'));
+    assert.equal(row.photo,undefined);
+    assert.equal((await request(preview,{query:protectedImage,cookie})).code,200);
+  }
   assert.equal((await request(campaigns,{ cookie:retailer, body:{action:'approve',id} })).code,403);
   assert.equal((await request(campaigns,{ cookie:marketing, body:{action:'approve',id} })).code,200);
   assert.equal((await request(campaigns,{ cookie:marketing, body:{...offer, action:'edit', id, store:'dis-chem', terms:'Changed', title:'Updated headline'} })).code,200);

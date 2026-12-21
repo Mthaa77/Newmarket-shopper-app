@@ -70,7 +70,10 @@ test('live campaigns need complete storage configuration and publish across requ
       case 'HSET': hash(args[0]).set(args[1], args[2]); result = 1; break;
       case 'HGETALL': result = [...hash(args[0]).entries()].flat(); break;
       case 'EVAL':
-        if (args[0].includes('EXPIRE')) {
+        if (args[0].includes('HGETALL')) {
+          assert.equal(args[1],8);
+          result=[[...hash(args[2]).values()],...args.slice(3).map(day=>[...hash(day).entries()].flat())];
+        } else if (args[0].includes('EXPIRE')) {
           const [script, keys, first, next, firstField, secondField] = args;
           if (keys === 2) {
             assert.match(script, /HINCRBY/);

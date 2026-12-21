@@ -16,7 +16,11 @@ const categoryPhotos = {
 };
 
 export const categoryImage = key => Object.hasOwn(categoryPhotos, key) ? categoryPhotos[key] : exterior;
-export const campaignImage = campaign => campaign.photo || campaign.imageUrl || categoryImage(campaign.cover);
+const campaignCovers = {shop:'fashion',groceries:'groceries',dining:'dining',coffee:'coffee',
+  fitness:'fitness',beauty:'beauty',services:'services'};
+export const campaignCover = key => Object.hasOwn(campaignCovers,key)
+  ? '/public/media/discover/'+campaignCovers[key]+'.webp' : categoryImage(key);
+export const campaignImage = campaign => campaign.photo || campaign.imageUrl || campaignCover(campaign.cover);
 
 const tenantPhotos = {
   'checkers-hyper': {url:'/public/media/checkers-directory.webp', label:'Mall directory image', isBrand:true},

@@ -6,5 +6,5 @@ if (target.protocol !== 'http:' || target.username || target.password || target.
 }
 const env={TEST_REDIS_REST_URL:target.href};
 for (const name of ['PATH','SystemRoot','WINDIR','TEMP','TMP','PATHEXT','COMSPEC']) if (process.env[name]) env[name]=process.env[name];
-const result=spawnSync(process.execPath,['--test','test/staff-and-directory.test.js','test/weekend-passes.test.js'],{stdio:'inherit',env});
+const result=spawnSync(process.execPath,['--test','test/staff-and-directory.test.js','test/weekend-passes.test.js','test/hub.test.js'],{stdio:'inherit',env});
 process.exitCode=result.status ?? 1;

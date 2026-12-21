@@ -1,4 +1,5 @@
-import {categoryImage} from '../src/image-assets.js';
+import {namedAccounts, studioActor} from '../lib/studio-access.js';
+import {campaignCover} from '../src/image-assets.js';
 import {safe} from '../src/ui.js';
 import {today} from '../src/campaigns.js';
 import {findPlace} from '../src/data.js';
@@ -17,19 +18,24 @@ export default async function handler(req,res){
  if(mode==='unavailable')return res.status(503).send('Promotion temporarily unavailable');
  try{
  const c=JSON.parse(await redis('HGET',key,id));
- if(!c||c.status!=='approved'||c.start>today())return res.redirect(302,'/#/promotions');
- const title=c.title+' · '+(findPlace(c.store)?.name||'Mall at Newmarket'), desc='Mall at Newmarket · '+c.start+' – '+c.end+' · '+c.terms;
+ if(req.query.staff==='1'){
+   if(!namedAccounts() || req.query.image!=='1' || !c)return res.status(404).end();
+   const actor=await studioActor(req,storage);
+   if(!actor || (actor.role!=='marketing' && !(actor.role==='retailer' && actor.store===c.store)))
+     return res.status(404).end();
+ }else if(!c||c.status!=='approved'||c.start>today())return res.redirect(302,'/#/promotions');
+ const title=(storage.isPreview?'Preview · ':'')+c.title+' · '+(findPlace(c.store)?.name||'Mall at Newmarket'), desc='Mall at Newmarket · '+c.start+' – '+c.end+' · '+c.terms;
  const origin=requestOrigin(req);
  const photo=campaignJpeg(c.photo);
  if(req.query.image==='1'){
-   if(!photo)return res.redirect(302,categoryImage(c.cover));
+   if(!photo)return res.redirect(302,campaignCover(c.cover));
    res.setHeader('Content-Type','image/jpeg');
    res.setHeader('X-Content-Type-Options','nosniff');
    return res.send(photo);
  }
  const placement=await findPlacement(storage,req.query.s,id);
  const target='/#/promotion/'+id+(placement?'/'+placement.id+(placement.point?'/'+placement.point:''):'');
- const image=origin+(photo?campaignImagePath(id):categoryImage(c.cover));
+ const image=origin+(photo?campaignImagePath(id):campaignCover(c.cover));
  res.setHeader('Content-Type','text/html; charset=utf-8');return res.send(`<!doctype html><html lang="en"><head><title>${safe(title)}</title><meta property="og:title" content="${safe(title)}"><meta property="og:description" content="${safe(desc)}"><meta property="og:image" content="${safe(image)}"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><a href="${safe(target)}">View ${safe(title)}</a><script>location.replace(${JSON.stringify(target)})</script></body></html>`);
  }catch{return res.status(503).send('Promotion temporarily unavailable');}
 }

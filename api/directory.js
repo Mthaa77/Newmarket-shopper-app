@@ -11,7 +11,7 @@ export default async function handler(req, res) {
     const records = Object.fromEntries(Array.from({ length: flat.length / 2 }, (_, index) =>
       [flat[index * 2], JSON.parse(flat[index * 2 + 1])]));
     // Cache public listings only at Vercel. Staff and browsers always revalidate.
-    if (!req.headers?.cookie && !req.headers?.authorization)
+    if (!process.env.PROMOTIONS_PREVIEW_NAMESPACE && !req.headers?.cookie && !req.headers?.authorization)
       res.setHeader('Vercel-CDN-Cache-Control','public, s-maxage=30');
     return res.json({ records, source: 'live' });
   } catch {
