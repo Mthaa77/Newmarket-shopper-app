@@ -6,12 +6,13 @@ import { exhibitionEventPlaceholder, exhibitionPanel, handleExhibitionForm, hydr
 import { shopperHeader, animateDock, captureDock, dismissMenu, navigationDock, menuView, connectMenu, tabs, updateVisitBadge } from './navigation.js';
 import { preferences, applyPreferences, autoplayEnabled, reduceMotion, settingsView, writePreference } from './settings.js';
 import { connectGallery } from './gallery.js';
-import { directoryStatus } from './studio-admin.js';
+import { connectHub, formNotice } from './hub-connection.js';
+import { directoryStatus, staff, concealCode } from './studio-admin.js';
 import { directoryNotice, loadDirectorySnapshot } from './offline.js';
 import { contextAction } from './context-actions.js';
 import { registerPwa, updatePwa } from './pwa.js';
 import * as promos from './promotions.js';
-import { applyCampaignFilter, updateCampaignPreview } from './studio-hub.js';
+import { applyCampaignFilter, updateCampaignPreview, retailerShell } from './studio-hub.js';
 import { publishedPreview, places, findPlace, groups, localTimeSAST, mall, parking, setHoursVerified } from './data.js';
 import { initialMap, mapView, updateMap, visitModel } from './map.js';
 import { mapArrivalView, syncArrivalDeckDOM } from './map-arrival.js';
@@ -176,6 +177,7 @@ function revealArrivalPreview(stage) {
 
 function render({scroll = window.scrollY, focus = '', preserveGallery = false} = {}) {
   if (pendingNavigation) return;
+  if (staff.issued && location.hash!=='#/studio/access') concealCode();
   const existingGallery = preserveGallery ? app.querySelector('.photo-gallery') : null;
   stopPassCamera();
   const previousCover=app.querySelector('[data-draft-photo]')?.dataset.objectUrl;
@@ -206,20 +208,30 @@ function render({scroll = window.scrollY, focus = '', preserveGallery = false} =
     return;
   }
   const [page = 'home', id, option, context] = parseRoute();
-  shopperAssist.hidden = enteringWelcome || page === 'studio' || page === 'redeem-pass';
+  const storeTools=staff.enabled && ['submit-promotion','redeem-pass'].includes(page) && navigator.onLine!==false;
+  shopperAssist.hidden = enteringWelcome || page === 'studio' || page === 'redeem-pass' || storeTools;
   if (page === 'studio' && navigator.onLine === false) {
     app.innerHTML = '<main id="main" tabindex="-1"><h1>Staff access unavailable offline</h1><p>Reconnect to manage campaigns or staff.</p><a href="#/home">Back to home</a></main>';
     renderedPath = location.hash;
     if (focus) app.querySelector('#main').focus({preventScroll:true});
     return;
   }
-  if (page === 'studio') {
-    document.title = 'Promotion Hub · '+mall.name;
+  if (page === 'studio' || storeTools) {
+    document.title = (page==='studio'?'Promotion Hub':page==='redeem-pass'?'Weekend Pass':'Retailer submission')+' · '+mall.name;
     document.body.classList.remove('map-full-open','place-open');
     const previousTabs=app.querySelector('.hub-nav');
     const tabsScroll=previousTabs?.scrollLeft || 0;
     const previousTab=previousTabs?.querySelector('[aria-current="page"]')?.getAttribute('href');
-    app.innerHTML = promos.studio(id,option);
+    app.innerHTML = storeTools
+      ? retailerShell(page==='submit-promotion'?promos.retailerSubmission(id,option):staffView(id,option))
+      : promos.studio(id,option);
+    if (renderedPath!==location.hash) {
+      app.querySelector('.hub-main')?.classList.add('hub-enter');
+      if (page==='studio' && !id && renderedPath &&
+          (!renderedPath.startsWith('#/submit-promotion/') || Date.now()-staff.syncedAt>2000)) {
+        window.dispatchEvent(new Event('hub-arrived'));
+      }
+    }
     hydrateExhibitions(app);
     const tabs=app.querySelector('.hub-nav');
     const selected=tabs?.querySelector('[aria-current="page"]');
@@ -229,6 +241,8 @@ function render({scroll = window.scrollY, focus = '', preserveGallery = false} =
     }
     applyCampaignFilter(app);
     const form = app.querySelector('#campaign-submit');
+    const issued = app.querySelector('[data-issued-code] input');
+    if (issued && staff.issued) requestAnimationFrame(()=>{ if (issued.isConnected) issued.focus(); });
     if (form) updateCampaignPreview(form);
     refreshPassTimer(app,render);
     if (focus) app.querySelector('#main')?.focus({preventScroll:true});
@@ -286,7 +300,7 @@ function render({scroll = window.scrollY, focus = '', preserveGallery = false} =
       if(!current.counted && content.includes('campaign-detail')){promos.track(id,'view');current.counted=true;}
       break;
     case 'redeem-pass': content=navigator.onLine === false ? heading('Redemption unavailable offline','Reconnect before redeeming a pass.') : staffView(id,option);break;
-    case 'submit-promotion': content=navigator.onLine === false ? heading('Submission unavailable offline','Reconnect before submitting a campaign.') : promos.retailerSubmission(id);break;
+    case 'submit-promotion': content=navigator.onLine === false ? heading('Submission unavailable offline','Reconnect before submitting a campaign.') : promos.retailerSubmission(id,option);break;
     case 'shared-visit': {
       const stops=[...new Set((id||'').split(',').filter(findPlace))];
       content=views.sharedVisitView(stops);break;
@@ -327,7 +341,7 @@ function render({scroll = window.scrollY, focus = '', preserveGallery = false} =
     <main id="main" class="container page-${safe(page)}" tabindex="-1">${content || empty('Page unavailable','This destination could not be found.',link(pathFor('home'),'Back to home','pill primary'))}
       ${trustFooter()}
     </main>
-    ${navigationDock(destination,state.wander.length)}${(() => { const action = !['home','events'].includes(page) && contextAction(page,state); return action ? link(pathFor(...action.route), `<strong>${safe(action.label)}</strong><span>${safe(action.detail)}</span>${icon('right')}`, 'dock-context') : ''; })()}${menuView(state.wander.length)}`;
+    ${navigationDock(destination,state.wander.length)}${(() => { const action = !['home','events','promotions'].includes(page) && contextAction(page,state); return action ? link(pathFor(...action.route), `<strong>${safe(action.label)}</strong><span>${safe(action.detail)}</span>${icon('right')}`, 'dock-context') : ''; })()}${menuView(state.wander.length)}`;
   showDirectoryNotice();
   hydrateExhibitions(app);
   refreshPassTimer(app,render);
@@ -633,11 +647,13 @@ function openPath(path, entryState = null) {
   }
   fadeTo(() => {
     const prev = current;
+    const sameOffers = location.hash.startsWith('#/promotions') && path.startsWith('#/promotions/');
     const sameDirectory = location.hash.startsWith('#/directory') && path.startsWith('#/directory');
     if (renderedPath === location.hash) snapshot();
     const id = ++serial;
     history.pushState({newmarket:id},'',path);
     setEntry(id,true);
+    if (sameOffers && prev) current.offerQuery=prev.offerQuery;
     if (sameDirectory && prev) {
       current.openOnly = prev.openOnly;
       current.query = prev.query;
@@ -990,7 +1006,7 @@ app.addEventListener('click',async event => {
   if(promo){const {promo:action,id}=promo.dataset;
     if(action==='bookmark'){if(!state.bookmarks.includes(id))promos.track(id,'save');state.bookmarks=state.bookmarks.includes(id)?state.bookmarks.filter(x=>x!==id):[...state.bookmarks,id];save(state.bookmarks.includes(id)?'Offer saved to your shortlist':'Removed from saved offers');}
     else if(action==='stop'){
-      const isCardToggle = promo.classList.contains('promo-toggle-btn') || promo.classList.contains('promo-quick-btn');
+      const isCardToggle = promo.hasAttribute('data-toggle-stop') || promo.classList.contains('promo-toggle-btn') || promo.classList.contains('promo-quick-btn');
       if (isCardToggle) {
         const exists = state.wander.includes(id);
         if (!exists) pinToVisit(promo);
@@ -1003,8 +1019,10 @@ app.addEventListener('click',async event => {
     }
     else if(action==='show-placement'){promos.selectPlacement(id);}
     else {
-      if (promo.disabled) return;
+      if (promo.disabled || app.querySelector('.hub-offer-info [aria-busy]')) return;
+      if (action==='withdraw' && !confirm('Withdraw this campaign? It will be removed from shopper offers and its passes will stop working.')) return;
       promo.disabled=true;
+      promo.setAttribute('aria-busy','true');
       try {
         const {message,to}=await promos.moderate(id,action);
         if (!promo.isConnected) return;
@@ -1015,6 +1033,7 @@ app.addEventListener('click',async event => {
         return;
       } finally {
         promo.disabled=false;
+        promo.removeAttribute('aria-busy');
       }
     }
     render();return;
@@ -1471,6 +1490,10 @@ app.addEventListener('change', event => {
     save(state.carMeetup ? 'Meetup spot updated.' : 'Meetup set to car bay.');
     return;
   }
+  if (select.id === 'offer-period') {
+    openPath(pathFor('promotions',select.value,select.closest('.offer-filters').dataset.group),{offerQuery:current.offerQuery});
+    return;
+  }
   if (select.id === 'hub-campaign-status') {
     applyCampaignFilter(app);
     return;
@@ -1491,7 +1514,7 @@ app.addEventListener('input',event => {
     applyCampaignFilter(app);
     return;
   }
-  if (input.form?.id === 'campaign-submit' && (input.name === 'title' || input.type === 'date')) {
+  if (input.form?.id === 'campaign-submit' && (['title','terms'].includes(input.name) || input.type === 'date')) {
     updateCampaignPreview(input.form);
   }
   if (input.id === 'offer-search') {
@@ -1520,6 +1543,21 @@ app.addEventListener('input',event => {
     }, 120);
   }
 });
+// A shortcut hidden by the touch keyboard must not reappear under the
+// shopper's finger between pointerdown and click on a result.
+app.addEventListener('pointerdown',event=>{
+  if (!event.target.closest('#main') || !document.activeElement?.matches('input,select,textarea')) return;
+  const quick=app.querySelector('.dock-context');
+  if (!quick) return;
+  quick.style.visibility='hidden';
+  const restore=()=>{
+    window.removeEventListener('pointercancel',restore,true);
+    window.removeEventListener('pointerup',restore,true);
+    requestAnimationFrame(()=>{quick.style.visibility='';});
+  };
+  window.addEventListener('pointerup',restore,true);
+  window.addEventListener('pointercancel',restore,true);
+},true);
 app.addEventListener('focusout', event => {
   const results = app.querySelector('#search-results');
   if (searchRefreshPending && results?.contains(event.target) && !results.contains(event.relatedTarget)) {
@@ -1583,12 +1621,17 @@ app.addEventListener('submit',async event => {
     location.href = mailtoUrl;
     return;
   }
-  const studioForms = ['campaign-submit','studio-login','invite','studio-placement','studio-report','studio-sign','pass-settings','pass-staff-key','retailer-login','directory-select','directory-update','listing-proposal','close-review','staff-issue','staff-disable'];
+  const studioForms = ['request-changes','staff-pair','demo-login','campaign-submit','studio-login','invite','studio-placement','studio-report','studio-sign','pass-settings','pass-staff-key','retailer-login','directory-select','directory-update','listing-proposal','close-review','staff-issue','staff-disable'];
   const passForms = ['pass-claim','pass-status','pass-staff-login','pass-redeem'];
   if (studioForms.includes(form.dataset.studioForm || formId) || passForms.includes(formId)) {
     event.preventDefault();
-    const submit = form.querySelector('button');
-    if (submit.disabled) return;
+    const submit = event.submitter || form.querySelector('button[type=submit],button:not([type])');
+    if (!submit || submit.disabled || form.hasAttribute('aria-busy')) return;
+    if (form.dataset.studioForm==='staff-disable' && !confirm('Disable this account and close its sessions?')) return;
+    if (formId==='staff-issue' && staff.accounts.some(a=>a.id===form.elements.id.value.toLowerCase().trim()) &&
+        !confirm('Replace this account’s code and close all its existing sessions?')) return;
+    form.querySelector('[data-form-error]')?.setAttribute('hidden','');
+    form.setAttribute('aria-busy','true');
     submit.disabled = true;
     const route = parseRoute();
     try {
@@ -1605,13 +1648,15 @@ app.addEventListener('submit',async event => {
       } else if (passForms.includes(formId)) {
         app.querySelector('.pass-receipt')?.remove();
         message = await staffForm(form,route[1]);
+        if (formId==='pass-staff-login' && staff.enabled) await promos.syncWorkspace();
       } else {
         message = await promos.handleForm(form,route);
       }
       if (message && form.isConnected) {
         if (typeof message === 'object') {
           toast(message.message);
-          openPath(message.to);
+          if (location.hash===message.to) render({scroll:0,focus:'main'});
+          else openPath(message.to);
         } else {
           toast(message);
           render();
@@ -1619,11 +1664,12 @@ app.addEventListener('submit',async event => {
       }
     } catch (error) {
       if (form.isConnected) {
-        toast(error.message);
-        if (error.status === 401 && formId === 'pass-redeem') render();
+        if (error.status === 401 && formId === 'pass-redeem') {toast(error.message);render();}
+        else formNotice(form,error.message);
       }
     } finally {
       submit.disabled = false;
+      form.removeAttribute('aria-busy');
     }
     return;
   }
@@ -1726,6 +1772,7 @@ window.addEventListener('online', () => {
       render({preserveGallery:parseRoute()[0] === 'home'});
   });
 });
+connectHub(app,{render,openPath,toast});
 if (publishedPreview && navigator.onLine === false) directoryStatus.unavailable = true;
 render({scroll:0});
 void registerPwa();

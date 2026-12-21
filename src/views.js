@@ -251,6 +251,7 @@ export function homeView(state, selected, date = new Date()) {
     </div>
     ${state.car && next ? link('#/transport/find-my-car',icon('car')+' Find my car '+icon('right'),'nm-parking-link') : ''}
     ${routine.length && !state.wander.length ? routinePanel(state) : ''}
+    ${promos.homeOfferRail()}
     ${discoveryRail()}
     <div class="home-concierge-band">
       <section class="centre-brief-strip" aria-label="Right now at Newmarket">

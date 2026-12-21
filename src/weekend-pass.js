@@ -7,6 +7,11 @@ const passEntries = new Map();
 const staffSessions = new Map();
 const receipts = new Map();
 const pending = new Map();
+globalThis.window?.addEventListener?.('staff-cleared',()=>{
+  receipts.clear();
+  pending.clear();
+  stopPassCamera();
+});
 let visitor;
 let timer;
 let camera;
@@ -77,9 +82,12 @@ export function passPanel(campaign, active) {
     ? `<p role="status"><strong>Redeemed at ${localTime(pass.redeemedAt)} SAST</strong></p>`
     : held ? `<div class="pass-voucher" data-pass-expiry="${pass.expiresAt}">
       <img width="152" height="152" src="${qr}" alt="QR code for staff to scan at the till">
-      <div><p class="pass-code">${formatPass(pass.code)}</p><p>Show this pass at ${safe(findPlace(pass.store)?.name)} before <strong>${localTime(pass.expiresAt)} SAST</strong>.</p>
+      <div><p class="pass-code">${formatPass(pass.code)}</p><p>${campaign.presentation?'Use the demo till':`Show this pass at ${safe(findPlace(pass.store)?.name)}`} before <strong>${localTime(pass.expiresAt)} SAST</strong>.</p>
+      ${campaign.presentation && staff.account?.presenter && pass.store==='mugg-and-bean'?`<div class="hub-demo-till">
+        <button type="button" class="pill" data-action="copy-pass">Copy code</button>
+        <button type="button" class="pill" data-action="open-demo-till">Open demo till</button></div>`:''}
       <form id="pass-status"><button class="pill">Check pass status</button></form></div></div>`
-    : `<p>${pass ? (active ? 'Your previous pass expired.' : 'This campaign has closed.') : `Claim when you’re at the till. Your single-use pass is held for up to ${holdMinutes} minutes.`}</p>
+    : `<p>${pass ? (active ? 'Your previous pass expired.' : 'This campaign has closed.') : `${campaign.presentation?'Demo only.':'Claim when you’re at the till.'} Your single-use pass is held for up to ${holdMinutes} minutes.`}</p>
       ${active && campaign.passLimit ? '<form id="pass-claim"><button class="pill primary">Claim Weekend Pass</button></form>' : ''}`;
   return `<section class="pass-panel" aria-label="Weekend Pass"><h2>Newmarket Weekend Pass</h2>${content}</section>`;
 }
@@ -131,16 +139,18 @@ export function staffView(store, scanned) {
     return title + `<form id="pass-staff-login" method="post" class="campaign-form"><label>Store staff key<input name="secret" type="password" autocomplete="off" required></label><button class="pill primary">Open redemption</button></form>`;
   }
   const supportsScan = Boolean(window.BarcodeDetector && navigator.mediaDevices?.getUserMedia);
-  return title + `<section class="pass-panel pass-counter">
+  return (staff.enabled?link('#/studio','Back to Hub','hub-text-link'):'')+title + `<section class="pass-panel pass-counter">
+    ${staff.presentation?'<p class="hub-feedback">Demo till · No in-store value</p>':''}
     ${receipt ? `<div class="pass-receipt ${receipt.alreadyRedeemed ? 'pass-receipt-used' : ''}" role="status">
       <strong>${receipt.alreadyRedeemed ? 'Already redeemed' : 'Redemption confirmed'}</strong>
       <p>${formatPass(receipt.pass.code)} · ${localTime(receipt.pass.redeemedAt)} SAST</p>
-      <p>${receipt.alreadyRedeemed ? 'This pass has already been used.' : 'Apply the offer at the till.'}</p></div>` : ''}
+      <p>${receipt.alreadyRedeemed ? 'This pass has already been used.' : staff.presentation?'Test redemption recorded. No discount applies.':'Apply the offer at the till.'}</p>
+      ${staff.account?.presenter ? link(pathFor('promotion',receipt.pass.campaign),'Check shopper pass','hub-text-link') : ''}</div>` : ''}
     <p>Enter the code shown on the shopper’s phone, or open the shopper QR with your phone camera.</p>
     <form id="pass-redeem" class="campaign-form"><label>Weekend Pass code<input name="code" autocomplete="off" autocapitalize="characters" maxlength="16" placeholder="XXXX-XXXX-XXXX" value="${passCode(code) ? formatPass(code) : ''}" required></label>
       <button class="pill primary">Confirm redemption</button></form>
     ${supportsScan ? '<button type="button" class="pill" data-action="pass-camera">Scan with camera</button><div class="pass-camera" hidden><video autoplay muted playsinline></video><button type="button" class="pill" data-action="pass-stop-camera">Close camera</button></div>' : ''}
-    <button type="button" class="text-link" data-action="pass-signout">Close staff session</button>
+    ${staff.enabled?'':'<button type="button" class="text-link" data-action="pass-signout">Close staff session</button>'}
   </section>`;
 }
 

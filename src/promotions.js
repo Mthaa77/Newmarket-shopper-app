@@ -1,4 +1,3 @@
-import { photos } from './media.js';
 import { campaignImage } from './image-assets.js';
 import { publishedPreview, places, findPlace, findMatches, placeLocation, tradingStatus } from './data.js';
 import { button, empty, safe, mapHref, pathFor, placeHref, link, heading, icon, searchInput, statusBadge } from './ui.js';
@@ -9,7 +8,7 @@ import { placementId, reportCsv, reportRows } from './campaign-report.js';
 import { placementPath, reportStoreName, studioPageHeading } from './studio-tools.js';
 import { wayfindingPoint } from './wayfinding-points.js';
 import { claimFromPage, passPanel, passRequest } from './weekend-pass.js';
-import { refreshDirectory, refreshStaff, signInStaff, signOutAccount, staff, staffLogin, studioRequest, loadRetailer, loadAdmin } from './studio-admin.js';
+import { clearStaff, displayCode, refreshDirectory, refreshStaff, signInStaff, signOutAccount, staff, staffLogin, studioRequest, loadRetailer, loadAdmin } from './studio-admin.js';
 import { campaignComposer, studioHub, studioPath } from './studio-hub.js';
 
 let items = [], mode = 'loading', admin = '', inbox = [];
@@ -36,12 +35,22 @@ function visitSource(id) {
   return null;
 }
 
+const interactions = new Set();
+export async function flushInteractions() {
+  // An immediate return to the dashboard should include the last tap.
+  if (interactions.size) await Promise.race([
+    Promise.allSettled([...interactions]), new Promise(resolve=>setTimeout(resolve,2000)),
+  ]);
+}
+
 export function track(id, event) {
   const campaign = items.find(c => c.id === id);
   if (!campaign || !active(campaign) || (mode === 'live' && sampleOffer(campaign))) return;
   if (mode === 'live') {
     const source = visitSource(id);
-    api({ action: 'metric', id, event, ...(source ? { source: source.id } : {}) }, '').catch(() => {});
+    const writing=api({ action: 'metric', id, event, ...(source ? { source: source.id } : {}) }, '').catch(() => {});
+    interactions.add(writing);
+    writing.finally(()=>interactions.delete(writing));
     return;
   }
   if (mode === 'preview') {
@@ -114,15 +123,21 @@ export function groupPromotionHighlight(group) {
   };
 }
 
+let offerRequest=0;
 export async function refresh() {
+  const request=++offerRequest;
   let response;
   try {
-    response = await fetch('/api/campaigns');
+    response = await fetch('/api/campaigns',{cache:'no-store',signal:AbortSignal.timeout(14000)});
     if (!response.ok || response.headers.get('content-type')?.includes('text/html')) throw Error();
     const data = await response.json();
+    if (request!==offerRequest) return;
     mode = data.mode;
     previewDeployment = Boolean(data.isPreview);
-    if (mode === 'live') staff.enabled = Boolean(data.namedAccounts);
+    if (mode === 'live') {
+      staff.enabled = Boolean(data.namedAccounts);
+      staff.presentation = Boolean(data.presentation);
+    }
     if (mode === 'preview') {
       metrics = JSON.parse(localStorage.getItem('newmarket.preview.metrics') || '{}');
       const stored = JSON.parse(localStorage.getItem(draftKey) || 'null');
@@ -132,6 +147,7 @@ export async function refresh() {
       items = shopperOffers(data.items || []);
     }
   } catch {
+    if (request!==offerRequest) return;
     mode = 'error';
     items = [];
   }
@@ -143,16 +159,47 @@ export async function initialisePromotions() {
     mode = 'error';
     return;
   }
-  await Promise.all([refresh(), refreshDirectory().catch(() => {})]);
-  if (mode === 'live') {
-    await refreshStaff().catch(() => {});
-    if (staff.account?.role === 'marketing') await restoreMarketing().catch(() => {});
-  }
+  const directory=refreshDirectory().catch(()=>{});
+  staff.checking=true;
+  try {
+    await refresh();
+    if (mode==='live' && staff.enabled) await syncWorkspace();
+    if (mode==='error' && staff.enabled) { staff.connected=false; clearPrivateData(); }
+  } catch { staff.connected=false; clearPrivateData(); }
+  finally { staff.checking=false; }
+  await directory;
 }
 
-async function restoreMarketing() {
-  const [, activity] = await Promise.all([reloadStudio(), loadReport(today())]);
-  report = week = activity;
+export function clearPrivateData() {
+  clearStaff();
+  admin = '';
+  inbox = [];
+  metrics = {};
+  report = week = invitation = latestPlacement = issuedStaffKey = undefined;
+  chosenCampaign = signPoint = '';
+}
+
+export async function syncWorkspace() {
+  const account = staff.account?.id;
+  const data = await refreshStaff();
+  if (!data) return false;
+  if (data.account?.id !== account || data.account?.role !== 'marketing') {
+    chosenCampaign = signPoint = '';
+    report = latestPlacement = issuedStaffKey = invitation = undefined;
+  }
+  inbox = data.campaigns || [];
+  week = data.week;
+  if (!report || report.ends === week?.ends) report = week;
+  return true;
+}
+
+export async function present(role, code) {
+  const action = code === undefined ? 'switch' : 'present';
+  await studioRequest({action,role,code:code?.trim()});
+  clearPrivateData();
+  window.dispatchEvent(new Event('staff-changed'));
+  await Promise.all([syncWorkspace(),refresh()]);
+  if (!staff.account) throw Error('Your browser must allow cookies to open the Hub.');
 }
 
 function offerMetaLine(c, store) {
@@ -216,7 +263,7 @@ function catalogueCard(c, state = {}) {
 
 export function homeFeaturedPromotion() {
   if (mode !== 'live') return null;
-  const campaign = live().find(item => !item.preview && !sampleOffer(item));
+  const campaign = live().find(item => !item.preview && !item.presentation && !sampleOffer(item));
   if (!campaign) return null;
   const store = findPlace(campaign.store);
   return {
@@ -227,6 +274,23 @@ export function homeFeaturedPromotion() {
     href: pathFor('promotion', campaign.id),
     action: 'View promotion',
   };
+}
+
+// The presentation collection is separate from the real entrance story.
+export function homeOfferRail() {
+  const list=live().filter(c=>c.presentation);
+  if (!list.length) return '';
+  return `<section class="nm-offer-rail" aria-labelledby="home-offers-heading">
+    <div class="nm-offer-title"><h2 id="home-offers-heading">Newmarket offers</h2>
+      ${link(pathFor('promotions'),`All ${list.length} ${icon('right')}`,'text-link')}</div>
+    <p>Demo offers · No in-store value</p>
+    <div class="nm-offer-track">${list.slice(0,4).map(c=>`<a href="${pathFor('promotion',c.id)}">
+      <img alt="" loading="lazy" width="116" height="128" src="${safe(img(c))}">
+      <span><small>${safe(findPlace(c.store)?.name)}</small>
+      <strong>${safe(c.title)}</strong>
+      <span>${c.passLimit?icon('gift')+' Weekend Pass':safe(urgencyLabel(c.end))} ${icon('right')}</span></span></a>`).join('')}
+    </div>
+  </section>`;
 }
 
 export function shelf(store, state = {}) {
@@ -267,16 +331,17 @@ export function catalogueResults(period = 'All', group = 'all', state = {}, quer
     const pinned = (state.wander || []).includes(featured.store);
     const status = store ? tradingStatus(store) : null;
     featuredMarkup = `<article class="offer-feature">
-      <div class="offer-feature-media"><img src="${safe(img(featured))}" alt="" width="640" height="420"></div>
+      <a href="${pathFor('promotion',featured.id)}" tabindex="-1" aria-hidden="true" class="offer-feature-media"><img src="${safe(img(featured))}" alt="" width="640" height="420">
+        <span>${icon(featured.passLimit?'gift':'spark')} ${featured.passLimit?'Weekend Pass':'Featured offer'}</span></a>
       <div class="offer-feature-copy">
-        <p class="eyebrow">Featured offer · ${safe(store?.name)}${store ? ` · ${safe(placeLocation(store))}` : ''}</p>
+        <p class="eyebrow">${safe(store?.name)}${store ? ` · ${safe(placeLocation(store))}` : ''}</p>
         <h2>${safe(featured.title)}</h2>
         <p class="offer-feature-meta">${sampleOffer(featured) ? 'Demo offer · ' : featured.preview || previewDeployment ? 'Preview campaign · ' : ''}${safe(urgencyLabel(featured.end))}${status ? ` · ${statusBadge(status)}` : ''}</p>
         ${gate ? `<p class="offer-feature-gate">${icon('pin')} Best arrival: Entrance ${safe(gate.label)} · ${safe(gate.road || gate.name)}</p>` : ''}
         <div class="detail-actions">
           ${link(pathFor('promotion', featured.id), `View offer ${icon('arrow')}`, 'pill primary')}
           <button type="button" class="pill" data-promo="bookmark" data-id="${safe(featured.id)}" aria-pressed="${saved}">${icon('heart')} ${saved ? 'Saved offer' : 'Save offer'}</button>
-          ${store ? `<button type="button" class="pill" data-promo="stop" data-id="${safe(store.id)}" aria-pressed="${pinned}">${icon(pinned ? 'check' : 'pin')} ${pinned ? 'In My Visit' : 'Add to My Visit'}</button>` : ''}
+          ${store ? `<button type="button" class="pill" data-promo="stop" data-toggle-stop data-id="${safe(store.id)}" aria-pressed="${pinned}">${icon(pinned ? 'check' : 'pin')} ${pinned ? 'In My Visit' : 'Add to My Visit'}</button>` : ''}
         </div>
       </div>
     </article>`;
@@ -296,15 +361,23 @@ const retailerPages = [
   ['spur','dining','Specials & competitions','https://www.spursteakranches.com/za/promotions'],
 ];
 
-function retailerSpecials(state) {
+function offerTools() {
+  return `<div class="nm-offer-tools">
+    ${link(studioPath(),icon('layers')+(staff.account?'Back to Hub':'Promotion Hub'),'nm-hub-return')}
+    ${publishedPreview?'':`<button class="nm-round" data-action="sync-offers" aria-label="Refresh offers">${icon('swap')}</button>`}
+  </div>`;
+}
+
+function retailerSpecials(state, extra=false) {
   const offline = globalThis.navigator?.onLine === false;
   const availability = offline ? 'Reconnect to view retailer websites.' :
     publishedPreview ? 'This preview links directly to retailer websites.' :
     mode === 'error' ? 'Mall offers are temporarily unavailable. You can still browse these retailer sites.' :
     mode === 'loading' ? 'Checking offers…' : 'There are no current mall offers. Browse retailer sites instead.';
   return `<section class="retailer-guides">
-    ${heading('Retailer specials','Check the latest catalogues before you visit. Choose your branch on the retailer’s site and confirm local prices and stock.','Offers')}
-    <p class="nm-disclosure" role="status">${icon('info')} ${availability}</p>
+    ${extra ? '<p class="nm-note">Choose your branch on the retailer’s site and confirm local prices and stock.</p>' :
+      `${offerTools()}${heading('Retailer specials','Check the latest catalogues before you visit. Choose your branch on the retailer’s site and confirm local prices and stock.','Offers')}
+      <p class="nm-disclosure" role="status">${icon('info')} ${availability}</p>`}
     <div class="retailer-grid">${retailerPages.map(([id,photo,label,url])=>{
       const place = findPlace(id);
       if (!place || (place.referenceName && place.referenceName!==place.name)) return '';
@@ -341,13 +414,13 @@ export function catalogue(period, group, state = {}, query = '') {
     ...(soonCount ? [['EndingSoon', `Ending soon (${soonCount})`]] : []),
   ];
 
-  const filterLink = (href, label, selected) => link(href, label, 'pill', selected ? 'aria-current="true"' : '');
   const periods = periodLabels.map(([value, label]) =>
-    filterLink(pathFor('promotions', value, selectedGroup), label, value === selectedPeriod));
+    `<option value="${value}" ${value===selectedPeriod?'selected':''}>${value==='All'?'All dates':label}</option>`);
   const categories = Object.entries(labels).map(([value, label]) => {
     const count = value === 'all' ? allLive.length : allLive.filter(c => findPlace(c.store)?.group === value).length;
-    const text = count ? `${label} (${count})` : label;
-    return filterLink(pathFor('promotions', selectedPeriod, value), text, value === selectedGroup);
+    if (!count && value!==selectedGroup) return '';
+    return link(pathFor('promotions', selectedPeriod, value),
+      `${value==='all'?'All':label} <span>${count}</span>`,'nm-offer-chip',value===selectedGroup?'aria-current="true"':'');
   });
 
   const savedOffers = (state.bookmarks || [])
@@ -368,25 +441,22 @@ export function catalogue(period, group, state = {}, query = '') {
   </section>` : '';
 
   const filters = `<div class="offer-filters" data-period="${safe(selectedPeriod)}" data-group="${safe(selectedGroup)}">
-    <div class="offer-filter-search">${searchInput('offer-search', 'Search deals, stores or categories', query)}</div>
-    <div class="offer-filter-group"><span class="offer-filter-label">Schedule</span><nav class="chips" aria-label="Promotion period">${periods.join('')}</nav></div>
-    <div class="offer-filter-group"><span class="offer-filter-label">Category</span><nav class="chips" aria-label="Store category">${categories.join('')}</nav></div>
+    <div class="offer-filter-search">${searchInput('offer-search', 'Search offers or stores', query)}</div>
+    <select id="offer-period" aria-label="Offer schedule">${periods.join('')}</select>
+    <nav class="nm-offer-chips" aria-label="Store category">${categories.join('')}</nav>
   </div>`;
-
   const results = catalogueResults(selectedPeriod, selectedGroup, state, query);
-
-  return `<section class="offers-hero">
-    <img src="${photos.entrance.url}" width="1000" height="569" alt="" fetchpriority="high">
-    <div>
-      <p class="eyebrow">${mode === "preview" || previewDeployment ? "Preview only" : "Mall at Newmarket"} · ${allLive.length} active ${allLive.length === 1 ? 'offer' : 'offers'}${soonCount ? ` · ${soonCount} ending soon` : ''}</p>
-      <h1>Offers worth a visit</h1>
-      <p>Browse offers from Newmarket retailers, build your shortlist and pin deal stores straight into My Visit.</p>
-      <div class="offers-hero-actions">
-        ${link(pathFor('wander'), `${icon('list')} Open My Visit`, 'pill')}
-        ${soonCount ? link(pathFor('promotions', 'EndingSoon', 'all'), `${icon('clock')} Ending soon (${soonCount})`, 'pill offers-hero-ghost') : ''}
-      </div>
-    </div>
-  </section>${walletStrip}${filters}<div id="offer-catalogue-results">${results}</div>`;
+  const example=mode==='preview'||previewDeployment;
+  return `<header class="nm-deal-header">
+    <div><p class="eyebrow">Mall at Newmarket</p><h1>Offers</h1></div>
+    ${offerTools()}
+  </header>
+  ${example?`<p class="nm-example">${icon('info')} ${staff.presentation?'Demo offers · No in-store value':'Preview offers only'}</p>`:''}
+  ${filters}
+  <div id="offer-catalogue-results" aria-live="polite">${results}</div>
+  ${walletStrip}
+  <details class="nm-catalogues"><summary>${icon('bag')} Retailer catalogues ${icon('down')}</summary>
+    ${retailerSpecials(state,true)}</details>`;
 }
 
 export function detail(id, state) {
@@ -404,25 +474,32 @@ export function detail(id, state) {
   const storeStatus = store ? tradingStatus(store) : null;
   const moreDeals = live().filter(other => other.id !== c.id).slice(0, 3);
 
-  return `<article class="campaign-detail">
-    <img src="${safe(img(c))}" alt="">
-    <div>
-      <small>${sampleOffer(c) ? 'Demo offer · ' : c.preview || previewDeployment ? 'Preview campaign · ' : ''}${safe(store.name)} · ${safe(c.period)}</small>
+  const example=sampleOffer(c)||c.presentation||previewDeployment||c.preview;
+  const pass=mode === 'live' && !sampleOffer(c) ? passPanel(c, on) : '';
+  return `<div class="nm-offer-breadcrumb">${link(pathFor('promotions'),icon('back')+' All offers','text-link')}
+    ${staff.account?link(studioPath(),icon('layers')+' Back to Hub','nm-hub-return'):''}</div>
+    <article class="campaign-detail nm-deal">
+    <div class="nm-deal-cover"><img src="${safe(img(c))}" alt="">
+      ${example?`<span class="nm-example">${icon('info')} Demo · No in-store value</span>`:''}</div>
+    <div class="nm-deal-copy">
+      <small>${safe(store?.name)} · ${safe(c.period)}</small>
       <h1>${safe(c.title)}</h1>
       <p class="campaign-detail-window">${on ? 'Valid' : 'Offer ended'} · ${displayDate(c.start)} – ${displayDate(c.end)} · <strong>${safe(urgencyLabel(c.end))}</strong></p>
       <p class="campaign-detail-store">${safe(placeLocation(store))}${storeStatus ? ` · ${statusBadge(storeStatus)}` : ''}${gate ? ` · Entrance ${safe(gate.label)} (${safe(gate.road || gate.name)})` : ''}</p>
-      <p>${safe(c.terms)}</p>
+      <p class="nm-offer-terms">${safe(c.terms)}</p>
       <div class="detail-actions">
-        ${on ? act(id, 'bookmark', state.bookmarks.includes(id) ? 'Remove saved offer' : 'Save offer', state.bookmarks.includes(id) ? 'pill primary' : 'pill') : ''}
-        ${pill(directions, mapped ? 'Find this store' : 'View centre map')}
-        ${store ? link(placeHref(store), 'Store details', 'pill') : ''}
-        ${act(store.id, 'stop', state.wander.includes(store.id) ? 'Open My Visit' : 'Add store to My Visit')}
-        ${pill(pathFor('support'), 'Get help with this offer')}
-        ${link('https://wa.me/?text=' + encodeURIComponent(c.title + ' · ' + store.name + ' · until ' + displayDate(c.end) + ' ' + url), 'Share on WhatsApp', 'pill', 'target="_blank" rel="noopener noreferrer"')}
+        ${on ? `<button type="button" class="pill primary" data-promo="bookmark" data-id="${safe(id)}" aria-pressed="${state.bookmarks.includes(id)}">${icon('heart')} ${state.bookmarks.includes(id)?'Saved':'Save offer'}</button>` : ''}
+        ${pill(directions, icon('map')+(mapped ? ' Find store' : ' Centre map'))}
+        ${store?act(store.id,'stop',icon('pin')+(state.wander.includes(store.id)?' Open My Visit':' Add to My Visit')):''}
+      </div>
+      ${pass}
+      <div class="nm-offer-foot">
+        ${store ? link(placeHref(store), 'Store details', 'text-link') : ''}
+        ${link(pathFor('support'), 'Get help', 'text-link')}
+        ${example?'':link('https://wa.me/?text=' + encodeURIComponent(c.title + ' · ' + store?.name + ' · until ' + displayDate(c.end) + ' ' + url), 'Share on WhatsApp', 'text-link', 'target="_blank" rel="noopener noreferrer"')}
       </div>
     </div>
   </article>`
-  + (mode === 'live' && !sampleOffer(c) ? passPanel(c, on) : '')
   + (moreDeals.length ? `<section class="section promo-related-section" aria-label="More offers at Newmarket"><div class="section-heading"><h2>More offers at Newmarket</h2>${link(pathFor('promotions'), `All ${live().length} deals ${icon('arrow')}`, 'text-link')}</div><div class="promo-editorial-grid">${moreDeals.map(deal => catalogueCard(deal, state)).join('')}</div></section>` : '');
 }
 
@@ -463,12 +540,17 @@ export function matches(query) {
  return findMatches(entries,query).map(({offer}) =>
    pill(pathFor('promotion',offer.id), safe(offer.title) + (sampleOffer(offer) ? ' · Demo offer' : ''))).join(' ');
 }
-export function retailerSubmission(store) {
+export function retailerSubmission(store,revisionId) {
   if (mode === 'loading' || mode === 'error') return heading('Retailer submission', mode === 'loading' ? 'Loading…' : 'Campaign service unavailable');
   if (staff.enabled && !staff.account) return studioPageHeading('Retailer submission', 'Sign in with the account issued for your store.') +
     staffLogin('retailer-login', 'Sign in');
   if (staff.enabled && (staff.account.role !== 'retailer' || staff.account.store !== store)) {
     return studioPageHeading('Retailer submission', 'This account does not have access to this store.') + pill(studioPath(), 'Open staff workspace');
+  }
+  if (revisionId && staff.enabled) {
+    const offer = staff.weekly?.offers.find(c=>c.id===revisionId && c.status==='changes');
+    if (!offer) return studioPageHeading('Offer unavailable','Check your latest submissions.') + pill(studioPath(),'Open Promotion Hub');
+    return campaignComposer(offer,store);
   }
   return findPlace(store) ? campaignComposer(null, store) : studioPageHeading('Unknown store', 'Ask marketing for the submission link for your store.');
 }
@@ -483,22 +565,21 @@ export function studio(tab, selected) {
 
 export async function lockStudio() {
   await signOutAccount();
-  admin = '';
-  inbox = [];
-  metrics = {};
-  report = week = invitation = latestPlacement = issuedStaffKey = undefined;
-  chosenCampaign = signPoint = '';
+  clearPrivateData();
 }
 
 async function api(body, login = admin, query = '?studio=1') {
   if (globalThis.navigator?.onLine === false) throw Error('Campaign actions are unavailable offline.');
   const r = await fetch(body ? '/api/campaigns' : '/api/campaigns' + query, {
-    method: body ? 'POST' : 'GET',
+    method: body ? 'POST' : 'GET', signal:AbortSignal.timeout(15000),
     headers: { 'Content-Type': 'application/json', ...(login ? { Authorization: 'Bearer ' + login } : {}) },
     ...(body ? { body: JSON.stringify(body), keepalive: body.action === 'metric' } : {}),
   });
   const data = await r.json().catch(() => null);
-  if (!r.ok || !data) throw Error(data?.error || 'Campaign request failed');
+  if (!r.ok || !data) {
+    if (staff.account && [401,403].includes(r.status)) window.dispatchEvent(new Event('staff-check'));
+    throw Error(data?.error || 'Campaign request failed');
+  }
   return data;
 }
 
@@ -525,13 +606,19 @@ async function reloadStudio() {
   metrics = data.metrics;
 }
 
+async function afterCampaignChange() {
+  const jobs = [refresh()];
+  if (staff.enabled) jobs.push(syncWorkspace());
+  else if (marketing()) jobs.push(reloadStudio());
+  await Promise.all(jobs);
+  window.dispatchEvent(new Event('offers-changed'));
+}
+
 async function mutate(b) {
   if (globalThis.navigator?.onLine === false) throw Error('Campaign actions are unavailable offline.');
   if (mode === 'live') {
     const result = await api(b);
-    await refresh();
-    if (marketing()) await reloadStudio();
-    if (staff.account?.role === 'marketing') await loadAdmin();
+    await afterCampaignChange();
     return result;
   }
   if (mode !== 'preview') throw Error('Campaign service unavailable');
@@ -597,20 +684,34 @@ export async function handleForm(form, route) {
     await Promise.all([refreshDirectory(), loadAdmin()]);
     return record ? 'Directory update published' : '';
   }
+  if (name === 'demo-login') {
+    await present(b.role,b.code);
+    return {message:'Presentation opened',to:studioPath()};
+  }
+  if (name === 'staff-pair') {
+    const result = await studioRequest({action:'pair',id:b.id});
+    displayCode(result);
+    return 'One-time code ready';
+  }
+  if (name === 'request-changes') {
+    await mutate({action:'changes',id:route[2],note:b.note,revision:Number(b.revision)});
+    return 'Feedback sent to the retailer';
+  }
   if (name === 'staff-issue' || name === 'staff-disable') {
     const issue = name === 'staff-issue';
     const data = await studioRequest({ ...b, id: b.id.trim().toLowerCase(), action: issue ? 'issue' : 'disable' });
-    staff.issued = issue ? data : null;
+    if (issue) displayCode(data); else staff.issued=null;
     await loadAdmin();
     return issue ? 'Personal access code issued' : 'Account disabled';
   }
   if (name === 'retailer-login' || (name === 'studio-login' && staff.enabled)) {
     await signInStaff(b.id, b.code);
+    await syncWorkspace();
+    if (!staff.account) throw Error('Your browser must allow cookies to open the Hub.');
     if (staff.account.role === 'marketing') {
-      await restoreMarketing();
-      return name === 'retailer-login' ? { message: 'Signed in', to: studioPath() } : 'Signed in';
+      return name === 'retailer-login'||route[1]==='signin' ? { message: 'Signed in', to: studioPath() } : 'Signed in';
     }
-    return 'Signed in';
+    return route[1]==='signin'?{message:'Signed in',to:studioPath()}:'Signed in';
   }
   if (name === 'studio-login') {
     const [data, activity] = await Promise.all([api(null, b.key), loadReport(today(), b.key)]);
@@ -619,9 +720,7 @@ export async function handleForm(form, route) {
   }
   if (name === 'pass-settings') {
     await passRequest({ action: 'settings', campaign: b.campaign, limit: Number(b.limit) }, admin);
-    await reloadStudio();
-    await refresh();
-    if (staff.enabled) await loadAdmin();
+    await afterCampaignChange();
     return 'Voucher limit saved';
   }
   if (name === 'pass-staff-key') {
@@ -658,14 +757,22 @@ export async function handleForm(form, route) {
   if (b.end < b.start) throw Error('End date must be on or after start date');
   const photo = await coverPhoto(b.photo);
   const retailer = route[0] === 'submit-promotion';
+  const revising = retailer && staff.enabled && Boolean(route[2]);
   const editing = route[0] === 'studio' && route[1] === 'edit';
+  if (!editing && !revising) form.dataset.requestId ||= crypto.randomUUID();
   const { photo: file, clearPhoto, ...fields } = b;
   const result = await mutate({
     ...fields, store: retailer ? route[1] : b.store, token: retailer ? route[2] : undefined,
-    ...(photo || clearPhoto || !editing ? { photo } : {}), action: editing ? 'edit' : 'submit', ...(editing ? { id: route[2] } : {}),
+    ...(photo || clearPhoto || !(editing || revising) ? {photo} : {}),
+    action:revising ? 'resubmit' : editing ? 'edit' : 'submit',
+    ...(editing || revising ? {id:route[2],revision:Number(b.revision)} : {requestId:form.dataset.requestId}),
   });
   const message = editing ? 'Campaign changes saved' : 'Campaign submitted for review';
-  if (retailer) { form.reset(); return message; }
+  if (retailer) {
+    form.reset();
+    delete form.dataset.requestId;
+    return staff.enabled ? {message,to:studioPath()} : message;
+  }
   return { message, to: studioPath('campaigns', result.id) };
 }
 
@@ -674,14 +781,14 @@ export async function moderate(id, action) {
     const result = await mutate({ action });
     return { message: 'Demo campaign ready', to: studioPath('campaigns', result.id) };
   }
-  await mutate({ id, action });
+  await mutate({ id, action, revision:inbox.find(c=>c.id===id)?.revision || 0 });
   const messages = mode === 'preview' ? { approve:'Approved on this device only', withdraw:'Withdrawn on this device only', feature:'Featured on this device only' } : { approve: 'Campaign approved', withdraw: 'Campaign withdrawn', feature: 'Campaign featured' };
   return { message: messages[action] || 'Campaign updated' };
 }
 
 export async function refreshStudio() {
   await initialisePromotions();
-  if (mode === 'live' && marketing()) {
+  if (mode === 'live' && !staff.enabled && marketing()) {
     const [, activity] = await Promise.all([reloadStudio(), loadReport(today())]);
     week = activity;
     if (report?.ends === activity.ends) report = activity;

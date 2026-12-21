@@ -1,23 +1,70 @@
+import { active, today } from './campaigns.js';
+import { campaignImage } from './image-assets.js';
 import { metrics } from './campaign-report.js';
-import { places, findPlace, tradingHours, setHoursVerified } from './data.js';
+import { places, findPlace, placeLocation, tradingHours, setHoursVerified } from './data.js';
 import { saveDirectorySnapshot, loadDirectorySnapshot } from './offline.js';
 import { applyDirectory, centreId, hoursFields } from './directory-content.js';
 import { refreshShopPins } from './map-layout.js';
-import { link, pathFor, safe } from './ui.js';
+import { icon, link, pathFor, safe } from './ui.js';
 import { studioPageHeading } from './studio-tools.js';
 
-export const staff = { enabled: false, account: null, accounts: [], audit: [], reviews: [], weekly:null, issued: null };
+const signedOut = () => ({account:null, accounts:[], audit:[], reviews:[], weekly:null, issued:null, expiresAt:null});
+export const staff = { enabled:false, presentation:false, checking:false, connected:false, syncedAt:0, ...signedOut() };
+let sessionEpoch = 0;
+let expiryTimer;
+let issueTimer;
+
+export function clearStaff() {
+  sessionEpoch++;
+  clearTimeout(expiryTimer);
+  clearTimeout(issueTimer);
+  Object.assign(staff,signedOut());
+  globalThis.window?.dispatchEvent?.(new Event('staff-cleared'));
+}
+
+function acceptSession(data) {
+  if (staff.account?.id !== data.account?.id) clearStaff();
+  staff.account = data.account;
+  staff.expiresAt = data.expiresAt;
+  clearTimeout(expiryTimer);
+  if (data.expiresAt) expiryTimer = setTimeout(() => {
+    window.dispatchEvent(new Event('staff-expired'));
+  }, Math.max(0,data.expiresAt-Date.now()));
+}
+
+export function concealCode() {
+  clearTimeout(issueTimer);
+  staff.issued = null;
+  document.querySelector('[data-issued-code]')?.remove();
+}
+
+export function displayCode(data) {
+  clearTimeout(issueTimer);
+  staff.issued=data;
+  issueTimer=setTimeout(concealCode,60000);
+}
+
 let directory = {};
 export const directoryStatus = { unavailable: false, fetchedAt: null };
 
 export async function studioRequest(body, query = '') {
   if (globalThis.navigator?.onLine === false) throw Error('Staff access is unavailable offline.');
-  const response = await fetch('/api/studio' + query, body ? {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  } : {});
-  if (response.status === 404 && query === '?session=1') return null;
+  let response;
+  try {
+    response = await fetch('/api/studio' + query, {
+      cache:'no-store', signal:AbortSignal.timeout(15000),
+      ...(body ? { method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body) } : {}),
+    });
+  } catch {
+    throw Error('Connection interrupted. Check your connection and refresh the Hub before retrying.');
+  }
   const data = await response.json().catch(() => null);
-  if (!response.ok || !data) throw Error(data?.error || 'Staff service unavailable.');
+  if (!response.ok || !data) {
+    if (response.status === 403 && staff.account && !['login','present'].includes(body?.action)) {
+      window.dispatchEvent(new Event('staff-check'));
+    }
+    throw Error(data?.error || 'Staff service unavailable. Please try again.');
+  }
   return data;
 }
 
@@ -28,20 +75,24 @@ export async function loadRetailer() {
 }
 
 export async function refreshStaff() {
-  const data = await studioRequest(null, '?session=1');
-  staff.enabled = Boolean(data);
-  staff.account = data?.account || null;
-  if (staff.account?.role === 'marketing') await loadAdmin();
-  if (staff.account?.role === 'retailer') await loadRetailer();
+  const epoch = ++sessionEpoch;
+  const data = await studioRequest(null,'?workspace=1');
+  if (epoch !== sessionEpoch) return;
+  acceptSession(data);
+  Object.assign(staff,{connected:true, syncedAt:Date.now(), presentation:Boolean(data.presentation),
+    weekly:data.weekly || null, accounts:data.accounts || [], audit:data.audit || [], reviews:data.reviews || []});
+  return data;
 }
 
 export async function loadAdmin() {
-  Object.assign(staff, await studioRequest());
+  const epoch = sessionEpoch;
+  const data = await studioRequest();
+  if (epoch === sessionEpoch && staff.account?.role === 'marketing') Object.assign(staff,data);
 }
 
 export async function refreshDirectory() {
   try {
-    const response = await fetch('/api/directory');
+    const response = await fetch('/api/directory',{signal:AbortSignal.timeout(13000)});
     if (!response.ok) throw Error('Directory unavailable');
     const payload = await response.json();
     if (!payload.records || typeof payload.records !== 'object' || Array.isArray(payload.records)) throw Error('Invalid directory');
@@ -62,41 +113,74 @@ export async function refreshDirectory() {
 }
 
 export async function signInStaff(id, code) {
-  const result = await studioRequest({ action: 'login', id: id.trim().toLowerCase(), code: code.trim() });
-  staff.account = result.account;
-  if (staff.account.role === 'marketing') await loadAdmin();
-  if (staff.account.role === 'retailer') await loadRetailer().catch(()=>{});
+  const result = await studioRequest({action:'login', id:id.trim().toLowerCase(), code:code.trim()});
+  clearStaff();
+  acceptSession(result);
+  window.dispatchEvent(new Event('staff-changed'));
 }
 
 export async function signOutAccount() {
-  if (staff.enabled && staff.account) await studioRequest({ action: 'logout' });
-  Object.assign(staff, { account: null, accounts: [], audit: [], reviews: [], weekly:null, issued: null });
+  if (staff.enabled && staff.account) await studioRequest({action:'logout'});
+  clearStaff();
+  window.dispatchEvent(new Event('staff-changed'));
+}
+
+export function codeInput(id, label, demo=false) {
+  return `<div class="hub-secret"><label for="${id}-code">${label}</label>
+    <div><input id="${id}-code" type="password" name="code" autocomplete="current-password"
+      autocapitalize="off" spellcheck="false" maxlength="${demo ? 80 : 64}" required
+      aria-describedby="${id}-help"><button type="button" data-action="reveal-code"
+      aria-label="Show access code" aria-controls="${id}-code" aria-pressed="false">Show</button></div>
+    <small id="${id}-help">${demo ? 'Use your private presenter code.' : 'Use your personal code or an 8-digit one-time code.'}</small></div>`;
 }
 
 export function staffLogin(id, submit) {
-  return `<form id="${id}" method="post" class="campaign-form hub-form">
-    <label>Staff account ID<input name="id" autocomplete="username" maxlength="80" required></label>
-    <label>Personal access code<input type="password" name="code" autocomplete="current-password" maxlength="43" required></label>
-    <button class="pill primary">${submit}</button>
+  return `<form id="${id}" method="post" class="campaign-form hub-form hub-signin">
+    <label>Staff account ID<input name="id" autocomplete="username" autocapitalize="off"
+      spellcheck="false" maxlength="80" required placeholder="Your assigned ID"></label>
+    ${codeInput(id,'Access code')}
+    <p role="alert" data-form-error hidden></p>
+    <button type="submit" class="pill primary">${submit} ${icon('arrow')}</button>
+    <details class="hub-help"><summary>Need help signing in?</summary>
+      <p>Ask your centre marketing lead for your account ID and a one-time code. Enter both here within 10 minutes. A replacement personal code signs out your previous sessions.</p></details>
   </form>`;
 }
 
 export function retailerHome(account) {
   const place = findPlace(account.store);
   const week = staff.weekly?.store === account.store ? staff.weekly : null;
-  const summary = week ? `<section class="hub-panel"><h2>Your last seven days</h2><p>${safe(week.starts)} – ${safe(week.ends)} · Interactions across your campaigns</p>
+  const offers=[...(week?.offers || [])].sort((a,b)=>
+    Number(b.status==='changes')-Number(a.status==='changes') || (b.updatedAt||'').localeCompare(a.updatedAt||''));
+  const summary = week ? `<section class="hub-panel"><h2>Your last seven days</h2><p>${safe(week.starts)} – ${safe(week.ends)} · Store interactions</p>
     <div class="hub-stats">${Object.entries(metrics).map(([key,label])=>`<div class="hub-stat"><span>${safe(label)}</span><strong>${Number(week.totals[key])}</strong></div>`).join('')}</div></section>` : '<p>Weekly figures unavailable. Refresh to retry.</p>';
-  return studioPageHeading('Retailer workspace', findPlace(account.store)?.name || '') +
-    summary + `<div class="hub-detail-grid"><section class="hub-panel"><h2>Check your listing</h2>
-    <p>${safe(place?.unit || 'Unit unconfirmed')} · ${safe(place?.phone || 'Phone unconfirmed')}</p>
-    ${link(pathFor('place',account.store),'View public details','pill')}
+  const branchDate=day=>new Intl.DateTimeFormat('en-ZA',{day:'numeric',month:'short',timeZone:'Africa/Johannesburg'}).format(new Date(day));
+  return `<section class="hub-hero retailer-hero"><div class="hub-hero-photo" aria-hidden="true"></div>
+    <div class="hub-hero-content"><span class="hub-kicker">Retailer workspace</span><h1>${safe(place?.name)}</h1>
+    <p>${safe(placeLocation(place))} · Mall at Newmarket</p><div class="hub-actions">
+    ${link(pathFor('submit-promotion',account.store),icon('plus')+' Submit an offer','pill primary')}
+    ${link(pathFor('redeem-pass',account.store),icon('gift')+' Redeem a pass','pill hub-outline')}</div></div></section>
+    <div class="hub-overview-grid retailer-overview">
+      <section class="hub-panel"><div class="hub-panel-head"><h2>Your offers</h2>
+      <button data-action="refresh-studio" class="hub-text-link">Refresh ${icon('swap')}</button></div>
+      ${offers.length ? offers.map(c=>{
+        const status=active(c)?'live':c.status==='approved'?c.start>today()?'scheduled':'ended':c.status;
+        const labels={submitted:'Awaiting review',changes:'Changes requested',live:'Live',withdrawn:'Withdrawn',scheduled:'Scheduled',ended:'Ended'};
+        return `<article class="retailer-offer"><img src="${safe(campaignImage(c))}" alt=""><div>
+          <span class="hub-status" data-status="${safe(status)}">${safe(labels[status])}</span>
+          <h3>${safe(c.title)}</h3><small>${branchDate(c.start)} – ${branchDate(c.end)}</small>
+          ${status==='changes'?`<p class="hub-feedback">${safe(c.reviewNote)}</p>${link(pathFor('submit-promotion',account.store,c.id),'Revise offer '+icon('arrow'),'hub-text-link')}`:''}
+          ${status==='live'?link(pathFor('promotion',c.id),'View shopper offer '+icon('northeast'),'hub-text-link'):''}</div></article>`;
+      }).join(''):'<p>Your submissions will appear here. Marketing reviews each offer before it goes live.</p>'}
+      </section>${summary}
+    </div>
+    <section class="hub-panel hub-store-details"><h2>Check your listing</h2>
+    <p>${safe(placeLocation(place))} · ${safe(place?.phone || 'Phone unconfirmed')}</p>
+    ${link(pathFor('place',account.store),'View public details','hub-text-link')}
     ${week?.pending ? '<p>Change awaiting marketing review.</p>' : `<form class="campaign-form" id="listing-proposal">
       <input type="hidden" name="id" value="${safe(account.store)}">
       <label>Changes for marketing<textarea name="note" maxlength="500" rows="4" required placeholder="Public hours, shop number or business telephone"></textarea></label>
       <button class="pill primary">Send for review</button></form>`}</section>
-      <section class="hub-panel"><h2>Submit an offer</h2><p>Send a campaign to Newmarket marketing for approval.</p>${link(pathFor('submit-promotion', account.store),'Create submission','pill primary')}</section>
-      <section class="hub-panel"><h2>Weekend Pass</h2><p>Confirm vouchers at the till for your store.</p>${link(pathFor('redeem-pass', account.store),'Open redemption','pill')}</section>
-    </div>`;
+    `;
 }
 
 const storeOptions = selected => [...places].sort((a,b) => a.name.localeCompare(b.name)).map(place =>
@@ -135,20 +219,27 @@ export function directoryView(selected) {
 
 export function accountView() {
   const list = staff.accounts.map(account => `<li><div><strong>${safe(account.name)}</strong><small>${safe(account.id)} · ${account.role === 'marketing' ? 'Marketing' : safe(findPlace(account.store)?.name)} · ${account.active ? 'Active' : 'Disabled'}</small></div>
-    ${account.id !== staff.account?.id && account.active ? `<form data-studio-form="staff-disable"><input type="hidden" name="id" value="${safe(account.id)}"><button class="pill">Disable</button></form>` : ''}</li>`).join('');
+    ${account.id !== staff.account?.id && account.active && !account.presenter ? `<div class="hub-actions"><form data-studio-form="staff-pair">
+    <input type="hidden" name="id" value="${safe(account.id)}">
+    <button class="pill">One-time code</button></form><form data-studio-form="staff-disable"><input type="hidden" name="id" value="${safe(account.id)}"><button class="pill">Disable</button></form></div>` : ''}</li>`).join('');
   return studioPageHeading('Staff access', 'Give each person their own account. Retailer access is scoped to one store.') +
-    `<div class="hub-detail-grid"><section class="hub-panel"><h2>Issue or reissue access</h2>
+    `${staff.issued ? `<div class="studio-share-kit" data-issued-code>
+      <label>${staff.issued.expiresAt?'One-time code':'Personal code'} for ${safe(staff.issued.account.id)}
+        <input readonly autocomplete="off" type="password" data-share-link value="${safe(staff.issued.code)}"></label>
+      <p>${staff.issued.expiresAt?'Valid once for 10 minutes.':'Save privately now.'} This code hides in 60 seconds or when you leave the page.</p>
+      <button type="button" class="pill" data-action="copy-studio-code">Copy code</button>
+      <button type="button" class="pill" data-action="show-issued">Show</button>
+      <button type="button" class="pill" data-action="hide-issued">Done</button></div>` : ''}
+    <div class="hub-detail-grid"><section class="hub-panel"><h2>Issue or reissue access</h2>
       <form id="staff-issue" class="campaign-form">
       <label>Full name<input name="name" maxlength="80" required></label>
       <label>Account ID<input name="id" maxlength="80" placeholder="name or work email" required></label>
       <label>Role<select name="role"><option value="retailer">Retailer</option><option value="marketing">Marketing</option></select></label>
-      <label>Store for retailer access<select name="store"><option value="">Choose a store</option>${storeOptions()}</select></label>
+      <label>Store for retailer access<select name="store" required><option value="">Choose a store</option>${storeOptions()}</select></label>
       <p class="hub-form-note">Reissuing an account closes its previous sessions.</p>
       <button class="pill primary">Issue personal access code</button></form>
-      ${staff.issued ? `<div class="studio-share-kit"><label>Access code for ${safe(staff.issued.account.id)}
-        <input readonly data-share-link value="${safe(staff.issued.code)}"></label>
-        <button type="button" class="pill" data-action="copy-studio-code">Copy code</button></div>` : ''}</section>
-      <section class="hub-panel"><h2>Staff accounts</h2><ul class="studio-admin-list">${list}</ul></section></div>`;
+      </section>
+      <section class="hub-panel"><h2>Staff accounts</h2><p>Give an existing team member a single-use code after verifying their identity in person. It expires in 10 minutes.</p><ul class="studio-admin-list">${list}</ul></section></div>`;
 }
 
 export function auditView(campaigns) {

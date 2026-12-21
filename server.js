@@ -60,8 +60,12 @@ app.get('/index.html', (_req, res) => {
   res.sendFile(join(staticRoot, 'index.html'));
 });
 
-const port = Number(process.env.PORT) || 3000;
-const host = process.env.HOST || '0.0.0.0';
-app.listen(port, host, () => {
-  console.log(`Mall at Newmarket server listening on http://${host}:${port}`);
-});
+export default app;
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.PORT) || 3000;
+  const host = process.env.HOST || '0.0.0.0';
+  app.listen(port, host, () => {
+    console.log(`Mall at Newmarket server listening on http://${host}:${port}`);
+  });
+}

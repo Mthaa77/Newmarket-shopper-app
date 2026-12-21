@@ -28,7 +28,6 @@ const groups = [
     ['welcome','home','Welcome screen','About this independent app preview'],
     ['more','user','Visitor tools','Saved places and visitor information'],
     ['support','info','Help and feedback','Contact reception or report a correction'],
-    ['studio','calendar','Promotion Hub','Staff and retailer campaigns'],
   ]],
 ];
 
@@ -131,6 +130,7 @@ export function menuView(visitCount = 0) {
       ${link('#/navigate/arrival',icon('compass')+'<strong>360° view</strong><small>See entrances</small>')}
       ${link('#/events',icon('spark')+'<strong>Trails</strong><small>Earn stamps</small>')}
     </div>
+    ${link('#/studio',icon('storefront')+'<span><strong>Promotion Hub</strong><small>Retailer &amp; marketing sign-in</small></span>'+icon('arrow'),'menu-studio')}
     <div class="menu-tools">
     <label>${icon('search')}<input type="search" placeholder="Search menu" aria-label="Search menu" autocomplete="off"></label>
     <div class="menu-switch" role="group" aria-label="Menu category">
