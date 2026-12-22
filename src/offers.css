@@ -117,6 +117,15 @@
 .nm-deal-copy .pass-panel p{font-size:.9rem;line-height:1.45}
 .nm-deal-copy .pass-panel .pass-code{font-size:1.22rem;letter-spacing:.09em;overflow-wrap:anywhere}
 .nm-deal-copy .pass-panel form{margin-top:13px}
+.nm-deal-copy .pass-time{
+  display:inline-flex;align-items:center;gap:7px;padding:5px 11px;margin:0 0 9px;color:var(--nm-action);
+  background:var(--nm-mint);font-size:.84rem;font-weight:700;font-variant-numeric:tabular-nums;border-radius:30px
+}
+.nm-deal-copy .pass-time::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.nm-deal-copy .pass-time.is-urgent{color:#7e360e;background:#ffe4b7}
+.nm-deal-copy .pass-panel .pass-code{user-select:all;color:var(--nm-ink)}
+.nm-deal-copy .pass-panel:focus:not(:focus-visible){outline:none}
+.nm-deal-copy .pass-voucher{scroll-margin-block:90px}
 .nm-deal-copy .pass-voucher{display:flex;flex-wrap:wrap;align-items:center;gap:13px}
 .nm-deal-copy .pass-voucher>div{flex:1 1 155px}
 .nm-deal-copy .pass-voucher img{max-width:100%;height:auto}
@@ -173,3 +182,30 @@
 }
 :root #main .nm-deal .nm-deal-copy :is(h1,h2){text-shadow:none;color:var(--nm-ink);-webkit-text-fill-color:currentColor}
 .nm-offer-track img{height:0;min-height:100%}
+
+/* A published court event uses the same visual language as a shopper offer. */
+.nm-exhibition{display:grid;grid-template-columns:46% minmax(0,1fr);border-radius:26px;overflow:hidden;background:var(--nm-bg);color:var(--nm-ink);box-shadow:var(--elevated);border:1px solid var(--nm-line)}
+.nm-event-photo{position:relative;min-height:380px;isolation:isolate;background:#10353e}
+.nm-event-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:47% 53%;z-index:-2}
+.nm-event-photo:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 55%,#08272f70)}
+#main .nm-event-label{position:absolute;left:18px;bottom:16px;display:flex;align-items:center;gap:8px;background:#0e303df0;color:#ffe3b4;border:1px solid #ffffff45;padding:10px 16px;font-size:.88rem;font-weight:650;border-radius:99px;margin:0}
+.nm-event-body{padding:clamp(24px,4vw,60px);overflow-wrap:anywhere}
+#main .nm-event-body h1{font:550 clamp(2.35rem,4.5vw,4.25rem)/1.04 var(--display);margin:18px 0;letter-spacing:-.045em;text-wrap:balance}
+#main .nm-event-body .text-link,.nm-event-body dt{display:inline-flex;align-items:center;gap:7px;color:var(--nm-action);font-size:.9rem;font-weight:640}
+#main .nm-event-body .text-link{min-height:44px}
+.nm-event-body dl{display:grid;margin:20px 0 23px}
+.nm-event-body dl>div{display:grid;grid-template-columns:85px minmax(0,1fr);align-items:start;gap:8px;padding:16px 0;border-top:1px solid var(--nm-line)}
+.nm-event-body dd{margin:0;font-weight:640}
+.nm-event-body small{display:block;margin-top:5px;color:var(--nm-muted);font-size:.86rem;line-height:1.55;font-weight:450}
+.nm-event-body .detail-actions{display:flex;flex-wrap:wrap;gap:10px}
+.nm-event-body small.nm-file-note{margin-top:12px}
+@media(max-width:760px){
+  .nm-exhibition{grid-template-columns:1fr;border-radius:20px}
+  .nm-event-photo{min-height:0;height:clamp(155px,48vw,240px)}
+  .nm-event-body{padding:14px 19px 24px}
+  #main .nm-event-body h1{margin:9px 0 14px}
+  .nm-event-body dl{margin:15px 0}
+  .nm-event-body dl>div{grid-template-columns:76px minmax(0,1fr);padding:13px 0}
+  .nm-event-body .detail-actions .pill{flex-grow:1}
+  .nm-event-body small.nm-file-note{text-align:center}
+}

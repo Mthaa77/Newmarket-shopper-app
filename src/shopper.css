@@ -214,6 +214,17 @@ body{line-height:1.5;font-size:1rem}
 #main .store-schedule-head span{color:var(--nm-muted);font-size:.84rem;font-weight:500}
 #main .store-schedule-head span:last-child{flex-basis:100%}
 #main .store-hours{margin-top:8px;font-size:.94rem}
+#main .store-schedule-card .nm-store-today,#main .store-schedule-card .nm-hours-source{
+  display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;
+  color:var(--nm-action);font-weight:600;font-size:.92rem;line-height:1.45;margin:12px 0 0
+}
+#main .store-schedule-card .nm-store-today{background:var(--nm-mint);border-radius:12px;padding:12px}
+#main .nm-hours-source .text-link{display:inline-flex;align-items:center;min-height:44px;gap:5px;color:var(--nm-action)}
+#main .nm-hours-source svg{width:14px;height:14px}
+#main .nm-hours-source span{color:var(--nm-muted);font-size:.78rem;font-weight:500}
+#main .nm-special-hours{border-top:1px solid var(--nm-line);margin-top:7px}
+#main .nm-special-hours summary{font-weight:650;padding:14px 0;cursor:pointer;color:var(--nm-action)}
+#main .store-schedule-card .store-hours>div{border-color:var(--nm-line)}
 #main .detail-copy details[open]>*:not(summary){margin-top:14px}
 #main .nearby-card-status:empty{display:none}
 #main .nearby-card{background:var(--nm-bg);border:1px solid var(--nm-line);box-shadow:none}

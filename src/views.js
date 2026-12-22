@@ -7,6 +7,7 @@ import { brochureHomeLinks, brochureSearch } from './brochure-views.js';
 import { courts } from './brochure-content.js';
 import * as promos from './promotions.js';
 import { today } from './campaigns.js';
+import { groupedHours, hasBranchHours } from './branch-hours.js';
 import { isPublicHoliday } from './public-holidays.js';
 import { publishedPreview, amenities, events, findMatches, findPlace, groups, isOpenNow, localTimeSAST, mall, parking, placeLocation, places, publishedHoursToday, serviceGroups, services, todayHours, tradingHours, tradingStatus } from './data.js';
 import { button, directions, empty, exploreTabs, heading, icon, iconLink, image, link, mapHref, pathFor, placeCard, placeHref, placeRow, row, safe, searchInput, section, statusBadge } from './ui.js';
@@ -174,7 +175,7 @@ function discoveryRail() {
       ${collections.map(({title,path,photo,countLabel,cta,theme})=>link(path,`
         <img src="/public/media/discover/${photo}.webp" alt="" loading="lazy" width="640" height="500">
         <span class="collection-caption"><span><strong>${safe(title)}</strong><small>${safe(countLabel)}</small></span>${icon('northeast')}</span>`,
-        'collection-card'+(theme && theme!=='gold' ? ' overview-tile--'+theme : ''), `aria-label="${safe(title)}, ${safe(countLabel)}. ${safe(cta)}"`)).join('')}
+        'collection-card'+(theme && theme!=='gold' ? ' overview-tile--'+theme : ''), `aria-description="${safe(cta)}"`)).join('')}
     </div>
   </section>`;
 }
@@ -410,16 +411,25 @@ export function placeView(place,state) {
   const nearby = nearbyPairings(place.id, 3).filter(({ place: peer }) => peer.id !== place.id);
   const nearestGate = nearestGateForPlace(place.id);
   const theme = exploreGroupThemes[place.group] || 'slate';
-  const scheduleRows = tradingHours.map(({ days, hours }, index) => ({
-    days,
-    hours: (place.hours?.[index] ?? (index === 3 ? place.hours?.[2] : '')) || hours,
-  }));
+  const supplied=hasBranchHours(place);
+  const scheduleRows=supplied ? groupedHours(place) : tradingHours;
+  const dateKey=today();
+  const future=Object.entries(place.exceptionHours||{}).filter(([date])=>date>dateKey).sort();
+  const dayLabel=date=>new Intl.DateTimeFormat('en-ZA',{weekday:'short',day:'numeric',month:'short',
+    year:date.slice(0,4)!==dateKey.slice(0,4)?'numeric':undefined,timeZone:'Africa/Johannesburg'}).format(new Date(date+'T12:00:00Z'));
+  const source=place.branchSource?.startsWith('https://') && place.reviewedOn
+    ? `<p class="nm-hours-source">${external(safe(place.branchSource),'Retailer website '+icon('northeast'),'text-link')}
+        <span>Checked ${dayLabel(place.reviewedOn)}</span></p>` : '';
+  const special=future.length ? `<details class="nm-special-hours"><summary>Upcoming changes</summary>
+    <dl class="store-hours">${future.map(([date,hours])=>`<div><dt>${dayLabel(date)}</dt><dd>${safe(hours)}</dd></div>`).join('')}</dl></details>` : '';
   const storeHours = `<div class="store-schedule-card">
     <div class="store-schedule-head">
       <h3>Trading hours</h3>${rawStatus.state === "unknown" ? `<span>${safe(rawStatus.label)}</span>` : ""}
-      <span>${place.hours?.some(Boolean) ? 'Store hours where available. Other days show centre hours.' : 'Published centre hours. Retailer hours may differ.'}</span>
+      <span>${supplied ? (place.id==='dis-chem'?'Store hours. Clinic and service hours may differ.':'Regular store hours · SAST') : 'Published centre hours. Retailer hours may differ.'}</span>
     </div>
+    ${rawStatus.custom?`<p class="nm-store-today"><strong>Today${place.exceptionHours?.[dateKey]?' · Special hours':''}</strong>${safe(rawStatus.hours)}</p>`:''}
     <dl class="store-hours">${scheduleRows.map(entry => `<div><dt>${safe(entry.days)}</dt><dd>${safe(entry.hours)}</dd></div>`).join('')}</dl>
+    ${special}${source}
   </div>`;
   const locationAction = place.destination
     ? external(googleDirections('driving', place.destination), `${icon('map')} Get directions`, 'pill primary')
@@ -697,7 +707,8 @@ export function sharedVisitView(stopIds) {
       </div>
     </section>`;
 }
-export const eventsView = (state={}) => `${heading('Things to do','Meet for a meal, load a curated 3-stop trail or make time for a workout.')}
+export const eventsView = (state={},exhibitions='') => `${heading('Things to do','Meet for a meal, load a curated 3-stop trail or make time for a workout.')}
+  ${exhibitions}
   ${section('Curated 3-stop mall trails',`<p>Explore at your own pace. Stamps are souvenirs, with no purchase or prize attached.</p><div class="passport-trails">${mallTrails.map((trail,index) => {
     const placesList = trail.stops.map(findPlace).filter(Boolean);
     return `<article class="passport-trail-card">

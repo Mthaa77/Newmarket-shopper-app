@@ -1,3 +1,4 @@
+import { groupedHours, hasBranchHours } from './branch-hours.js';
 import { siteHref } from './site-units.js';
 import {
   findMatches, findPlace, groups, isOpenNow, mall, placeLocation, places,
@@ -320,7 +321,7 @@ function renderDirectoryCard(place, stateSavedSet, theme) {
         <p>${safe(place.description)}.</p>
         ${primaryPhone ? `<p><strong>Phone:</strong> <a class="text-link" href="tel:${safe(primaryPhone.replace(/[^0-9+]/g, ''))}">${safe(primaryPhone)}</a></p>` : '<p><strong>Enquiries:</strong> Assisted via mall reception (' + safe(mall.phone) + ')</p>'}
         ${gate ? `<p><strong>Best entrance:</strong> ${link(pathFor('navigate', 'arrival', gate.id, 'streetview'), `Gate ${safe(gate.label)} · ${safe(gate.road)} (360°)`, 'text-link')}</p>` : ''}
-        <p><strong>Trading:</strong> ${place.hours?.length ? `Mon–Fri ${safe(place.hours[0])} · Sat ${safe(place.hours[1] || place.hours[0])} · Sun ${safe(place.hours[2] || 'Check store')}` : `Weekdays ${safe(tradingHours[0].hours)} at the centre. Confirm individual hours.`}</p>
+        <p><strong>Trading:</strong> ${hasBranchHours(place) ? groupedHours(place,true).map(row=>safe(row.days+' '+row.hours)).join(' · ') : `Weekdays ${safe(tradingHours[0].hours)} at the centre. Confirm individual hours.`}</p>
       </div>
     </details>
     <div class="directory-card-actions">

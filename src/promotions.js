@@ -253,8 +253,8 @@ function catalogueCard(c, state = {}) {
       <div class="promo-editorial-actions">
         ${link(pathFor('promotion', c.id), `View deal ${icon('arrow')}`, 'promo-card-open')}
         <div class="promo-editorial-toggles">
-          <button type="button" class="promo-toggle-btn${saved ? ' is-saved' : ''}" data-promo="bookmark" data-id="${safe(c.id)}" aria-pressed="${saved}" aria-label="${saved ? 'Remove saved offer' : 'Save offer'}">${icon('heart')}<span>${saved ? 'Saved' : 'Save'}</span></button>
-          ${store ? `<button type="button" class="promo-toggle-btn${pinned ? ' is-pinned' : ''}" data-promo="stop" data-id="${safe(c.store)}" aria-pressed="${pinned}" aria-label="${pinned ? 'Remove store from My Visit' : 'Add store to My Visit'}">${icon(pinned ? 'check' : 'pin')}<span>${pinned ? 'In Visit' : 'Pin stop'}</span></button>` : ''}
+          <button type="button" class="promo-toggle-btn${saved ? ' is-saved' : ''}" data-promo="bookmark" data-id="${safe(c.id)}" aria-pressed="${saved}" aria-label="${saved ? 'Saved · Remove saved offer' : 'Save offer'}">${icon('heart')}<span>${saved ? 'Saved' : 'Save'}</span></button>
+          ${store ? `<button type="button" class="promo-toggle-btn${pinned ? ' is-pinned' : ''}" data-promo="stop" data-id="${safe(c.store)}" aria-pressed="${pinned}" aria-label="${pinned ? 'In Visit · Remove store from My Visit' : 'Pin stop · Add store to My Visit'}">${icon(pinned ? 'check' : 'pin')}<span>${pinned ? 'In Visit' : 'Pin stop'}</span></button>` : ''}
         </div>
       </div>
     </div>
@@ -680,13 +680,16 @@ export async function handleForm(form, route) {
   }
   if (name === 'directory-select') return { message: 'Listing opened', to: studioPath('directory', b.id) };
   if (name === 'directory-update') {
-    const { record } = await studioRequest({ ...b, action: 'directory' });
+    const {record,reviewClosed} = await studioRequest({ ...b, action: 'directory' });
+    window.dispatchEvent(new Event('directory-changed'));
     await Promise.all([refreshDirectory(), loadAdmin()]);
-    return record ? 'Directory update published' : '';
+    return record ? reviewClosed?'Listing published and request resolved':'Directory update published' : '';
   }
   if (name === 'demo-login') {
     await present(b.role,b.code);
-    return {message:'Presentation opened',to:studioPath()};
+    const destination=b.role==='marketing' && ['exhibitions','live','access','reports','campaigns'].includes(route[1])
+      ? studioPath(...route.slice(1)) : studioPath();
+    return {message:'Presentation opened',to:destination};
   }
   if (name === 'staff-pair') {
     const result = await studioRequest({action:'pair',id:b.id});

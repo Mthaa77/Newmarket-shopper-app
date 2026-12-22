@@ -1,3 +1,4 @@
+import { branchFields } from './branch-hours.js';
 import { findPlace, places, centreExceptions, tradingHours } from './data.js';
 
 const original = new Map(places.map(place => [place.id, { ...place }]));
@@ -40,6 +41,13 @@ export function readDirectoryUpdate({ id, name, phone, unit, description, ...fie
   if (exceptionHours === null) return null;
   const schedule = { hours, ...(exceptionHours ? { exceptionHours } : {}) };
   if (id === centreId) return schedule;
+  // The Monday field retains its old name for existing integrations.
+  // An explicitly blank day is unconfirmed, never an invitation to guess.
+  if (branchFields.slice(1,5).some(day=>Object.hasOwn(fields,day))) {
+    const weekdays=branchFields.slice(0,5).map(day=>Object.hasOwn(fields,day)?parseHours(fields[day],true):hours[0]);
+    if (weekdays.includes(null)) return null;
+    if (weekdays.some(value=>value!==hours[0])) schedule.weekdays=weekdays;
+  }
   const limits = { name: 100, phone: 80, unit: 35, description: 400 };
   const values = { name, phone, unit, description };
   if (Object.entries(limits).some(([key, max]) => typeof values[key] !== 'string' || values[key].trim().length > max) ||
@@ -50,7 +58,8 @@ export function readDirectoryUpdate({ id, name, phone, unit, description, ...fie
 export function applyDirectory(records) {
   for (const [id, baseline] of original) {
     const record = Object.hasOwn(records, id) ? records[id] : {};
-    Object.assign(findPlace(id), { hours: undefined, exceptionHours: undefined }, baseline, record, { referenceName: baseline.name, mapUnitChanged: record.unit !== undefined && record.unit !== baseline.unit });
+    Object.assign(findPlace(id), { hours:undefined, weekdays:undefined, exceptionHours:undefined,
+      branchSource:undefined, reviewedOn:undefined, revision:undefined, checkedAt:undefined }, baseline, record, { referenceName: baseline.name, mapUnitChanged: record.unit !== undefined && record.unit !== baseline.unit });
   }
   const centreHours = records[centreId]?.hours;
   for (const date of Object.keys(centreExceptions)) delete centreExceptions[date];

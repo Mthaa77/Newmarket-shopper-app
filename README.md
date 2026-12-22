@@ -2,6 +2,10 @@
 
 An independent, mobile-first guide to Mall at Newmarket in Alberton. See [shopper research and preview notes](docs/NEWMARKET-RESEARCH.md) for the comparison, design decisions and verification plan.
 
+## Promotion Hub preview
+
+See the [five-minute walkthrough, backend audit and verification steps](docs/HUB-DEMO.md). The protected demo uses an isolated namespace, named staff access and a separate presenter sign-in. Start at `/#/studio` or open **More → Promotion Hub**. In this preview, all campaigns, passes and exhibition enquiries are examples. The presentation environment takes precedence over the general setup notes below.
+
 ## Run locally
 
 Use Node.js 20 or newer. The preview build serves the packaged directory and links to retailers when campaign storage is unavailable. The local Express server serves `dist/` in production mode.
@@ -79,7 +83,7 @@ Run `TEST_REDIS_REST_URL=<local Redis REST bridge URL> npm test` to include the 
 
 ## Staff accounts, directory and launch handover
 
-The current Promotion Studio supports a named-account rollout. Use a preview deployment with a separate Redis database where possible. If you reuse the project database, give the preview its own `PROMOTIONS_PREVIEW_NAMESPACE` so it cannot share campaign, account, directory, audit or voucher records with production.
+Promotion Hub supports a named-account rollout. Use a preview deployment with a separate Redis database where possible. If you reuse the project database, give the preview its own `PROMOTIONS_PREVIEW_NAMESPACE` so it cannot share campaign, account, directory, audit or voucher records with production.
 
 1. Set `PROMOTION_NAMED_ACCOUNTS=1` and a randomly generated `PROMOTION_BOOTSTRAP_KEY` in the preview scope. Configure Redis and a separate `PROMOTION_ADMIN_KEY` as described above. The admin key is still needed by the service configuration. Named mode rejects shared marketing keys, legacy retailer invite tokens and shared till keys.
 2. Deploy the upgrade branch as a Vercel Preview. Set `STUDIO_URL` to that deployment's URL, then create the first marketing account with a unique ID. Use the existing authenticated preview access mechanism if the preview is protected.

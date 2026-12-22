@@ -1,4 +1,4 @@
-import { staff, concealCode, studioRequest } from './studio-admin.js';
+import { staff, concealCode, refreshDirectory, studioRequest } from './studio-admin.js';
 import { clearPrivateData, syncWorkspace, refresh, present, flushInteractions } from './promotions.js';
 import { updateCampaignPreview } from './studio-hub.js';
 import { today } from './campaigns.js';
@@ -98,6 +98,7 @@ export function connectHub(root,{render,openPath,toast}) {
   });
   // Prevent stale role-specific controls on another tab or a restored page.
   window.addEventListener('staff-changed',()=>channel?.postMessage('staff'));
+  window.addEventListener('directory-changed',()=>channel?.postMessage('directory'));
   window.addEventListener('offers-changed',()=>channel?.postMessage('offers'));
   channel?.addEventListener('message',async ({data})=>{
     if (data==='staff') {
@@ -107,6 +108,12 @@ export function connectHub(root,{render,openPath,toast}) {
         await checkSession();
       }
     } else if (data==='offers' && offerRoute()) await refreshOffers();
+    else if (data==='directory' && !staffRoute() && navigator.onLine) {
+      const page=location.href;
+      await refreshDirectory();
+      if (page===location.href && /^#\/(home|place|directory|promotions?|offers?)(\/|$)/.test(location.hash)
+          && !root.querySelector('form :focus,input:focus,dialog[open],.photo-gallery :focus')) refreshPage();
+    }
   });
   async function refreshOffers() {
     const page=location.href;
@@ -161,7 +168,7 @@ export function connectHub(root,{render,openPath,toast}) {
       control.disabled=true;
       try {
         if (staff.account.role!=='retailer') await present('retailer');
-        if (control.isConnected && staff.account.role==='retailer') openPath('#/redeem-pass/'+staff.account.store);
+        if (control.isConnected && staff.account.role==='retailer') openPath('#/redeem-pass/'+staff.account.store,{demoCampaign:control.dataset.campaign});
       } catch (error) {toast(error.message);}
       finally {control.disabled=false;}
     }
@@ -171,10 +178,10 @@ export function connectHub(root,{render,openPath,toast}) {
       try {
         await present(control.dataset.role);
         if (control.isConnected) {
-          const target='#/studio';
+          const target=control.hasAttribute('data-results')?'#/studio/live':'#/studio';
           if(location.hash===target)render({scroll:0,focus:'main'});
           else openPath(target);
-          toast(staff.account.role==='marketing'?'Marketing workspace opened':'Retailer workspace opened');
+          if (!control.hasAttribute('data-results')) toast(staff.account.role==='marketing'?'Marketing workspace opened':'Retailer workspace opened');
         }
       } catch (error) {toast(error.message);}
       finally {control.disabled=false;control.removeAttribute('aria-busy');}

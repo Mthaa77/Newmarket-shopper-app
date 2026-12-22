@@ -1,3 +1,4 @@
+import { hasBranchHours } from './branch-hours.js';
 import { exhibitionStudioPanel } from './exhibition-ui.js';
 import { active, covers, today } from './campaigns.js';
 import { places, findPlace } from './data.js';
@@ -7,6 +8,7 @@ import { trustMetadata } from './mall-experience.js';
 import { icon, link, pathFor, safe } from './ui.js';
 import { placementView, reportView, signView, studioPageHeading } from './studio-tools.js';
 import { accountView, auditView, directoryView, retailerHome, staff, staffLogin, codeInput } from './studio-admin.js';
+import { resultsBoard } from './live-results.js';
 import { passStudio } from './weekend-pass.js';
 
 const sections = [
@@ -94,7 +96,8 @@ function identityBar() {
 
 function hubShell(content, current, preview, unlocked) {
   const tabs = staff.enabled ? [
-    ...sections.filter(([route]) => route !== 'retailers'),
+    sections[0], ['live','target','Live results'],
+    ...sections.slice(1).filter(([route]) => route !== 'retailers'),
     ['directory','list','Directory & hours'], ['access','info','Staff access'], ['activity','clock','Activity'],
   ] : [...sections];
   if (staff.enabled || preview === 'Device preview') tabs.push(['exhibitions','calendar','Exhibitions']);
@@ -185,7 +188,7 @@ function overview({ campaigns, week, demoEnabled }) {
   const withPhone = places.filter(place => Boolean(place.phone)).length;
   const directoryHealth = [
     ['Published listings', number(places.length), 'Directory records'],
-    ['Retailer schedules', number(places.filter(p=>p.hours?.some(Boolean)).length), 'At least one day supplied'],
+    ['Retailer schedules', number(places.filter(p=>hasBranchHours(p)).length), 'At least one day supplied'],
     ['Listing requests', number(staff.reviews.length), 'Awaiting marketing review'],
     ['Mapped shop pins', number(mappedPins), 'Interactive layout coverage'],
     ['Direct tenant lines', number(withPhone), 'With published phone numbers'],
@@ -205,7 +208,7 @@ function overview({ campaigns, week, demoEnabled }) {
     ${staff.enabled ? `<details class="hub-panel hub-priorities"><summary>Directory priorities · ${staff.reviews.length} requests</summary>
     ${link(studioPath('directory'),'Review listings','pill primary')}
     <h3>Missing pins or hours</h3>
-    ${places.filter(p=>!shopPins[p.id] || !p.hours?.some(Boolean)).map(p=>`<p>${link(studioPath('directory',p.id),safe(p.name),'text-link')} · ${[!shopPins[p.id] && 'Pin',!p.hours?.some(Boolean) && 'Hours'].filter(Boolean).join(' + ')}</p>`).join('')}</details>` : ''}
+    ${places.filter(p=>!shopPins[p.id] || !hasBranchHours(p)).map(p=>`<p>${link(studioPath('directory',p.id),safe(p.name),'text-link')} · ${[!shopPins[p.id] && 'Pin',!hasBranchHours(p) && 'Hours'].filter(Boolean).join(' + ')}</p>`).join('')}</details>` : ''}
     <section class="hub-panel hub-trust-panel" aria-label="Directory and governance health">
       <div class="hub-panel-head">
         <div>
@@ -219,7 +222,7 @@ function overview({ campaigns, week, demoEnabled }) {
         </div>
       </div>
       <dl class="hub-trust-metrics">
-        ${directoryHealth.map(([label,value,detail]) => `<div><dt>${safe(label)}</dt><dd>${safe(value)}</dd><small>${safe(detail)}</small></div>`).join('')}
+        ${directoryHealth.map(([label,value,detail]) => `<div><dt>${safe(label)}</dt><dd>${safe(value)}<small>${safe(detail)}</small></dd></div>`).join('')}
       </dl>
     </section>`;
 }
@@ -372,8 +375,8 @@ function retailerInvites(invitation) {
 function publicWalkthrough(storeId) {
   const store = findPlace(storeId);
   const covered = places.filter(p=>shopPins[p.id]).length;
-  const hours = places.filter(p=>p.hours?.some(Boolean)).length;
-  const values = store ? [['Unit',store.unit||'Pending'],['Shop pin',shopPins[store.id]?'Mapped':'Pending'],['Opening hours',store.hours?.some(Boolean)?'Supplied':'Pending']] :
+  const hours = places.filter(p=>hasBranchHours(p)).length;
+  const values = store ? [['Unit',store.unit||'Pending'],['Shop pin',shopPins[store.id]?'Mapped':'Pending'],['Opening hours',hasBranchHours(store)?'Supplied':'Pending']] :
     [['Directory listings',places.length],['Mapped shops',covered],['Missing pins',places.length-covered],['Hours supplied',hours]];
   const cards = values.map(([label,value])=>`<article><span>${safe(label)}</span><strong>${safe(String(value))}</strong></article>`).join('');
   return `<section class="hub-panel"><p>Read-only preview · Public directory</p>
@@ -402,15 +405,16 @@ export function studioHub({ tab='overview', selected, mode, admin, previewDeploy
   const path = tab === 'new' || tab === 'edit' ? 'campaigns' : tab;
   const views = {
     overview: () => overview({campaigns,week,demoEnabled}),
+    ...(staff.enabled ? {live:()=>resultsBoard(previewDeployment)} : {}),
     campaigns: () => current ? campaignView(current) : campaignsView(campaigns,selected),
     new: () => campaignComposer(),
     edit: () => current && (current.status === 'submitted' || (staff.enabled && current.status === 'approved')) ? campaignComposer(current) : campaignsView(campaigns),
-    links: () => placementView(campaigns,{ report, latestPlacement, selected, shared:mode === 'live' }),
+    links: () => placementView(campaigns,{ report, latestPlacement, selected, shared:mode === 'live', presentation:staff.presentation }),
     passes: () => studioPageHeading('Weekend Pass','Set voucher availability and prepare the till team for redemptions.')+
       (mode === 'live' ? passStudio(campaigns,issuedStaffKey,selected,staff.enabled) : '<p class="hub-panel">Weekend Passes use shared preview storage.</p>'),
     reports: () => reportView(campaigns,report,reportSelection ?? chosenCampaign),
     wayfinding: () => signView(report,signPoint,mode === 'live'),
-    ...(staff.enabled || mode === 'preview' ? { exhibitions: () => exhibitionStudioPanel(mode === 'preview') } : {}),
+    ...(staff.enabled || mode === 'preview' ? { exhibitions: () => exhibitionStudioPanel(mode === 'preview',selected) } : {}),
     ...(staff.enabled ? {
       directory: () => directoryView(selected),
       access: accountView,

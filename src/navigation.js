@@ -11,7 +11,7 @@ const groups = [
     ['about-mall','info','About Newmarket','Our story and the precinct'],
     ['promotions','tag','Promotions','Browse retailer offers'],
     ['exhibitions','calendar','Exhibition Courts','Compare courts, rates and locations'],
-    ['events','spark','Things to do','Trails, stamps and more'],
+    ['events','spark','Things to do','What’s on, exhibitions and trails'],
     [['explore','precinct'],'compass','Newmarket precinct','Entrances and nearby landmarks'],
     ['favourites','heart','Favourites','Stores you’ve saved'],
   ]],

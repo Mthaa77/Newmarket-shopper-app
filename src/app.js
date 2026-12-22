@@ -6,6 +6,7 @@ import { exhibitionEventPlaceholder, exhibitionPanel, handleExhibitionForm, hydr
 import { shopperHeader, animateDock, captureDock, dismissMenu, navigationDock, menuView, connectMenu, tabs, updateVisitBadge } from './navigation.js';
 import { preferences, applyPreferences, autoplayEnabled, reduceMotion, settingsView, writePreference } from './settings.js';
 import { connectGallery } from './gallery.js';
+import { connectResultsBoard } from './live-results.js';
 import { connectHub, formNotice } from './hub-connection.js';
 import { directoryStatus, staff, concealCode } from './studio-admin.js';
 import { directoryNotice, loadDirectorySnapshot } from './offline.js';
@@ -65,7 +66,7 @@ let spotlightTimer;
 let stopGallery;
 let carouselPreferencesSignal;
 let revealObserver;
-let renderedPath;
+let renderedPath, stopResults;
 let lastPageId = 0;
 let renderedHomeContent;
 let pendingNavigation;
@@ -177,6 +178,8 @@ function revealArrivalPreview(stage) {
 
 function render({scroll = window.scrollY, focus = '', preserveGallery = false} = {}) {
   if (pendingNavigation) return;
+  stopResults?.();
+  stopResults=undefined;
   if (staff.issued && location.hash!=='#/studio/access') concealCode();
   const existingGallery = preserveGallery ? app.querySelector('.photo-gallery') : null;
   stopPassCamera();
@@ -223,8 +226,9 @@ function render({scroll = window.scrollY, focus = '', preserveGallery = false} =
     const tabsScroll=previousTabs?.scrollLeft || 0;
     const previousTab=previousTabs?.querySelector('[aria-current="page"]')?.getAttribute('href');
     app.innerHTML = storeTools
-      ? retailerShell(page==='submit-promotion'?promos.retailerSubmission(id,option):staffView(id,option))
+      ? retailerShell(page==='submit-promotion'?promos.retailerSubmission(id,option):staffView(id,option,current.demoCampaign))
       : promos.studio(id,option);
+    delete current.demoCampaign;
     if (renderedPath!==location.hash) {
       app.querySelector('.hub-main')?.classList.add('hub-enter');
       if (page==='studio' && !id && renderedPath &&
@@ -240,6 +244,7 @@ function render({scroll = window.scrollY, focus = '', preserveGallery = false} =
         selected.offsetLeft + (selected.clientWidth-tabs.clientWidth)/2;
     }
     applyCampaignFilter(app);
+    stopResults=connectResultsBoard(app);
     const form = app.querySelector('#campaign-submit');
     const issued = app.querySelector('[data-issued-code] input');
     if (issued && staff.issued) requestAnimationFrame(()=>{ if (issued.isConnected) issued.focus(); });
@@ -308,7 +313,7 @@ function render({scroll = window.scrollY, focus = '', preserveGallery = false} =
 
     case 'offer': content = promos.catalogue(undefined,undefined,state,current.offerQuery || ''); break;
     case 'account': case 'rewards': case 'notifications': content = views.moreView(state); break;
-    case 'events': content = views.eventsView(state) + exhibitionEventPlaceholder(); break;
+    case 'events': content = views.eventsView(state,exhibitionEventPlaceholder()); break;
     case 'exhibition-event': content = exhibitionEventPlaceholder(id); break;
     case 'exhibitions': content = exhibitionPanel(id); break;
     case 'about-mall': content = aboutMallView(); break;
@@ -1660,6 +1665,11 @@ app.addEventListener('submit',async event => {
         } else {
           toast(message);
           render();
+          if (formId==='pass-claim' || formId==='pass-status') {
+            const passPanel=app.querySelector('.pass-panel');
+            passPanel?.focus({preventScroll:true});
+            passPanel?.scrollIntoView({block:'center',behavior:reduceMotion()?'instant':'smooth'});
+          }
         }
       }
     } catch (error) {

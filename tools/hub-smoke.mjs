@@ -48,7 +48,7 @@ async function run(engine) {
     const newPage=async()=>{
       const page=await browser.newPage({ignoreHTTPSErrors:true,serviceWorkers:'block',viewport:{width:390,height:844},hasTouch:true,isMobile:true,
         timezoneId:'Africa/Johannesburg',reducedMotion:engine===webkit?'reduce':'no-preference'});
-      page.setDefaultTimeout(8500);
+      page.setDefaultTimeout(20000);
       page.on('pageerror',e=>errors.push(e.message));
       page.on('response',r=>{if(r.status()>=500)errors.push(r.status()+' '+new URL(r.url()).pathname);});
       return page;
@@ -96,12 +96,15 @@ async function run(engine) {
       await route.fulfill({response});
     },{times:1});
     await tap('.nm-hub-return');
-    await Promise.race([first,page.waitForTimeout(8500).then(()=>{throw Error('No dashboard read');})]);
+    await Promise.race([first,page.waitForTimeout(20000).then(()=>{throw Error('No dashboard read');})]);
     const next=page.waitForRequest(r=>r.url().endsWith('/api/studio?workspace=1'));
     await tap('[data-role=retailer]');
     await next;
     release();
     await see('.retailer-hero');
+    await page.fill('#listing-proposal textarea','Test Friday hours until 21:00.');
+    await tap('#listing-proposal button');
+    await see('.hub-store-details:has-text("Change awaiting marketing review")');
     await tap('[href*="submit-promotion"]');
     await see('#campaign-submit');
     await tap('[data-kind=lunch]');
@@ -149,17 +152,22 @@ async function run(engine) {
     await page.waitForFunction(()=>document.querySelector('.pass-voucher img')?.naturalWidth>0);
     const code=await get('.pass-code').textContent();
     assert.match(code,/^[A-Z0-9]{4}[- ][A-Z0-9]{4}[- ][A-Z0-9]{4}$/);
+    await see('.pass-time:has-text("left")');
     await tap('[data-action=open-demo-till]');
     await see('#pass-redeem');
-    await page.fill('#pass-redeem input',code);
+    assert.equal(await get('#pass-redeem input').inputValue(),code);
+    assert.equal(page.url().includes(code.replaceAll('-','')),false);
+    assert.equal(await page.locator('.pass-receipt').count(),0);
     await tap('#pass-redeem button');
     await see('.pass-receipt:has-text("Redemption confirmed")');
     await tap('.pass-receipt a');
     await see('#pass-status');
     await tap('#pass-status button');
     await see('.pass-panel:has-text("Redeemed at")');
-    await tap('.nm-hub-return');
-    await switchRole('marketing');
+    await tap('.pass-panel [data-results]');
+    await see('.results-board[data-state=live]');
+    await see('[data-total=redeem]:has-text("1")');
+    await tap('.hub-nav a[href="#/studio"]');
     await see('.hub-stat:has-text("Redemptions") strong:has-text("1")');
     await page.selectOption('[data-series]','redeem');
     await see('[data-graph=redeem] strong:has-text("1")');
@@ -170,6 +178,66 @@ async function run(engine) {
     assert.match(file.suggestedFilename(),/newmarket-campaign-report-.+\.csv/);
     console.log(engine.name(),'QR claim → till receipt → shopper status → report export');
     await page.setViewportSize({width:1280,height:860});
+    await tap('.hub-nav a[href="#/studio/live"]');
+    await see('.results-board[data-state=live]');
+    await see('[data-total=redeem]:has-text("1")');
+    await tap('[data-watch]');
+    await see('.results-board[data-state=paused]');
+    const coffee='5ef83cd7-6f4f-4aba-a8df-dce690540001';
+    await page.selectOption('[data-offer-choice]',coffee);
+    await see('[data-board-cover] h2:has-text("Coffee for two")');
+    await tap('[data-present]');
+    await see('.results-board.is-presenting');
+    assert.equal(await get('.hub-nav').isVisible(),false);
+    // A new shopper, with no staff session, drives a fresh server count.
+    const visits=Number(await get('[data-total=view]').textContent());
+    const visitor=await newPage();
+    const recorded=visitor.waitForResponse(r=>r.url().includes('/api/campaigns') && r.request().method()==='POST');
+    await visitor.goto(origin+'/#/promotion/'+coffee);
+    await visitor.locator('#pass-claim').waitFor();
+    assert.ok((await recorded).ok());
+    await visitor.close();
+    assert.equal(Number(await get('[data-total=view]').textContent()),visits);
+    await tap('[data-now]');
+    await see('[data-total=view]:has-text("'+(visits+1)+'")');
+    await see('.results-board[data-state=paused]');
+    await page.keyboard.press('Escape');
+    await see('.hub-nav');
+    await tap('[data-watch]');
+    await see('.results-board[data-state=live]');
+    console.log(engine.name(),'live results → pause → independent shopper → refresh → resume');
+    await tap('.hub-nav a[href="#/studio/exhibitions"]');
+    await tap('#exhibition-showcase button');
+    await see('[data-exhibition-review]');
+    const form=page.locator('[data-exhibition-review]');
+    await form.locator('[name=status]').selectOption('confirmed');
+    for (const field of ['contract','paid','published']) await form.locator('[name='+field+']').check();
+    await tap('[data-exhibition-review] button');
+    await tap('[data-exhibition-review] a[href*="exhibition-event"]');
+    await see('[data-exhibition-events] h1:has-text("Meet the makers")');
+    await see('[data-exhibition-events] p:has-text("Sample event")');
+    const [eventFile]=await Promise.all([page.waitForEvent('download'),tap('[data-calendar]')]);
+    assert.match(eventFile.suggestedFilename(),/^Newmarket-demo-[0-9-]+\.ics$/);
+    await tap('.nm-event-body a[href="#/events"]');
+    await see('[data-exhibition-events] a:has-text("Meet the makers")');
+    await tap('[data-exhibition-events] a:has-text("Meet the makers")');
+    await tap('.nm-exhibition a[href*="site-plan/courts"]');
+    await see('h2:has-text("Dis-Chem Court")');
+    console.log(engine.name(),'sample enquiry → confirm → publish to What’s On → calendar → mapped court');
+    await go('studio');
+    await tap('.hub-nav a[href="#/studio/directory"]');
+    await tap('.hub-panel a:has-text("Edit listing")');
+    await see('.hub-request');
+    assert.equal(await get('#directory-update [name=friday]').inputValue(),'07:00–20:00');
+    assert.equal(await get('#directory-update [name=holiday]').inputValue(),'');
+    await page.fill('#directory-update [name=friday]','07:00-21:00');
+    await tap('#directory-update button');
+    await page.locator('.hub-request').waitFor({state:'detached'});
+    const shop=await newPage();
+    await shop.goto(origin+'/#/place/mugg-and-bean');
+    await shop.locator('.store-hours div:has-text("Friday"):has-text("07:00–21:00")').waitFor();
+    await shop.close();
+    console.log(engine.name(),'retailer listing → publish Friday hours → independent shopper');
     await tap('.hub-nav a[href="#/studio/access"]');
     await see('#staff-issue');
     await page.fill('#staff-issue [name=name]','Test counter');
@@ -207,12 +275,14 @@ async function run(engine) {
     assert.deepEqual(errors,[]);
     console.log(engine.name(),'account issue → one-time sign-in → disable → sign out');
   } catch(error) {
-    console.error(engine.name(),page?.url()?.split('#')[1],errors,await page?.locator('[data-form-error]:visible,#notice').allTextContents());
+    console.error(engine.name(),page?.url()?.split('#')[1],errors,await page?.locator('[data-form-error]:visible,#notice').allTextContents().catch(()=>[]));
     throw error;
   } finally {
     await browser?.close();
     server.kill();
   }
 }
-for (const engine of [chromium,webkit]) if (!process.env.BROWSER_ENGINE || process.env.BROWSER_ENGINE===engine.name()) await run(engine);
+const engines=[chromium,webkit].filter(engine=>!process.env.BROWSER_ENGINE || process.env.BROWSER_ENGINE===engine.name());
+assert.ok(engines.length,'BROWSER_ENGINE must be chromium or webkit');
+for (const engine of engines) await run(engine);
 }

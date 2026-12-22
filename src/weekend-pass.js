@@ -6,6 +6,8 @@ import { heading, link, pathFor, safe } from './ui.js';
 const passEntries = new Map();
 const staffSessions = new Map();
 const receipts = new Map();
+const showLiveResults = () => staff.account?.presenter && staff.account.role==='retailer'
+  ? '<button type="button" class="pill primary" data-action="switch-role" data-role="marketing" data-results>Open live results</button>' : '';
 const pending = new Map();
 globalThis.window?.addEventListener?.('staff-cleared',()=>{
   receipts.clear();
@@ -79,17 +81,17 @@ export function passPanel(campaign, active) {
   const held = pass && pass.expiresAt > Date.now() && active;
   const qr = held ? '/api/passes?' + new URLSearchParams({ qr: pass.code, store: pass.store }) : '';
   const content = pass?.redeemedAt
-    ? `<p role="status"><strong>Redeemed at ${localTime(pass.redeemedAt)} SAST</strong></p>`
+    ? `<p role="status"><strong>Redeemed at ${localTime(pass.redeemedAt)} SAST</strong></p>${campaign.presentation?showLiveResults():''}`
     : held ? `<div class="pass-voucher" data-pass-expiry="${pass.expiresAt}">
       <img width="152" height="152" src="${qr}" alt="QR code for staff to scan at the till">
-      <div><p class="pass-code">${formatPass(pass.code)}</p><p>${campaign.presentation?'Use the demo till':`Show this pass at ${safe(findPlace(pass.store)?.name)}`} before <strong>${localTime(pass.expiresAt)} SAST</strong>.</p>
+      <div><span class="pass-time" role="timer" aria-live="off"></span><p class="pass-code">${formatPass(pass.code)}</p><p>${campaign.presentation?'Use the demo till':`Show this pass at ${safe(findPlace(pass.store)?.name)}`} before <strong>${localTime(pass.expiresAt)} SAST</strong>.</p>
       ${campaign.presentation && staff.account?.presenter && pass.store==='mugg-and-bean'?`<div class="hub-demo-till">
         <button type="button" class="pill" data-action="copy-pass">Copy code</button>
-        <button type="button" class="pill" data-action="open-demo-till">Open demo till</button></div>`:''}
+        <button type="button" class="pill primary" data-action="open-demo-till" data-campaign="${safe(campaign.id)}">Open demo till</button></div>`:''}
       <form id="pass-status"><button class="pill">Check pass status</button></form></div></div>`
     : `<p>${pass ? (active ? 'Your previous pass expired.' : 'This campaign has closed.') : `${campaign.presentation?'Demo only.':'Claim when you’re at the till.'} Your single-use pass is held for up to ${holdMinutes} minutes.`}</p>
       ${active && campaign.passLimit ? '<form id="pass-claim"><button class="pill primary">Claim Weekend Pass</button></form>' : ''}`;
-  return `<section class="pass-panel" aria-label="Weekend Pass"><h2>Newmarket Weekend Pass</h2>${content}</section>`;
+  return `<section class="pass-panel" tabindex="-1" aria-label="Weekend Pass"><h2>Newmarket Weekend Pass</h2>${content}</section>`;
 }
 
 export function clearSavedPasses() {
@@ -124,11 +126,10 @@ function staffKey(store) {
   return staffSessions.get(store) || read('sessionStorage', 'newmarket.staff.' + store) || '';
 }
 
-export function staffView(store, scanned) {
+export function staffView(store, scanned, demoCampaign) {
   const tenant = findPlace(store);
   if (!tenant) return heading('Store unavailable', 'Ask Promotion Hub for the redemption page for your store.');
-  const code = typeof scanned === 'string' ? readPassCode(scanned) : '';
-  const receipt = receipts.get(store);
+  const scannedCode = typeof scanned === 'string' ? readPassCode(scanned) : '';
   const title = heading('Redeem a Weekend Pass', tenant.name);
   if (staff.enabled && (staff.account?.role !== 'retailer' || staff.account.store !== store)) {
     return title + (staff.account
@@ -138,6 +139,15 @@ export function staffView(store, scanned) {
   if (!staff.enabled && !staffKey(store)) {
     return title + `<form id="pass-staff-login" method="post" class="campaign-form"><label>Store staff key<input name="secret" type="password" autocomplete="off" required></label><button class="pill primary">Open redemption</button></form>`;
   }
+  // Only a presenter can carry a held demo pass into the till on this device.
+  // The route carries a campaign ID in memory. Actual redemption still requires
+  // a deliberate staff action and the normal server-side pass and store checks.
+  const held = demoCampaign && staff.presentation && staff.account?.presenter && staff.account.store===store
+    ? savedPass(demoCampaign) : null;
+  const prefill = held?.store===store && !held.redeemedAt && held.expiresAt>Date.now();
+  const code = prefill ? held.code : scannedCode;
+  if (prefill) receipts.delete(store);
+  const receipt = receipts.get(store);
   const supportsScan = Boolean(window.BarcodeDetector && navigator.mediaDevices?.getUserMedia);
   return (staff.enabled?link('#/studio','Back to Hub','hub-text-link'):'')+title + `<section class="pass-panel pass-counter">
     ${staff.presentation?'<p class="hub-feedback">Demo till · No in-store value</p>':''}
@@ -145,8 +155,8 @@ export function staffView(store, scanned) {
       <strong>${receipt.alreadyRedeemed ? 'Already redeemed' : 'Redemption confirmed'}</strong>
       <p>${formatPass(receipt.pass.code)} · ${localTime(receipt.pass.redeemedAt)} SAST</p>
       <p>${receipt.alreadyRedeemed ? 'This pass has already been used.' : staff.presentation?'Test redemption recorded. No discount applies.':'Apply the offer at the till.'}</p>
-      ${staff.account?.presenter ? link(pathFor('promotion',receipt.pass.campaign),'Check shopper pass','hub-text-link') : ''}</div>` : ''}
-    <p>Enter the code shown on the shopper’s phone, or open the shopper QR with your phone camera.</p>
+      ${staff.account?.presenter ? `<div class="hub-actions">${link(pathFor('promotion',receipt.pass.campaign),'Check shopper pass','hub-text-link')}${showLiveResults()}</div>` : ''}</div>` : ''}
+    <p>${prefill?'The pass from this device is ready. Check the code and confirm to record one demo redemption.':'Enter the code shown on the shopper’s phone, or open the shopper QR with your phone camera.'}</p>
     <form id="pass-redeem" class="campaign-form"><label>Weekend Pass code<input name="code" autocomplete="off" autocapitalize="characters" maxlength="16" placeholder="XXXX-XXXX-XXXX" value="${passCode(code) ? formatPass(code) : ''}" required></label>
       <button class="pill primary">Confirm redemption</button></form>
     ${supportsScan ? '<button type="button" class="pill" data-action="pass-camera">Scan with camera</button><div class="pass-camera" hidden><video autoplay muted playsinline></video><button type="button" class="pill" data-action="pass-stop-camera">Close camera</button></div>' : ''}
@@ -251,8 +261,20 @@ export async function scanStaffPass(root, store) {
 
 export function refreshPassTimer(root, rerender) {
   clearTimeout(timer);
-  const expiry = Number(root.querySelector('[data-pass-expiry]')?.dataset.passExpiry);
-  if (expiry) timer = setTimeout(rerender, Math.max(0, expiry - Date.now()));
+  const voucher = root.querySelector('[data-pass-expiry]');
+  if (!voucher) return;
+  const clock = voucher.querySelector('.pass-time');
+  const expiry = Number(voucher.dataset.passExpiry);
+  function tick() {
+    if (!voucher.isConnected) return;
+    const left = expiry - Date.now();
+    if (left<=0) return rerender();
+    const seconds=Math.ceil(left/1000);
+    clock.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' left';
+    clock.classList.toggle('is-urgent',seconds<=60);
+    timer = setTimeout(tick,Math.min(left,1000));
+  }
+  tick();
 }
 
 export function passStudio(campaigns, issued, selected, named) {

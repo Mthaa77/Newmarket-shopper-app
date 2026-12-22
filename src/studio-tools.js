@@ -1,3 +1,4 @@
+import { dateRange } from './visit-dates.js';
 import { today } from './campaigns.js';
 import { metrics, placementTypes, reportRows } from './campaign-report.js';
 import { findPlace } from './data.js';
@@ -14,24 +15,24 @@ export function studioPageHeading(title, detail, action = '') {
   return `<div class="hub-page-head"><div><h1>${safe(title)}</h1>${detail ? `<p>${safe(detail)}</p>` : ''}</div>${action}</div>`;
 }
 
-function shareKit(path, label, whatsapp) {
+function shareKit(path, label, whatsapp, presentation=false) {
   const url = new URL(path, location.href).href;
   const qr = '/api/wayfinding?qr=' + encodeURIComponent(path);
   return `<div class="studio-share-kit hub-qr"><img width="140" height="140" src="${qr}" alt="Scannable QR code for ${safe(label)}">
-    <div><label>Share link<input readonly value="${safe(url)}" data-share-link></label><div class="hub-actions">
+    <div>${presentation?'<p>Demo link · Open on a device with preview access. No in-store value.</p>':''}<label>${presentation?'Preview link':'Share link'}<input readonly value="${safe(url)}" data-share-link></label><div class="hub-actions">
     <button type="button" class="pill primary" data-action="copy-studio-link">Copy link</button>
     ${link(path,'Open link '+icon('arrow'),'pill','target="_blank" rel="noopener"')}
     <a class="pill" href="${qr}" download="newmarket-${path.split('/').at(-1).replace(/[^a-z0-9]+/gi,'-')}.svg">Download QR</a>
-    ${whatsapp ? link('https://wa.me/?text='+encodeURIComponent(label+' · Mall at Newmarket '+url),'WhatsApp','pill','target="_blank" rel="noopener noreferrer"') : ''}</div></div></div>`;
+    ${whatsapp && !presentation ? link('https://wa.me/?text='+encodeURIComponent(label+' · Mall at Newmarket '+url),'WhatsApp','pill','target="_blank" rel="noopener noreferrer"') : ''}</div></div></div>`;
 }
 
-export function placementView(campaigns, { report, latestPlacement, selected, shared }) {
+export function placementView(campaigns, { report, latestPlacement, selected, shared, presentation=false }) {
   const approved = campaigns.filter(campaign => campaign.status === 'approved');
   const featured = latestPlacement && (!selected || latestPlacement.campaign === selected) ? latestPlacement : null;
   const selectedCampaign = selected || featured?.campaign;
   const placements = (report?.placements || []).filter(p => !selected || selected === p.campaign);
   const latestCampaign = featured && campaigns.find(c => c.id === featured.campaign);
-  const headline = studioPageHeading('Campaign links','Create a QR poster, tenant-counter link or WhatsApp link that records where shoppers came from.');
+  const headline = studioPageHeading('Campaign links',presentation?'Test a QR poster or counter link and track which placement shoppers use. Preview access is required.':'Create a QR poster, tenant-counter link or WhatsApp link that records where shoppers came from.');
   const form = shared && approved.length ? `<form id="studio-placement" class="campaign-form hub-form">
     <label>Campaign<select name="campaign">${approved.map(c => `<option value="${safe(c.id)}"${selectedCampaign === c.id ? ' selected' : ''}>${safe(c.title)}</option>`).join('')}</select></label>
     <label>Placement type<select name="type">${Object.entries(placementTypes).map(([id, title]) => `<option value="${id}">${title}</option>`).join('')}</select></label>
@@ -43,7 +44,7 @@ export function placementView(campaigns, { report, latestPlacement, selected, sh
     ${link(pathFor('studio','campaigns','review'),'Review campaigns','pill primary')}</div>`;
   return `${headline}<div class="hub-detail-grid">
     <section class="studio-panel" aria-labelledby="campaign-links-title"><h2 id="campaign-links-title">Create a tracked link</h2>
-      ${form}${latestCampaign ? shareKit(placementPath(featured),latestCampaign.title,true) : ''}</section>
+      ${form}${latestCampaign ? shareKit(placementPath(featured),latestCampaign.title,true,presentation) : ''}</section>
     <section class="studio-panel"><h2>Saved placements</h2>
       ${placements.length ? `<ul class="hub-checklist hub-placement-list">${placements.map(p => `<li><button type="button"
         class="hub-list-action" data-promo="show-placement" data-id="${p.id}" aria-pressed="${featured?.id === p.id}"><span><strong>${safe(p.label)}</strong>
@@ -58,7 +59,7 @@ export function reportView(campaigns, report, chosenCampaign) {
   const headline = studioPageHeading('Reports','Compare a seven-day period in South African time. Redemptions are confirmed by store staff.');
   return `${headline}<section class="studio-panel" aria-labelledby="weekly-report-title">
     <div class="hub-panel-head"><h2 id="weekly-report-title">Weekly campaign report</h2>
-      ${report ? `<p>${safe(report.starts)} to ${safe(report.ends)}</p>` : ''}</div>
+      ${report ? `<p>${dateRange(report.starts,report.ends)}</p>` : ''}</div>
     ${report ? `<form id="studio-report" class="campaign-form studio-fields">
       <label>Week ends<input type="date" name="end" value="${safe(report.ends)}" max="${today()}" required></label>
       <label>Report campaign<select name="campaign"><option value="">All campaigns</option>${campaigns.map(c =>

@@ -1,3 +1,5 @@
+import { dateRange } from './visit-dates.js';
+import { branchFields, branchDays, branchHours } from './branch-hours.js';
 import { active, today } from './campaigns.js';
 import { campaignImage } from './image-assets.js';
 import { metrics } from './campaign-report.js';
@@ -151,7 +153,7 @@ export function retailerHome(account) {
   const week = staff.weekly?.store === account.store ? staff.weekly : null;
   const offers=[...(week?.offers || [])].sort((a,b)=>
     Number(b.status==='changes')-Number(a.status==='changes') || (b.updatedAt||'').localeCompare(a.updatedAt||''));
-  const summary = week ? `<section class="hub-panel"><h2>Your last seven days</h2><p>${safe(week.starts)} – ${safe(week.ends)} · Store interactions</p>
+  const summary = week ? `<section class="hub-panel"><h2>Your last seven days</h2><p>${dateRange(week.starts,week.ends)} · Store interactions</p>
     <div class="hub-stats">${Object.entries(metrics).map(([key,label])=>`<div class="hub-stat"><span>${safe(label)}</span><strong>${Number(week.totals[key])}</strong></div>`).join('')}</div></section>` : '<p>Weekly figures unavailable. Refresh to retry.</p>';
   const branchDate=day=>new Intl.DateTimeFormat('en-ZA',{day:'numeric',month:'short',timeZone:'Africa/Johannesburg'}).format(new Date(day));
   return `<section class="hub-hero retailer-hero"><div class="hub-hero-photo" aria-hidden="true"></div>
@@ -190,8 +192,10 @@ export function directoryView(selected) {
   const place = findPlace(selected);
   const id = place?.id || centreId;
   const revision = directory[id]?.revision || '';
-  const hours = place ? place.hours || [] : tradingHours.map(row => row.hours);
-  const queue = staff.reviews.map(item=>`<article class="hub-panel">
+  const hours = place ? branchHours(place) : tradingHours.map(row => row.hours);
+  const fields = place ? branchFields : hoursFields;
+  const pending=staff.reviews.find(item=>item.id===id);
+  const queue = staff.reviews.filter(item=>item.id!==id).map(item=>`<article class="hub-panel">
     <h3>${safe(findPlace(item.id)?.name || item.id)}</h3><p>${safe(item.note)}</p>
     ${link(pathFor('studio','directory',item.id),'Edit listing','pill primary')}
     <form data-studio-form="close-review"><input type="hidden" name="id" value="${safe(item.id)}"><input type="hidden" name="revision" value="${safe(item.revision)}">
@@ -201,6 +205,10 @@ export function directoryView(selected) {
       <div class="hub-detail-grid"><section class="hub-panel">
       <form id="directory-select" class="campaign-form"><label>Listing<select name="id">
       <option value="${centreId}">Centre trading hours</option>${storeOptions(id)}</select></label><button class="pill">Open listing</button></form>
+      ${place?link(pathFor('place',id),'View shopper listing '+icon('northeast'),'hub-text-link hub-view-shop','target="_blank" rel="noopener"'):''}
+      ${pending?`<div class="hub-request"><h3>Retailer request</h3><p>${safe(pending.note)}</p>
+        <form data-studio-form="close-review"><input type="hidden" name="id" value="${safe(id)}"><input type="hidden" name="revision" value="${safe(pending.revision)}">
+        <button class="pill">Close without publishing</button></form></div>`:''}
       </section><section class="hub-panel"><h2>${safe(place?.name || 'Centre trading hours')}</h2>
       <form id="directory-update" class="campaign-form">
       <input type="hidden" name="id" value="${id}"><input type="hidden" name="revision" value="${safe(revision)}">
@@ -210,10 +218,12 @@ export function directoryView(selected) {
       <label>Description<textarea name="description" maxlength="400">${safe(place.description)}</textarea></label>
       <p class="hub-form-note">Changing the unit hides the store pin until the map is verified.</p>` : ''}
       <fieldset class="studio-fields studio-hours"><legend>Trading hours</legend>
-        ${hoursFields.map((field, index) => `<label>${tradingHours[index].days}<input name="${field}" maxlength="15" placeholder="09:00–18:00 or Closed" value="${safe(hours[index] ?? (index === 3 ? hours[2] : '') ?? '')}" ${place ? '' : 'required'}></label>`).join('')}
+        ${fields.map((field, index) => `<label>${place?branchDays[index]:tradingHours[index].days}<input name="${field}" maxlength="15" placeholder="09:00–18:00 or Closed" value="${safe(hours[index] ?? '')}" ${place ? '' : 'required'}></label>`).join('')}
       </fieldset>
+      ${place?'<p class="hub-form-note">Leave unconfirmed days blank. Public holiday hours are separate.</p>':''}
       <label>Date-specific hours<textarea name="exceptions" maxlength="1000" rows="3" placeholder="2026-12-25 Closed">${safe(Object.entries(directory[id]?.exceptionHours || {}).sort().map(([date, hours]) => date + ' ' + hours).join('\n'))}</textarea></label>
       <p class="hub-form-note">One date per line. Use YYYY-MM-DD followed by hours or Closed.</p>
+      ${pending?`<label class="hub-resolve"><input type="checkbox" checked name="reviewRevision" value="${safe(pending.revision)}"> Resolve this retailer request on publication</label>`:''}
       <button class="pill primary">Publish update</button></form></section></div>`;
 }
 

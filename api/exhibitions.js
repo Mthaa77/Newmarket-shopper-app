@@ -1,9 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { allowedWrite } from '../lib/write-origin.js';
+import { presentationEnabled } from '../lib/showcase.js';
+import { weeklyCourtRate } from '../src/brochure-content.js';
 import { promotionStorage } from '../lib/promotion-storage.js';
 import { auditEntry, auditKey, namedAccounts, studioActor } from '../lib/studio-access.js';
 import { today } from '../src/campaigns.js';
-import { publicExhibition, readExhibitionEnquiry, updateExhibition, validExhibitionId } from '../src/exhibition-records.js';
+import { courtFor, publicExhibition, readExhibitionEnquiry, updateExhibition, validExhibitionId } from '../src/exhibition-records.js';
 
 const createEnquiry = `
   local existing = redis.call('HGET', KEYS[1], ARGV[1])
@@ -52,13 +54,29 @@ const score = date => date.replaceAll('-', '');
 const parse = raw => raw.filter(Boolean).map(JSON.parse);
 const visibleToStaff = ({ fingerprint, ...record }) => record;
 
+// In the showcase the only accepted request is a fixed fictional enquiry.
+// No real contact data is collected, and reopening a court preserves review work.
+function exampleEnquiry(court) {
+  if (!courtFor(court)) return null;
+  const start=Date.parse(today()+'T12:00:00Z')+7*86400000;
+  return {
+    id:'a9711b33-f619-4271-86a4-8a0a871cfa0'+court, court, alternate:'',
+    start:today(new Date(start)),end:today(new Date(start+6*86400000)),length:7,
+    organisation:'Alberton Makers · Demo',contact:'Sample exhibitor',email:'',phone:'',
+    description:'A week of pop-up displays by local makers. This is a fictional enquiry.',
+    quote:weeklyCourtRate,title:'Meet the makers',summary:'Discover local ceramics, textiles and homeware at Newmarket. Demo event only.',
+  };
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const storage = promotionStorage();
-  if (storage.mode === 'preview' || (process.env.VERCEL_ENV === 'preview' && process.env.EXHIBITIONS_LIVE !== '1')) {
+  const showcase=presentationEnabled(storage);
+  const mode=showcase?'showcase':'live';
+  if (storage.mode === 'preview' || (!showcase && process.env.VERCEL_ENV === 'preview' && process.env.EXHIBITIONS_LIVE !== '1')) {
     return res.json({ mode: 'preview', events: [] });
   }
-  if (storage.mode !== 'live' || !namedAccounts() || process.env.EXHIBITIONS_LIVE !== '1') return res.status(503).json({ error: 'Online exhibition enquiries are unavailable. Call mall reception.' });
+  if (storage.mode !== 'live' || !namedAccounts() || (!showcase && process.env.EXHIBITIONS_LIVE !== '1')) return res.status(503).json({ error: 'Online exhibition enquiries are unavailable. Call mall reception.' });
   const { redis, key, adminKey } = storage;
   const records = key + ':exhibitions';
   const queue = records + ':queue';
@@ -69,7 +87,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && !req.query.staff) {
       const ids = await redis('ZRANGEBYSCORE', events, score(today()), '+inf', 'LIMIT', 0, 50);
       const values = ids.length ? await redis('HMGET', listings, ...ids) : [];
-      return res.json({ mode: 'live', events: parse(values) });
+      return res.json({ mode, events: parse(values).map(event=>showcase?{...event,example:true}:event) });
     }
     if (req.method === 'POST' && !allowedWrite(req)) {
       return res.status(403).json({ error: 'Use the Newmarket app to submit this request.' });
@@ -78,11 +96,15 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid exhibition request.' });
     }
     const body = req.body;
-    if (req.method === 'POST' && body.action === 'enquire') {
-      const enquiry = readExhibitionEnquiry(body);
+    if (req.method === 'POST' && showcase && body.action === 'enquire')
+      return res.status(403).json({error:'This preview accepts sample enquiries only.'});
+    if (req.method === 'POST' && (body.action === 'enquire' || (showcase && body.action==='example'))) {
+      if (showcase && (await studioActor(req,storage))?.role!=='marketing')
+        return res.status(403).json({error:'Marketing access required.'});
+      const enquiry = showcase ? exampleEnquiry(body.court) : readExhibitionEnquiry(body);
       if (!enquiry) return res.status(400).json({ error: 'Check the court, dates, contact details and exhibition rules.' });
       if (body.website) return res.status(400).json({ error: 'Invalid exhibition request.' });
-      const fingerprint = digest(JSON.stringify(enquiry));
+      const fingerprint = digest(showcase ? enquiry.id : JSON.stringify(enquiry));
       const revision = randomUUID();
       const createdAt = new Date().toISOString();
       const record = { ...enquiry, fingerprint, revision, createdAt, status: 'received', approvedCourt: enquiry.court };
@@ -103,7 +125,7 @@ export default async function handler(req, res) {
       const offset = (page - 1) * 25;
       const ids = await redis('ZREVRANGE', queue, offset, offset + 25);
       const values = ids.length ? await redis('HMGET', records, ...ids.slice(0, 25)) : [];
-      return res.json({ mode: 'live', records: parse(values).map(visibleToStaff), next: ids.length > 25 });
+      return res.json({ mode, records: parse(values).map(visibleToStaff), next: ids.length > 25 });
     }
     if (body.action !== 'review' || !validExhibitionId(body.id)) return res.status(400).json({ error: 'Invalid review request.' });
     const previous = await redis('HGET', records, body.id);

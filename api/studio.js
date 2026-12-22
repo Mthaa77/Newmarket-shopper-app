@@ -1,6 +1,6 @@
 import { presentationEnabled, presenter, presenterCodeValid, preparePresentation, reservedId } from '../lib/showcase.js';
 import { campaignImagePath, campaignJpeg } from '../lib/campaign-image.js';
-import { readReport } from '../lib/campaign-attribution.js';
+import { readReport, currentResults } from '../lib/campaign-attribution.js';
 import { reportRows, metrics } from '../src/campaign-report.js';
 import { findPlace } from '../src/data.js';
 import { readDirectoryUpdate } from '../src/directory-content.js';
@@ -30,6 +30,11 @@ const bootstrapOnce = `
 const saveWithAudit = `
   local previous = redis.call('HGET', KEYS[1], ARGV[1]) or ''
   if previous ~= ARGV[2] then return 0 end
+  if KEYS[3] then
+    local pending=redis.call('HGET',KEYS[3],ARGV[1])
+    if not pending or cjson.decode(pending).revision~=ARGV[5] then return -1 end
+    redis.call('HDEL',KEYS[3],ARGV[1])
+  end
   redis.call('HSET', KEYS[1], ARGV[1], ARGV[3])
   redis.call('LPUSH', KEYS[2], ARGV[4])
   redis.call('LTRIM', KEYS[2], 0, 1999)
@@ -46,6 +51,10 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       const actor = await studioActor(req, storage);
+      if (req.query.results) {
+        if (actor?.role!=='marketing') return res.status(403).json({error:'Marketing access required.'});
+        return res.json(await currentResults(storage));
+      }
       const session = {account:actor ? publicAccount(actor) : null,
         expiresAt:actor?.expiresAt || null, presentation:presentationEnabled(storage)};
       if (req.query.session || (req.query.workspace && !actor)) return res.json(session);
@@ -140,9 +149,17 @@ export default async function handler(req, res) {
       }
       record.revision = accountSecret();
       record.checkedAt = new Date().toISOString();
-      const saved = await redis('EVAL', saveWithAudit, 2, directory, auditKey(key),
-        body.id, previous, JSON.stringify(record), auditEntry(actor, 'directory.update', body.id));
-      return saved ? res.json({ record }) : res.status(409).json({ error: 'The listing changed. Refresh the page before editing again.' });
+      // Resolve only the specific proposal the reviewer saw. A newer request
+      // arriving before publication must stay in the queue for its own review.
+      const resolve=Object.hasOwn(body,'reviewRevision');
+      if (resolve && (typeof body.reviewRevision!=='string' || !body.reviewRevision))
+        return res.status(400).json({error:'Choose the request to resolve.'});
+      const keys=resolve ? [directory,auditKey(key),reviewKey] : [directory,auditKey(key)];
+      const saved = await redis('EVAL',saveWithAudit,keys.length,...keys,
+        body.id,previous,JSON.stringify(record),auditEntry(actor,resolve?'listing.published':'directory.update',body.id),
+        resolve?body.reviewRevision:'');
+      if (saved===-1) return res.status(409).json({error:'The request changed. Refresh the listing queue before publishing.'});
+      return saved===1 ? res.json({ record,reviewClosed:resolve }) : res.status(409).json({ error: 'The listing changed. Refresh the page before editing again.' });
     }
     if (presentationEnabled(storage) && reservedId(body.id)) return res.status(403).json({error:'The presentation accounts are managed separately.'});
     if (!['issue', 'pair', 'disable', 'bootstrap'].includes(body.action) || !accountId(body.id)) return res.status(400).json({ error: 'Enter a valid account ID.' });

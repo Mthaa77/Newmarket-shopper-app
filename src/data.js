@@ -1,3 +1,4 @@
+import { storeHoursForDate } from './branch-hours.js';
 import { today } from './campaigns.js';
 import { isPublicHoliday } from './public-holidays.js';
 import { tenantRecords } from './tenants.js';
@@ -116,10 +117,9 @@ export function tradingStatus(place = null, date = new Date()) {
   const index = scheduleIndex(date);
   const dateKey = today(date);
   const centreException = centreExceptions[dateKey];
-  const storeSchedule = place?.hours;
-  const storeHour = place?.exceptionHours?.[dateKey] || (!centreException
-    ? storeSchedule?.[index] ?? (index === 3 ? storeSchedule?.[2] : undefined)
-    : '');
+  const storeHour = centreException
+    ? place?.exceptionHours?.[dateKey]
+    : storeHoursForDate(place,dateKey,index===3);
   if (place && !storeHour) return {state:'unknown',label:'Retailer hours unconfirmed',hours:'',custom:false};
   const hours = storeHour || centreException || tradingHours[index].hours;
   const custom = Boolean(storeHour);

@@ -174,6 +174,8 @@ export function exhibitionsView(id, mode) {
       </article>`).join('')) + '<p class="muted brochure-note">2026 brochure rates exclude VAT. The mall confirms availability, current pricing and applicable weekly terms.</p>')}
     ${section('Request dates', mode === 'unavailable' ? `<p>Online enquiries are unavailable. Call mall reception to request dates.</p>${call()}`
     : mode === 'loading' ? '<p role="status">Checking enquiry availability…</p>'
+    : mode === 'showcase' ? `<p>Presentation preview. Marketing can try a sample booking without entering contact details. No enquiry will be sent.</p>
+      <div class="detail-actions">${link(path('studio','exhibitions',selected?.id || '2'),'Try a sample in Promotion Hub','pill primary')}</div>`
     : `<p>${mode === 'preview' ? 'Preview mode. The sample request stays in this browser tab.' : 'Mall staff will review availability and respond using your contact details.'}</p>
       ${mode === 'preview' ? '<form id="exhibition-example" class="brochure-form"><button type="submit" class="pill primary">Create a sample enquiry</button><p role="status" tabindex="-1"></p></form>'
       : `<form id="exhibition-enquiry" class="brochure-form">

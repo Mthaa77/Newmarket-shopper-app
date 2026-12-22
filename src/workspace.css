@@ -300,6 +300,11 @@ body:has(.hub-shell) #notice{bottom:max(22px,env(safe-area-inset-bottom))}
 .hub-retailer-task .pass-counter [name=code]{font-weight:630;letter-spacing:.12em}
 .hub-retailer-task .pass-receipt{color:var(--nm-ink);background:var(--nm-mint);padding:17px;border-radius:15px;margin-bottom:18px}
 .hub-retailer-task .pass-receipt-used{background:#fff3dd;color:#75370b}
+.hub-view-shop{display:inline-flex;align-items:center;gap:6px;margin-top:14px;min-height:44px}
+.hub-request{border-top:1px solid var(--nm-line);padding-top:22px;margin-top:15px;overflow-wrap:anywhere}
+.hub-request p{margin:10px 0 16px}
+#main .hub-shell #directory-update label.hub-resolve{display:flex;align-items:center;gap:12px;line-height:1.4;background:var(--nm-mint);color:var(--nm-action);border-radius:14px;padding:15px}
+#main .hub-shell #directory-update .hub-resolve input{width:22px;height:22px;flex:none;min-height:0;margin:0;padding:0;accent-color:var(--nm-action)}
 .hub-demo-till{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
 #main .hub-shell .hub-panel>.campaign-form{box-shadow:none;border:0;padding:0;background:transparent;margin-top:16px}
 #main .hub-shell .hub-panel>.campaign-form:first-child{margin-top:0}
@@ -320,3 +325,20 @@ body:has(.hub-shell) #notice{bottom:max(22px,env(safe-area-inset-bottom))}
 @media(min-width:901px){
   .hub-login-panel .hub-signin,.hub-retailer-task .hub-signin{min-height:0}
 }
+
+.hub-court-demo{
+  display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center;
+  padding:clamp(20px,3vw,42px);margin-bottom:24px;border-radius:19px;
+  background:linear-gradient(104deg,#082b33fa,#082b33e6 52%,#082b33b5),url('/public/media/brochure/exhibition.webp') center / cover;
+  color:white
+}
+#main .hub-court-demo h2{color:#ffe0ad;margin-bottom:12px}
+.hub-court-demo p{color:#e5eff0;max-width:46ch;font-size:.9rem}
+.hub-court-demo form{display:flex;gap:10px;align-items:end;flex-wrap:wrap;font-weight:640}
+.hub-court-demo label{display:grid;gap:5px;min-width:0;flex:auto}
+.hub-court-demo select{border-radius:15px;font:500 1rem var(--sans);color:var(--nm-ink);background:var(--nm-bg);min-height:46px;padding-inline:9px;max-width:100%;min-width:0}
+.hub-court-demo :focus-visible{outline-color:#ffdda9}
+.hub-court-demo p:empty{display:none}
+.hub-shell .hub-trust-metrics dd small{font:490 .8rem/1.42 var(--sans);letter-spacing:normal;margin-top:5px}
+.hub-shell [data-exhibition-inbox] .brochure-accordion{scroll-margin-block-start:90px}
+@media(max-width:995px){.hub-court-demo{grid-template-columns:minmax(0,1fr);gap:15px}}
