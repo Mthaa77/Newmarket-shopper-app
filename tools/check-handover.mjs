@@ -11,7 +11,9 @@ for (const path of files) {
   assert.ok(allowed.test(path.replaceAll('\\', '/')), 'Unexpected build output: ' + path);
 }
 for (const path of ['sw.js', 'manifest.webmanifest', 'src/tenants.js', 'src/concourse.js',
-  'public/maps/mall-newmarket-3d.js', 'public/open-offer.js', 'public/navigate/three.module.min.js']) {
+  'public/maps/mall-newmarket-3d.html', 'public/maps/mall-newmarket-3d.js', 'public/maps/start.js',
+  'public/maps/g1-plan.js', 'public/maps/g1-landmarks.js', 'public/maps/g1-walks.js', 'public/maps/g1.css', 'public/maps/g1-controls.css',
+  'public/open-offer.js', 'public/navigate/three.module.min.js']) {
   await access('dist/' + path);
 }
 const html = await readFile('dist/index.html', 'utf8');

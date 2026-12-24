@@ -1,35 +1,73 @@
 import { findPlace, places } from './data.js';
-import { entrancePins, shopPins, walkingRoute, artwork } from './map-layout.js';
+import { DECALS, MAKRO } from '../public/maps/g1-landmarks.js';
+import { siteUnit } from './site-units.js';
+import { gateRoute, routeBetween, WALK_NODES } from '../public/maps/g1-walks.js';
+import { entrancePins, shopPins } from './map-layout.js';
 import { reduceMotion, preferences } from './settings.js';
 
 export const modelPath = '/public/maps/mall-newmarket-3d.html';
 const normalizeName = name => name.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'')
   .replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-const normalizeUnit = value => String(value ?? '').toUpperCase().replace(/^0+(?=\d)/,'');
-const aliases = {
-  'virgin-active':['virgin active gym'],
-  'dis-chem':['dis chem pharmacy'],
-};
+const unitKey = value => (value === 'Bay Wash' ? 'BW' : value).replaceAll('–','-').toUpperCase();
 
-function matchesStore(entry, place) {
+// The supplied G1 model was built from the unit footprints on the 2026
+// site plan. Use that crosswalk (including co-located shops), never a fuzzy
+// name match or scaled coordinates from the older 2D image.
+export function matchesStore(entry, place) {
   if (!place || place.mapUnitChanged) return false;
-  if (!['store','dining'].includes(entry.kind)) return false;
-  const name = normalizeName(entry.name);
-  if (entry.kind === 'dining') return name === normalizeName(place.referenceName || place.name);
-  if (normalizeUnit(entry.unit) !== normalizeUnit(place.unit)) return false;
-  return [normalizeName(place.referenceName || place.name), ...(aliases[place.id] ?? [])].includes(name) ||
-    /^store \d+[a-z]?$/.test(name);
+  if (entry.kind==='dining') return normalizeName(entry.name)===normalizeName(place.referenceName || place.name);
+  if (entry.kind==='site') return place.id==='makro' && entry.name.toLowerCase()==='makro';
+  const unit = siteUnit(place);
+  return entry.kind==='store' && Boolean(unit?.[0]) && unitKey(unit[0])===unitKey(entry.unit);
 }
 
-// Use the same schematic as the 2D plan, including its rounded time.
-// Ratios keep the parent and the model independent of each other's resolution.
-export function modelRoute(startId, targetId) {
-  const start = entrancePins.find(pin => pin.id === startId);
-  const route = walkingRoute(start?.point,shopPins[targetId]);
-  return route && {
-    minutes: route.minutes,
-    points: route.points.map(([x,y])=>[x/artwork.width,y/artwork.height]),
-  };
+export function modelPoint(place) {
+  const unit = siteUnit(place);
+  if (unit) return [(unit[1]-936.5)*1.4+750, (unit[2]-270)*1.4+500];
+  if (!place || place.mapUnitChanged) return null;
+  if (place.id==='makro') {
+    return [0,1].map(axis=>MAKRO.shape.reduce((sum,p)=>sum+p[axis],0)/MAKRO.shape.length);
+  }
+  return DECALS.find(d=>matchesStore({kind:'dining',name:d.name},place))?.at ?? null;
+}
+
+export function canLocate(place) {
+  if (!place) return false;
+  return Boolean(shopPins[place.id]) ||
+    (preferences.mapMode==='3d' && globalThis.navigator?.onLine!==false && Boolean(modelPoint(place)));
+}
+
+export function modelRoute(startId,targetId) {
+  const place = findPlace(targetId);
+  return siteUnit(place) ? gateRoute(startId?.toUpperCase(),modelPoint(place)) : null;
+}
+
+export function modelEntrance(place) {
+  const target = modelPoint(place);
+  if (!siteUnit(place)) return null;
+  return entrancePins.map(gate=>({gate,route:gateRoute(gate.label,target)}))
+    .filter(item=>item.route).sort((a,b)=>a.route.meters-b.route.meters)[0]?.gate;
+}
+
+export function modelVisit(start, stops) {
+  const pins = stops.flatMap((id,i)=>{
+    const place=findPlace(id), point=modelPoint(place);
+    return point ? [{id,number:i+1,name:place.name,point}] : [];
+  });
+  if (!pins.length) return null;
+  const gate=entrancePins.find(pin=>pin.id===start)?.label || '';
+  const points=[];
+  // The supplied paths do not establish crossings to outlying properties.
+  if (stops.length===pins.length && stops.every(id=>siteUnit(findPlace(id)))) {
+    const nodes=pins.map(pin=>pin.point);
+    if (gate) nodes.unshift(WALK_NODES['e'+gate]);
+    for(let i=1;i<nodes.length;i++) {
+      const segment=routeBetween(nodes[i-1],nodes[i]);
+      if (!segment.length) { points.length=0; break; }
+      points.push(...segment.slice(points.length?1:0));
+    }
+  }
+  return {pins, points, gate};
 }
 
 let activeModel;
@@ -57,6 +95,7 @@ export function connectMapModel(state, onSelection, onUnavailable, onGateChanged
   }
 
   function sendSelection() {
+    if (!entries.length) return;
     const visit = getVisit();
     if (visit) {
       const key = JSON.stringify(visit);
@@ -72,7 +111,7 @@ export function connectMapModel(state, onSelection, onUnavailable, onGateChanged
       : state.selected && entries.find(entry => matchesStore(entry,findPlace(state.selected)));
     const route = state.selected && modelRoute(state.start,state.selected);
     const routeStart = route ? state.start.toUpperCase() : undefined;
-    const key = JSON.stringify([target || null,routeStart]);
+    const key = JSON.stringify([target || state.selected || null,routeStart]);
     if (key === sent) return;
     sent = key;
     host.dataset.match = String(Boolean(target));
@@ -92,7 +131,9 @@ export function connectMapModel(state, onSelection, onUnavailable, onGateChanged
   window.addEventListener('message',event => {
     if (!frame || event.source !== frame.contentWindow || event.origin !== location.origin) return;
     const data = event.data;
-    if (data?.type === 'newmarket-map-unavailable') {
+    if (data?.type==='newmarket-map-expand') {
+      document.querySelector('[data-action="map-expand"]')?.click();
+    } else if (data?.type === 'newmarket-map-unavailable') {
       fail();
     } else if (data?.type === 'newmarket-map-ready' && Array.isArray(data.entries)) {
       // Moving the viewer into a dialog reloads the frame on older browsers.
@@ -120,8 +161,19 @@ export function connectMapModel(state, onSelection, onUnavailable, onGateChanged
       if (!entry) return;
       const entrance = entrancePins.find(pin => pin.label === entry.entrance);
       const stores = places.filter(place => matchesStore(entry,place));
-      const place = stores.length === 1 ? stores[0] : null;
-      if (!entrance && !place) return;
+      const place = stores.length===1 ? stores[0] :
+        stores.find(p=>normalizeName(p.referenceName || p.name)===normalizeName(entry.name));
+      if (!entrance && !place) {
+        // A landmark can have its own G1 card without a directory listing.
+        // Clear a previous shop in the parent without closing that card.
+        if (state.selected || state.entrance) {
+          sent = JSON.stringify(getVisit() || [null,null]);
+          host.dataset.match = 'false';
+          message.hidden = true;
+          onSelection(null,null);
+        }
+        return;
+      }
       sent = state.start && place ? undefined : JSON.stringify([entry,undefined]);
       host.dataset.match = 'true';
       message.hidden = true;
@@ -143,8 +195,8 @@ export function connectMapModel(state, onSelection, onUnavailable, onGateChanged
         frame = document.createElement('iframe');
         frame.title = 'Interactive 3D model of Mall at Newmarket';
         const src = new URL(modelPath,location.href);
-        if (reduceMotion()) src.searchParams.set('motion','reduced');
-        if (['light','dark'].includes(preferences.appearance)) src.searchParams.set('theme',preferences.appearance);
+        src.searchParams.set('motion',reduceMotion() ? 'reduced' : 'full');
+        src.searchParams.set('theme',document.documentElement.dataset.appearance || preferences.appearance);
         frame.src = src.href;
         host.prepend(frame);
         timeout = setTimeout(fail,20000);

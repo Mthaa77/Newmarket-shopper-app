@@ -27,14 +27,18 @@ test('home renders usable task links and does not claim backup power or free par
  assert.doesNotMatch(html,/Backup power ready|Free open-air parking|Peak terrace dining/);
  const quick = html.match(/<section class="today-actions"[\s\S]*?<\/section>/)[0];
  assert.deepEqual([...quick.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),['#/directory/shop','#/navigate','#/commute','#/promotions']);
- const start = ['aria-label="Featured at Newmarket"', 'aria-label="Quick actions"', 'Trading hours', 'About Newmarket', 'Around Alberton', 'A look around Newmarket', 'Open 360° Explorer','Exhibit at Newmarket'];
+ const start = ['aria-label="Featured at Newmarket"', 'aria-label="Quick actions"', 'id="gallery-title">A look around', 'Trading hours', 'About Newmarket', 'Around Alberton', 'Open 360° Explorer','Exhibit at Newmarket'];
  let position = -1;
  for (const key of start) {
    const next = html.indexOf(key, position + 1);
    assert.ok(next > position, key);
    position = next;
  }
- assert.equal((html.match(/href="#\/navigate"/g) || []).length,1);
+ assert.equal((html.match(/href="#\/navigate"/g) || []).length,2);
+ const gallery=html.match(/<section class="section gallery-section"[\s\S]*?<\/section>/)[0];
+ assert.match(gallery,/href="#\/navigate"/);
+ assert.equal((gallery.match(/data-scene=/g)||[]).length,7);
+ assert.ok(html.indexOf('gallery-section') < html.indexOf('class="day-more"'));
  assert.doesNotMatch(html,/data-carousel="home-spotlight"/);
 });
 

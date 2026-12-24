@@ -46,7 +46,7 @@ try {
       await page.locator('#main.page-home').waitFor();
       console.log(engine+': dock navigation and history passed');
       const gallery=page.locator('.photo-stage');
-      if (!await gallery.isVisible()) await page.locator('details:has(.photo-stage)>summary').click();
+      assert.ok(await gallery.isVisible());
       await gallery.focus();
       const position = page.locator('.photo-position');
       const previous = await position.textContent();

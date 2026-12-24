@@ -1,4 +1,5 @@
 import { publisherCard } from './publisher.js';
+import { canLocate } from './map-model.js';
 import { siteHref } from './site-units.js';
 import { issues, walkthroughHref } from './concourse.js';
 import { discoverySuggestions, splitErrands, planLink, taskMatches } from './errands.js';
@@ -227,7 +228,7 @@ export function homeView(state, selected, date = new Date()) {
 
   const featuredToday = next ? {
     label: 'My Visit · Next stop', title: next.name, description: placeLocation(next) + ' · ' + tradingStatus(next).label,
-    href: shopPins[next.id] ? mapHref(next) : siteHref(next) || placeHref(next), action: shopPins[next.id] || siteHref(next) ? 'Show on map' : 'Store details',photo:photos.interior.url
+    href: canLocate(next) ? mapHref(next) : siteHref(next) || placeHref(next), action: canLocate(next) || siteHref(next) ? 'Show on map' : 'Store details',photo:photos.interior.url
   } : state.car ? {
     label:'Saved parking',title:'Find my car',description: state.car.bay,href:'#/transport/find-my-car',action:'View parking',photo:photos.forecourt.url
   } : complete ? {
@@ -255,6 +256,7 @@ export function homeView(state, selected, date = new Date()) {
     ${routine.length && !state.wander.length ? routinePanel(state) : ''}
     ${promos.homeOfferRail()}
     ${discoveryRail()}
+    ${galleryView()}
     <div class="home-concierge-band">
       <section class="centre-brief-strip" aria-label="Right now at Newmarket">
         <img class="nm-brief-photo" src="/public/media/discover/${({morning:'coffee',midday:'lunch',afternoon:'groceries',evening:'dining'})[moment.id]}.webp" alt="" loading="lazy">
@@ -276,8 +278,7 @@ export function homeView(state, selected, date = new Date()) {
     </div>
     <div class="nm-local"><span>${icon('clock')} Alberton <time data-home-clock datetime="${safe(localTimeSAST(date))}">${safe(localTimeSAST(date))}</time> SAST</span>${link('#/hours','Trading hours '+icon('right'))}</div>
     ${brochureHomeLinks()}
-    <details class="day-more"><summary>Photo gallery &amp; entrances ${icon('down')}</summary>
-    ${section('A look around Newmarket',galleryView())}
+    <details class="day-more"><summary>360° entrance guide ${icon('down')}</summary>
     ${(() => {
       const smart = state.wander.length && state.wander.every(id=>shopPins[id]) ? nearestEntranceForStops(state.wander) : null;
       const featuredGateId = smart?.entrance?.id || 'a';
@@ -432,9 +433,10 @@ export function placeView(place,state) {
     <dl class="store-hours">${scheduleRows.map(entry => `<div><dt>${safe(entry.days)}</dt><dd>${safe(entry.hours)}</dd></div>`).join('')}</dl>
     ${special}${source}
   </div>`;
+  const mapped = canLocate(place);
   const locationAction = place.destination
     ? external(googleDirections('driving', place.destination), `${icon('map')} Get directions`, 'pill primary')
-    : Object.hasOwn(shopPins,place.id)
+    : mapped
       ? link(mapHref(place), `${icon('map')} View shop location`, 'pill primary')
       : siteHref(place) ? link(siteHref(place),icon('map')+' View on 2026 plan','pill primary')
       : link(pathFor('navigate'), `${icon('map')} View centre map`, 'pill primary');
@@ -457,7 +459,7 @@ export function placeView(place,state) {
         <p class="nearby-card-status">${peerStatus.state === 'unknown' ? '' : statusBadge(peerStatus)}</p>
         <div class="nearby-card-actions">
           ${button('wander', `${icon(peerSaved ? 'check' : 'pin')} ${peerSaved ? 'In My Visit' : 'Pin stop'}`, 'pill small', `data-id="${peer.id}" aria-pressed="${peerSaved}"`)}
-          ${link(Object.hasOwn(shopPins,peer.id) ? mapHref(peer) : pathFor('navigate'), Object.hasOwn(shopPins,peer.id) ? 'Map' : 'Centre map', 'text-link')}
+          ${link(canLocate(peer) ? mapHref(peer) : pathFor('navigate'), canLocate(peer) ? 'Map' : 'Centre map', 'text-link')}
         </div>
       </article>`;
     }).join('')}</div>
@@ -477,7 +479,7 @@ export function placeView(place,state) {
         ${button('wander',`${icon(saved ? 'check' : 'pin')} ${saved ? 'Pinned to My Visit' : 'Pin to My Visit'}`,'pill',`data-id="${place.id}" aria-pressed="${saved}"`)}
         ${phones.length ? link(phones[0].href, `${icon('phone')} ${safe(quickAction?.href === phones[0].href ? quickAction.label : 'Call store')}`, 'pill') : ''}
       </div>
-      ${place.destination ? '' : `<div class="nm-store-travel">${siteHref(place) && shopPins[place.id] ? link(siteHref(place),icon('layers')+' 2026 store plan','text-link') : ''}${link(pathFor('plan-trip',place.id),icon('route')+' Plan arrival','text-link')}${nearestGate ? link(pathFor('navigate','arrival',nearestGate.id,'streetview'),`Gate ${safe(nearestGate.label)} in 360° ${icon('northeast')}`,'text-link') : ''}</div>`}
+      ${place.destination ? '' : `<div class="nm-store-travel">${siteHref(place) && mapped ? link(siteHref(place),icon('layers')+' 2026 store plan','text-link') : ''}${link(pathFor('plan-trip',place.id),icon('route')+' Plan arrival','text-link')}${nearestGate ? link(pathFor('navigate','arrival',nearestGate.id,'streetview'),`Gate ${safe(nearestGate.label)} in 360° ${icon('northeast')}`,'text-link') : ''}</div>`}
       ${walkthrough && globalThis.navigator?.onLine !== false ? link(walkthrough, `${icon('walk')}<span><strong>Preview the walk in 3D</strong><small>Illustrative route from one of three courts</small></span>${icon('right')}`, 'nm-walkthrough') : ''}
       ${Object.hasOwn(issues,place.id) && !place.mapUnitChanged ? `<p class="nm-plan-caution">${icon('info')}<span>${safe(issues[place.id])} Please check the signs at the mall.</span></p>` : ''}
       ${storeHours}
@@ -590,7 +592,7 @@ export function moreView(state) {
   ${section('Visitor information',`<div class="rows">${row(pathFor('hours'),'clock','Opening hours')}${row(pathFor('about-mall'),'info','About Newmarket')}${row(pathFor('brochure-directory'),'list','2026 directory reference')}${row(pathFor('events'),'calendar','What’s On')}${row(pathFor('exhibitions'),'calendar','Exhibit at Newmarket')}${row(pathFor('support'),'info','Help and feedback')}${row(pathFor('accessibility'),'map','Accessibility and access')}</div>`)}`;
 }
 function nextStopCard(next, state) {
-  const mapped = next && (shopPins[next.id] || siteHref(next));
+  const mapped = next && (canLocate(next) || siteHref(next));
   const parked = !next && state.car;
   const picture = next ? editorialImage(next) : parked ? photos.forecourt.url : photos.entrance.url;
   const target = next ? placeHref(next) : parked ? '#/transport/find-my-car' : '#/events';
@@ -604,7 +606,7 @@ function nextStopCard(next, state) {
       <span>${safe(detail)}</span>
     </div>
     <div class="visit-next-actions">
-      ${next ? link(mapped ? (shopPins[next.id] ? mapHref(next) : siteHref(next)) : target,icon(mapped ? 'map':'storefront')+(mapped ? ' Show on map':' Store details'),'visit-next-open')
+      ${next ? link(mapped ? (canLocate(next) ? mapHref(next) : siteHref(next)) : target,icon(mapped ? 'map':'storefront')+(mapped ? ' Show on map':' Store details'),'visit-next-open')
         + button('toggle-visited',icon('check')+' Done','visit-next-done',`data-id="${next.id}" aria-label="Mark ${safe(next.name)} as done"`)
         : link(target,icon(parked?'car':'route')+(parked?' Open parking':' Browse trails'),'visit-next-open')}
     </div>

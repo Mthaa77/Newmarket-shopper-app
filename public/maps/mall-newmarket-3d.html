@@ -4,376 +4,76 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mall at Newmarket — Interactive 3D Mall Map</title>
-<meta name="theme-color" content="#364a59">
-<link rel="icon" href="../brand/favicon.png" type="image/png" sizes="48x48">
-<link rel="stylesheet" href="../brand/brand.css">
-<style>
-  :root{
-    --ink:var(--brand-ink); --glass:rgba(255,255,255,.85);
-    --shadow:0 10px 30px rgba(18,38,63,.16), 0 2px 8px rgba(18,38,63,.10);
-    --r:16px;
-  }
-  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%}
-  body{
-    font-family:var(--sans); color:var(--ink); overflow:hidden;
-    background:
-      radial-gradient(1200px 700px at 70% 8%, #ffffff 0%, rgba(255,255,255,0) 60%),
-      radial-gradient(1400px 900px at 20% 90%, var(--brand-mist) 0%, transparent 55%),
-      linear-gradient(160deg,var(--brand-paper) 0%, #dce8e6 100%);
-    transition:background .8s ease;
-  }
-  body.night{
-    background:
-      radial-gradient(1200px 700px at 70% 8%, #1b2941 0%, rgba(27,41,65,0) 60%),
-      radial-gradient(1400px 900px at 20% 90%, #0e1830 0%, rgba(14,24,48,0) 55%),
-      linear-gradient(160deg,#0d1526 0%, #070b14 100%);
-  }
-  body.night #search, body.night .btn, body.night .seg, body.night .tbtn,
-  body.night #card, body.night #hint, body.night #results, body.night #drawer{
-    background:rgba(15,23,39,.86); color:#e4efed;
-  }
-  body.night .brand-block{background:rgba(15,23,39,.86);--title-color:var(--heading-on-dark);--title-shadow:var(--heading-shadow-dark)}
-  body.night .brand-block img{content:url('../brand/wordmark-white.png')}
-  body.night #search::placeholder{color:#b5cbc9}
-  body.night .seg button{color:#9fb0c8}
-  body.night .seg button.active{background:var(--brand-action); color:#fff}
-  body.night :is(#card,#drawer,#loader),.legend {
-    --title-color:var(--heading-on-dark);
-    --title-shadow:var(--heading-shadow-dark);
-  }
-  body.night #card .cat{color:#b5cbc9}
-  body.night #card p{color:#bccbe2}
-  body.night #card .chip{background:rgba(120,160,220,.14); color:#bfe1dd}
-  body.night #cardClose{background:rgba(219,230,246,.1); color:#e4efed}
-  body.night #cardClose:hover{background:rgba(219,230,246,.2)}
-  body.night #results{background:rgba(13,20,35,.96); color:#e4efed}
-  body.night #results .res:hover, body.night #results .res.active{background:rgba(80,120,190,.2)}
-  body.night #hint{color:#b5cbc9}
-  body.night #drawer .dSec{color:#7f96ba}
-  body.night #drawer .dItem:hover{background:rgba(80,120,190,.16)}
-  body.night #drawer .dchip{background:rgba(90,130,200,.14); color:#bfe1dd}
-  body.night #drawer .dchip.on{background:var(--brand-action); color:#fff}
-  body.night #drawer .dItem{color:#e4efed}
-  body.night .routeRow{background:rgba(80,120,190,.12)}
-  body.night .routeRow select{background:#1c2941; color:#e4efed}
-  body.night #routeInfo{color:#bfe1dd}
-  #app{position:fixed; inset:0; display:flex; flex-direction:column}
-  #stage{position:relative; flex:1; min-height:0}
-  #stage canvas{position:absolute; inset:0; width:100%; height:100%; display:block; outline:none}
-
-  /* ---------- top bar ---------- */
-  .topbar{position:absolute; top:0; left:0; right:0; padding:18px 22px; display:flex; align-items:flex-start; justify-content:space-between; gap:14px; pointer-events:none; z-index:20}
-  .topbar > *{pointer-events:auto}
-  .brand-block{display:grid;justify-items:start;gap:6px;background:#fff;border-radius:var(--r);padding:10px 12px;box-shadow:var(--shadow)}
-  .brand-block img{width:clamp(96px,15vw,160px);height:auto;}
-  .brand-sub{margin:0;font-size:clamp(.95rem,1.45vw,1.3rem);}
-  .controls{display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:flex-end}
-  .searchwrap{position:relative}
-  .searchwrap .icon{position:absolute; left:12px; top:50%; transform:translateY(-50%); width:16px; height:16px; opacity:.55}
-  #search{
-    width:min(300px,52vw); padding:11px 14px 11px 36px; border:none; border-radius:999px;
-    font:600 14px var(--sans); color:var(--ink); background:var(--glass);
-    backdrop-filter:blur(8px); box-shadow:var(--shadow); outline:none;
-    transition:width .25s ease, box-shadow .25s ease;
-  }
-  :focus-visible,#search:focus-visible{outline:2px solid var(--brand-action);outline-offset:2px;}
-  .night :focus-visible,.night #search:focus-visible,.legend :focus-visible{outline-color:var(--brand-teal);}
-  #results{
-    position:absolute; top:calc(100% + 8px); left:0; right:0; background:var(--glass); backdrop-filter:blur(10px);
-    border-radius:14px; box-shadow:var(--shadow); overflow:hidden; max-height:260px; overflow-y:auto; display:none;
-  }
-  #results .res{padding:10px 14px; display:flex; gap:10px; align-items:center; cursor:pointer; font-size:13.5px; font-weight:600}
-  #results .res:hover, #results .res.active{background:var(--brand-mist)}
-  #results .res .n{font-size:11px; font-weight:800; color:#fff; background:var(--brand-action); border-radius:6px; padding:2px 7px; min-width:26px; text-align:center}
-  .btn{
-    border:none; cursor:pointer; font:700 13px var(--sans); color:var(--ink);
-    background:var(--glass); backdrop-filter:blur(8px); padding:11px 16px; border-radius:999px;
-    box-shadow:var(--shadow); display:inline-flex; align-items:center; gap:8px; white-space:nowrap;
-    transition:transform .15s ease, background .2s ease;
-  }
-  .btn:hover{transform:translateY(-1px)}
-  .btn.on{background:var(--brand-action); color:#fff}
-  .btn .dot{width:8px; height:8px; border-radius:50%; background:var(--brand-action)}
-  .btn.on .dot{background:var(--brand-tan); animation:pulse 1.2s infinite}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-  .seg{display:inline-flex; background:var(--glass); backdrop-filter:blur(8px); border-radius:999px; padding:4px; box-shadow:var(--shadow)}
-  .seg button{border:none; background:transparent; cursor:pointer; font:700 13px var(--sans); padding:8px 14px; border-radius:999px; color:var(--brand-muted)}
-  .seg button.active{background:var(--brand-action); color:#fff}
-
-  /* ---------- toolbar (right rail) ---------- */
-  .toolbar{position:absolute; right:16px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:9px; z-index:21}
-  .tbtn{
-    width:46px; height:46px; border:none; border-radius:15px; cursor:pointer; position:relative;
-    background:var(--glass); backdrop-filter:blur(8px); box-shadow:var(--shadow);
-    font-size:19px; line-height:1; display:flex; align-items:center; justify-content:center; color:var(--brand-action);
-    transition:transform .15s ease, background .25s ease, color .25s ease;
-  }
-  .tbtn:hover{transform:scale(1.08)}
-  .tbtn.on{background:var(--brand-action); color:#fff; box-shadow:0 6px 18px #23635f60}
-  .tbtn::after{
-    content:attr(data-label); position:absolute; right:54px; top:50%; transform:translateY(-50%) translateX(6px);
-    background:#243641ed; color:#fff; font:700 11.5px var(--sans); padding:6px 10px; border-radius:8px;
-    white-space:nowrap; opacity:0; pointer-events:none; transition:.18s ease;
-  }
-  .tbtn:hover::after{opacity:1; transform:translateY(-50%) translateX(0)}
-
-  /* ---------- compass ---------- */
-  #compass{position:absolute; right:14px; bottom:12px; width:56px; height:56px; z-index:20; pointer-events:none; opacity:.92; filter:drop-shadow(0 4px 10px rgba(18,38,63,.25))}
-  #compass .dial{position:absolute; inset:0; border-radius:50%; background:var(--glass); backdrop-filter:blur(8px); border:1px solid rgba(122,146,178,.35)}
-  #compass svg{position:absolute; inset:5px; width:46px; height:46px}
-  body.night #compass .dial{background:rgba(15,23,39,.86); border-color:rgba(120,150,200,.3)}
-
-  /* ---------- tooltip ---------- */
-  #tip{
-    position:fixed; z-index:40; pointer-events:none; transform:translate(-50%,-135%);
-    background:#243641ed; color:#fff; padding:8px 12px; border-radius:10px; font:600 13px var(--sans);
-    box-shadow:0 6px 20px rgba(0,0,0,.25); opacity:0; transition:opacity .12s ease; white-space:nowrap;
-  }
-  #tip b{color:var(--brand-tan)}
-  #tip .sub{display:block; font-size:11px; font-weight:500; opacity:.75; margin-top:1px}
-
-  /* ---------- info card ---------- */
-  #card{
-    position:absolute; left:22px; bottom:22px; width:min(360px,calc(100vw - 44px)); z-index:30;
-    background:var(--glass); backdrop-filter:blur(12px); border-radius:20px; box-shadow:var(--shadow);
-    padding:18px 20px; transform:translateY(16px); opacity:0; pointer-events:none; transition:all .28s cubic-bezier(.2,.8,.2,1);
-  }
-  #card.show{transform:none; opacity:1; pointer-events:auto}
-  #card .head{display:flex; align-items:center; gap:12px}
-  #card .badge{
-    min-width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center;
-    color:#fff; font-weight:800; font-size:16px; box-shadow:inset 0 -2px 0 rgba(0,0,0,.15);
-  }
-  #card h2{margin:0; font-size:clamp(1.15rem,2vw,1.4rem); text-wrap:pretty}
-  #card .cat{margin-top:3px; font-size:12px; font-weight:700; color:var(--brand-muted); letter-spacing:.06em; text-transform:uppercase}
-  #card p{margin:12px 0 0; font-size:13.5px; line-height:1.55; color:#33475e}
-  #card .row{display:flex; gap:8px; margin-top:14px; flex-wrap:wrap}
-  #card .chip{font-size:11.5px; font-weight:700; padding:6px 10px; border-radius:999px; background:#364a5915; color:var(--brand-action)}
-  #cardClose{position:absolute; top:10px; right:10px; width:30px; height:30px; border:none; border-radius:50%; background:rgba(18,38,63,.08); color:var(--brand-ink); font-size:15px; cursor:pointer; font-weight:800}
-  #cardClose:hover{background:rgba(18,38,63,.16)}
-  .routeRow{display:flex; align-items:center; gap:9px; margin-top:14px; padding:9px 11px; background:rgba(31,75,118,.07); border-radius:12px}
-  .routeRow .rl{font:700 12px var(--sans); color:var(--brand-muted); white-space:nowrap}
-  .routeRow select{border:none; border-radius:9px; padding:6px 9px; font:700 12.5px var(--sans); background:#fff; color:var(--brand-ink); cursor:pointer; outline:none}
-  #routeInfo{font:700 12px var(--sans); color:var(--brand-action)}
-
-  /* ---------- tour caption ---------- */
-  #tourCard{
-    position:absolute; left:50%; bottom:118px; transform:translate(-50%,20px); z-index:29; opacity:0; pointer-events:none;
-    background:#243641ed; color:#fff; border-radius:16px; padding:14px 20px; max-width:min(480px,86vw);
-    box-shadow:0 12px 34px rgba(0,0,0,.3); transition:all .3s ease; text-align:center;
-  }
-  #tourCard.show{opacity:1; transform:translate(-50%,0); pointer-events:auto}
-  #tourCard .t{font:800 15px var(--sans); margin-bottom:4px; color:var(--brand-tan)}
-  #tourCard .d{font:500 12.5px/1.5 var(--sans); opacity:.85}
-  .tProg{display:flex; gap:5px; justify-content:center; margin:11px 0 2px}
-  .tProg i{width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,.28); transition:.2s}
-  .tProg i.on{background:var(--brand-tan); transform:scale(1.25)}
-  .tNav{display:flex; gap:8px; justify-content:center; margin-top:9px}
-  .tNav button{border:none; background:rgba(255,255,255,.14); color:#fff; border-radius:9px; padding:6px 14px; font:700 12px var(--sans); cursor:pointer}
-  .tNav button:hover{background:rgba(255,255,255,.26)}
-
-  /* ---------- directory drawer ---------- */
-  #drawer{
-    position:absolute; left:0; top:0; bottom:0; width:min(330px,86vw); z-index:36;
-    background:var(--glass); backdrop-filter:blur(14px); box-shadow:14px 0 40px rgba(18,38,63,.22);
-    transform:translateX(-106%); transition:transform .32s cubic-bezier(.2,.8,.2,1);
-    display:flex; flex-direction:column; border-radius:0 20px 20px 0;
-  }
-  #drawer.open{transform:none}
-  .dHead{display:flex; align-items:center; gap:10px; padding:16px 16px 8px}
-  .dHead h3{margin:0; font-size:1.35rem}
-  .dHead .cnt{font:700 11.5px var(--sans); color:var(--brand-muted); background:#364a5915; padding:4px 9px; border-radius:999px}
-  .dHead button{margin-left:auto; width:30px; height:30px; border:none; border-radius:50%; background:rgba(18,38,63,.08); cursor:pointer; font-weight:800; color:var(--brand-ink)}
-  .dFilters{display:flex; gap:6px; flex-wrap:wrap; padding:6px 14px 10px; border-bottom:1px solid rgba(84,113,143,.15)}
-  .dchip{border:none; cursor:pointer; font:700 11.5px var(--sans); padding:7px 11px; border-radius:999px; background:#364a5915; color:var(--brand-action); transition:.15s}
-  .dchip.on{background:var(--brand-action); color:#fff}
-  #dList{overflow-y:auto; flex:1; padding:6px 8px 16px; scrollbar-width:thin}
-  .dSec{font:800 10.5px var(--sans); letter-spacing:.13em; color:var(--brand-muted); margin:13px 10px 5px; text-transform:uppercase}
-  .dItem{display:flex; gap:10px; padding:8px 10px; border-radius:12px; cursor:pointer; align-items:center; transition:background .12s}
-  .dItem:hover{background:var(--brand-mist)}
-  .dItem .n{width:30px; height:26px; border-radius:8px; color:#fff; font:800 10.5px var(--sans); display:flex; align-items:center; justify-content:center; flex:none}
-  .dItem .nm{font:700 13px var(--sans); line-height:1.2}
-  .dItem .sb{font:500 10.5px var(--sans); color:var(--brand-muted); margin-top:1px}
-
-  /* ---------- toast ---------- */
-  #toast{
-    position:absolute; left:50%; bottom:88px; transform:translate(-50%,12px); z-index:31;
-    background:#243641ed; color:#fff; padding:10px 18px; border-radius:999px;
-    font:700 13px var(--sans); opacity:0; transition:.3s; pointer-events:none; box-shadow:0 10px 26px rgba(0,0,0,.3);
-  }
-  #toast.show{opacity:1; transform:translate(-50%,0)}
-
-  /* ---------- legend bar ---------- */
-  .legend{
-    flex:none; background:linear-gradient(180deg,var(--brand-navy),var(--brand-deep)); color:#fff; z-index:25;
-    display:flex; align-items:stretch; gap:10px; padding:12px 22px 14px; box-shadow:0 -8px 30px rgba(18,38,63,.25);
-  }
-  body.night .legend{background:linear-gradient(180deg,var(--brand-deep),var(--brand-ink))}
-  .legend .titlewrap{display:flex; flex-direction:column; justify-content:center; margin-right:8px}
-  .legend h3{margin:0 0 4px; font:700 1.05rem var(--sans); letter-spacing:.1em;text-transform:uppercase}
-  .legend .dotted{width:100%; height:2px; background-image:linear-gradient(90deg,rgba(255,255,255,.9) 33%,transparent 0); background-size:6px 2px; opacity:.5}
-  .legend-items{display:flex; gap:6px 22px; flex-wrap:wrap; align-content:center; flex:1; padding:4px 0}
-  .lg{display:flex; align-items:center; gap:8px; cursor:pointer; padding:5px 10px; border-radius:10px; transition:background .15s; min-width:0}
-  .lg:hover{background:rgba(255,255,255,.12)}
-  .lg .c{width:20px; height:20px; border-radius:50%; background:var(--brand-action); border:2px solid #fff; display:flex; align-items:center; justify-content:center; font:800 11px var(--sans); flex:none}
-  .lg span{font:600 12.5px var(--sans); white-space:nowrap}
-  .logo{display:flex;align-items:center;margin-left:auto;padding-left:12px}
-  .logo img{width:clamp(94px,13vw,151px);height:auto;}
-
-  /* ---------- hint ---------- */
-  #hint{
-    position:absolute; left:50%; bottom:12px; transform:translateX(-50%); z-index:22;
-    background:var(--glass); backdrop-filter:blur(8px); padding:8px 16px; border-radius:999px;
-    font:600 12px var(--sans); color:var(--brand-muted); box-shadow:var(--shadow); white-space:nowrap; transition:opacity .4s;
-  }
-
-  /* ---------- loader ---------- */
-  #loader{position:fixed; inset:0; z-index:100; background:linear-gradient(160deg,var(--brand-paper),#dce8e6); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; transition:opacity .6s}
-  body.night #loader{background:linear-gradient(160deg,#0d1526,#070b14)}
-  body.night #loader .ls{color:#7f96ba}
-  #loader.hide{opacity:0; pointer-events:none}
-  #loader .ring{width:52px; height:52px; border-radius:50%; border:5px solid rgba(42,92,159,.15); border-top-color:var(--brand-action); animation:spin 1s linear infinite}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  #loader .lt{font:700 15px var(--display); color:var(--title-color,var(--heading-soft));text-shadow:var(--title-shadow,var(--heading-shadow));letter-spacing:.02em}
-  #loader .ls{font:500 12px var(--sans); color:var(--brand-muted)}
-
-  /* ---------- mobile ---------- */
-  @media (max-width:760px){
-    .topbar{padding:12px 12px}
-    .brand-block{padding:8px;}
-    .searchwrap{order:2; width:100%}
-    #search{width:100%}
-    .controls{width:100%}
-    .btn{padding:9px 12px; font-size:12px}
-    .seg button{padding:7px 10px; font-size:12px}
-    #card{left:12px; bottom:12px; width:calc(100vw - 24px); padding:14px 16px}
-    .legend{padding:10px 12px; gap:8px; overflow-x:auto}
-    .legend .titlewrap h3{font-size:16px}
-    .legend-items{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none}
-    .legend-items::-webkit-scrollbar{display:none}
-    .legend-items .lg{flex:none}
-    .lg span{font-size:11.5px}
-    .logo{margin-left:0; padding-left:4px}
-    #hint{display:none}
-    #tourCard{bottom:170px}
-    .toolbar{flex-direction:row; top:auto; bottom:12px; right:12px; transform:none; gap:8px}
-    .tbtn{width:42px; height:42px; font-size:17px}
-    #compass{display:none}
-    #drawer{width:min(300px,88vw)}
-    #toast{bottom:auto; top:14px}
-  }
-
-  .embedded .brand-block,.embedded .logo,.embedded #hint,.embedded #tbFull{display:none}
-  .embedded .controls{width:100%;justify-content:flex-start}
-  .embedded .searchwrap:focus-within{z-index:3}
-  .embedded #loader.hide{visibility:hidden;transition:none}
-  #results button.res,.dItem{width:100%;text-align:left;background:none;color:inherit;border:0;font-family:inherit}
-  .embedded .legend{padding:7px 13px;background:var(--brand-navy);min-height:42px;overflow:hidden}
-  .embedded .legend .titlewrap h3{font-size:11px;letter-spacing:.07em}
-  .embedded .legend-items{min-width:0;display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;gap:4px}
-  .embedded .lg{flex:none;font-size:11px;padding:3px 5px}
-  .embedded #search{width:min(245px,100%)}
-  .embedded .btn,.embedded .seg button{min-height:35px}
-  .embedded #card{max-height:46%;overflow-y:auto;bottom:52px}
-  .embedded #tourCard{bottom:17px;max-width:80%}
-  .embedded .toolbar{right:9px;gap:6px}
-  .embedded .tbtn{width:38px;height:38px;font-size:16px}
-  .embedded #drawer:not(.open),.embedded #card:not(.show){visibility:hidden}
-  @media(max-width:760px){
-    .embedded .topbar{padding:8px;gap:0}
-    .embedded .controls{gap:6px}
-    .embedded .searchwrap{order:-1}
-    .embedded #search{width:100%;padding-block:9px}
-    .embedded .btn,.embedded .seg button{padding:6px 9px;font-size:11px}
-    .embedded .toolbar{bottom:8px}
-    .embedded #tourCard{bottom:54px}
-    .embedded #card{max-height:47%}
-  }
-  /* In the shopper app the main search, gate selector and model switch
-     already surround the viewport. Leave the model free for direct touch. */
-  .embedded :is(.searchwrap,#dirBtn,#viewSeg,#tbTraffic,#tbTrees,#tbPhoto,.legend){display:none}
-  .embedded .topbar{padding:12px}
-  .embedded .controls{gap:6px;max-width:calc(100% - 54px);width:auto}
-  .embedded .btn,.embedded .tbtn{height:40px;min-height:40px;padding:0 14px;box-shadow:0 3px 12px #12384b17;font:700 12px var(--sans);border:1px solid #d9e3e6;border-radius:28px;background:#fff;color:#143442}
-  .embedded .toolbar{top:12px;right:12px;bottom:auto;transform:none}
-  .embedded .tbtn{width:40px;display:grid;place-items:center;padding:0}
-  .embedded .tbtn svg{width:20px;height:20px}
-  .embedded .btn.on,.embedded .tbtn.on{background:#133f48;color:#fff}
-  .embedded #card{left:10px;bottom:10px;max-height:64%;padding:12px 14px;width:min(360px,calc(100% - 20px));border-radius:16px;background:#fffffff5;color:var(--brand-ink)}
-  .embedded #card .head{padding-right:76px;gap:10px}
-  .embedded #card h2{font:700 15px/1.25 var(--sans);letter-spacing:-.03em;overflow-wrap:anywhere}
-  .embedded #card .badge{height:36px;min-width:36px;font-size:14px;border-radius:12px;text-shadow:0 1px 4px #001c2b7a}
-  .embedded #card .cat{font-size:10px;letter-spacing:.04em}
-  .embedded #card button{min-width:38px;height:38px;display:grid;place-items:center;border:0;color:inherit;padding:0;background:#6f909a18;border-radius:50%;cursor:pointer}
-  .embedded #cardClose{top:10px;right:9px}
-  #cardToggle{position:absolute;right:51px;top:10px;display:none}
-  #cardToggle[aria-expanded=true] svg{transform:rotate(180deg)}
-  .embedded #card.compact :is(.cat,#cardDesc,#routeRow,#cardChips){display:none!important}
-  .embedded #stage:has(#tourCard.show) #card{display:none}
-  #visitMarkers{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
-  #visitMarkers button,#visitMarkers span{pointer-events:auto;position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;height:36px;min-width:36px;padding:0 8px;border:2px solid white;border-radius:22px;background:#933c29;color:white;box-shadow:0 3px 9px #09293655;font:bold 14px system-ui;cursor:pointer;touch-action:manipulation}
-  #visitMarkers span{pointer-events:none;background:#153744}
-  #visitMarkers button:focus-visible{outline:4px solid #ffc34d;outline-offset:2px}
-  #visitMarkers [hidden]{display:none}
-  .embedded #stage:has(#visitMarkers:not(:empty)) #tourBtn{display:none}
-  .embedded #tourCard{bottom:10px;max-width:calc(100% - 20px);width:400px;padding:15px}
-  .embedded #card .routeRow{flex-wrap:wrap;padding:6px;gap:6px}
-  .embedded #card .routeRow select{min-height:39px;max-width:100%}
-  .embedded body.night #card{background:#102a3aef;color:#fff}
-  .embedded #toast{top:65px;bottom:auto;pointer-events:none}
-  @media(max-width:450px){.embedded .btn{font-size:11px;padding:0 10px}}
-  .reduced-motion *, .reduced-motion *::before, .reduced-motion *::after{animation:none!important;transition:none!important}
-</style>
+<link rel="icon" href="/public/brand/favicon.png">
+<link rel="stylesheet" href="./g1.css">
+<link rel="stylesheet" href="./g1-controls.css">
 </head>
 <body>
 <div id="app">
-  <div id="stage">\n    <div id="visitMarkers"></div>
+  <div id="stage">
     <div class="topbar">
       <div class="brand-block">
-        <img src="../brand/wordmark-navy.png" width="588" height="147" alt="Mall at Newmarket">
-        <h1 class="brand-sub">3D mall map</h1>
+        <svg class="brand-badge" viewBox="0 0 120 120" aria-hidden="true">
+          <defs><path id="arcT" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0"/></defs>
+          <circle cx="60" cy="60" r="58" fill="#364a59"/>
+          <circle cx="60" cy="60" r="47" fill="none" stroke="#ffffff" stroke-width="1.6" opacity=".85"/>
+          <text font-family="Open Sans" font-size="12.5" font-weight="800" fill="#ffffff" letter-spacing="3.4">
+            <textPath href="#arcT" startOffset="2%">MALL AT NEWMARKET ·</textPath>
+          </text>
+          <g transform="translate(60,64) scale(1.06)">
+            <path fill="#ffffff" d="M-26 6 C-30 2 -30 -4 -24 -6 C-18 -8 -12 -8 -8 -12 C-4 -16 2 -18 8 -16 L14 -14 C18 -15 22 -14 24 -11 L18 -8 C22 -6 24 -2 22 2 L16 1 C14 5 10 7 6 6 L4 2 L0 6 L-4 4 L-8 8 C-14 10 -22 10 -26 6 Z M-20 8 L-22 16 L-18 16 L-15 9 Z M8 8 L7 15 L11 15 L13 8 Z"/>
+          </g>
+        </svg>
+        <div>
+          <div class="brand-name">Mall <em>at</em><br>Newmarket</div>
+          <div class="brand-sub">2026 plan · By Carter Digitals</div>
+        </div>
       </div>
       <div class="controls">
         <div class="searchwrap">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-          <input id="search" type="text" placeholder="Search this 3D model…" aria-label="Search this 3D model" autocomplete="off" spellcheck="false">
+          <input id="search" aria-label="Find a shop" type="text" placeholder="Search a store…" autocomplete="off" spellcheck="false">
           <div id="results"></div>
         </div>
         <div class="seg" id="viewSeg">
-          <button data-view="3d" class="active">3D View</button>
-          <button data-view="top">Map View</button>
+          <button data-view="3d" class="active" aria-pressed="true">3D</button>
+          <button data-view="top" aria-pressed="false">Top</button>
         </div>
-        <button class="btn" id="spinBtn" title="Auto-orbit"><span class="dot"></span>Orbit</button>
-        <button class="btn" id="dirBtn">☰ Directory</button>
-        <button class="btn" id="tourBtn" title="Guided tour (T)">▶ Guided tour</button>
+        <button class="btn" id="tourBtn" aria-label="Guided tour" aria-pressed="false">Tour</button>
+        <button class="btn" id="dirBtn" aria-controls="drawer">Directory</button>
+        <button class="btn" id="toolToggle" aria-label="Map settings" aria-expanded="false" aria-controls="mapTools">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h8m5 0h5M3 17h2m6 0h10"/><circle cx="14" cy="7" r="2.7"/><circle cx="8" cy="17" r="2.7"/></svg>
+        </button>
       </div>
     </div>
-
-    <div class="toolbar">
-      <button class="tbtn" id="tbNight"  data-label="Night mode (N)" title="Night mode" aria-label="Night mode"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 15.5A9 9 0 0 1 8.5 4a9 9 0 1 0 11.5 11.5Z"/></svg></button>
-      <button class="tbtn on" id="tbTraffic" data-label="Traffic (C)" title="Traffic">🚗</button>
-      <button class="tbtn" id="tbTrees"  data-label="Landscaping (G)" title="Landscaping">🌳</button>
-      <button class="tbtn" id="tbPhoto"  data-label="Save photo (S)" title="Save photo">📷</button>
-      <button class="tbtn" id="tbFull"   data-label="Fullscreen (F)" title="Fullscreen">⛶</button>
+    <div id="mapTools" hidden>
+      <strong>Map settings</strong><button id="closetools" aria-label="Close settings">×</button>
+      <select id="categories" aria-label="Highlight category"><option value="">All categories</option></select>
+      <button id="tbNight">Night mode</button>
+      <button id="spinBtn">Orbit</button>
+      <button id="tbTraffic">Traffic</button>
+      <button id="tbTrees">Trees</button>
+      <button id="tbPhoto">Save photo</button>
+      <button id="tbFull">Full screen</button>
     </div>
-
+    <div id="visitMarkers"></div>
+    <div class="zoom">
+      <button id="zoomIn" aria-label="Zoom in">+</button>
+      <button id="zoomOut" aria-label="Zoom out">−</button>
+    </div>
     <div id="compass">
       <div class="dial"></div>
       <svg viewBox="0 0 46 46">
         <g id="compassNeedle">
-          <path d="M23 6 L27.5 23 L23 20.5 L18.5 23 Z" fill="#e2574c"/>
+          <path d="M23 6 L27.5 23 L23 20.5 L18.5 23 Z" fill="#f2634b"/>
           <path d="M23 40 L27.5 23 L23 25.5 L18.5 23 Z" fill="#b9c6da"/>
         </g>
-        <circle cx="23" cy="23" r="2.2" fill="#2a5c9f"/>
-        <text x="23" y="12.6" text-anchor="middle" font-family="'Open Sans', sans-serif"  font-size="7.5" font-weight="800" fill="#54718f">N</text>
+        <circle cx="23" cy="23" r="2.2" fill="#364a59"/>
+        <text x="23" y="12.6" text-anchor="middle" font-family="Open Sans" font-size="7.5" font-weight="800" fill="#5c6f7e">N</text>
       </svg>
     </div>
 
-    <div id="card" class="compact">
-      <button type="button" id="cardToggle" aria-expanded="false" aria-label="Show location and route details" aria-controls="cardDesc routeRow cardChips">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 15 6-6 6 6"/></svg>
-      </button>
+    <div id="card" aria-live="polite">
       <button id="cardClose" aria-label="Close">✕</button>
       <div class="head">
         <div class="badge" id="cardBadge">11</div>
@@ -384,8 +84,8 @@
       </div>
       <p id="cardDesc"></p>
       <div class="routeRow" id="routeRow" style="display:none">
-        <span class="rl">Route preview from</span>
-        <select id="routeSel" aria-label="Choose entrance for route preview">
+        <span class="rl">Route from</span>
+        <select id="routeSel" aria-label="Route from entrance">
           <option value="">entrance…</option>
           <option value="A">A · Voortrekker Rd</option>
           <option value="B">B · Heidelberg Rd</option>
@@ -398,42 +98,85 @@
       <div class="row" id="cardChips"></div>
     </div>
 
-    <div id="tourCard">
+    <div id="tourCard" aria-live="polite">
       <div class="t" id="tourT"></div>
       <div class="d" id="tourD"></div>
       <div class="tProg" id="tProg"></div>
       <div class="tNav"><button id="tPrev">‹ Prev</button><button id="tNext">Next ›</button></div>
     </div>
 
-    <div id="drawer">
+    <div id="drawer" role="region" aria-label="Map directory">
       <div class="dHead">
         <h3>Directory</h3><span class="cnt" id="dCount"></span>
-        <button id="dClose" aria-label="Close">✕</button>
+        <button id="dClose" aria-label="Close directory">✕</button>
       </div>
       <div class="dFilters" id="dFilters"></div>
       <div id="dList"></div>
     </div>
 
     <div id="toast"></div>
-    <div id="hint">Drag to orbit · Scroll to zoom · Right-drag to pan · <b>N</b> night · <b>T</b> tour · <b>/</b> search</div>
+    <div id="hint">Drag to orbit · Scroll to zoom · Click a store · <b>N</b> night · <b>T</b> tour · <b>/</b> search</div>
     <div id="tip"></div>
   </div>
 
   <div class="legend">
-    <div class="titlewrap"><h3>Legend</h3><div class="dotted"></div></div>
+    <div class="titlewrap">
+      <h3>LEGEND</h3>
+      <div class="lseg">
+        <button data-lm="ent" class="active">Entrances</button>
+        <button data-lm="cat">Categories</button>
+      </div>
+    </div>
     <div class="legend-items" id="legendItems"></div>
     <div class="logo">
-      <img src="../brand/wordmark-white.png" width="588" height="147" alt="">
+      <div class="txt">
+        <div class="l1">Mall <em>at</em></div>
+        <div class="l2">Newmarket</div>
+        <div class="statline">
+          <span class="st" id="statGLA">43 776,65 m² GLA</span>
+          <span class="st" id="statStores">52 places · 2026 plan</span>
+          <span class="st" id="statHours">Mon–Fri 9–6 · Sat 9–5 · Sun 9–3</span>
+          <span class="fb">f</span>
+        </div>
+      </div>
+      <svg viewBox="0 0 130 72" fill="#ffffff" aria-hidden="true">
+        <ellipse cx="52" cy="32" rx="27" ry="12.5"/>
+        <path d="M72 26 L90 13 L99 15 L103 24 L94 26 L85 33 Z"/>
+        <path d="M97 12 l4 -6 3 6 Z"/>
+        <path d="M28 27 C18 22 10 28 13 37 C20 34 26 36 31 33 Z"/>
+        <g stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" fill="none">
+          <path d="M74 40 L94 52"/>
+          <path d="M68 42 L82 58"/>
+          <path d="M36 40 L18 53"/>
+          <path d="M42 42 L28 60"/>
+        </g>
+        <circle cx="60" cy="15" r="7"/>
+        <path d="M52 21 Q60 9 71 17 L69 24 Q60 28 53 25 Z"/>
+        <circle cx="72" cy="10" r="3.6"/>
+        <path d="M45 22 L58 20 L60 26 L46 28 Z"/>
+      </svg>
     </div>
   </div>
 </div>
 
 <div id="loader">
+  <svg class="badge" viewBox="0 0 120 120" aria-hidden="true">
+    <defs><path id="arcT2" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0"/></defs>
+    <circle cx="60" cy="60" r="58" fill="none" stroke="#ffffff" stroke-width="1.4" opacity=".7"/>
+    <circle cx="60" cy="60" r="47" fill="none" stroke="#ffffff" stroke-width="1" opacity=".5"/>
+    <text font-family="Open Sans" font-size="12.5" font-weight="800" fill="#ffffff" letter-spacing="3.4">
+      <textPath href="#arcT2" startOffset="2%">MALL AT NEWMARKET ·</textPath>
+    </text>
+    <g transform="translate(60,64) scale(1.06)">
+      <path fill="#ffffff" d="M-26 6 C-30 2 -30 -4 -24 -6 C-18 -8 -12 -8 -8 -12 C-4 -16 2 -18 8 -16 L14 -14 C18 -15 22 -14 24 -11 L18 -8 C22 -6 24 -2 22 2 L16 1 C14 5 10 7 6 6 L4 2 L0 6 L-4 4 L-8 8 C-14 10 -22 10 -26 6 Z M-20 8 L-22 16 L-18 16 L-15 9 Z M8 8 L7 15 L11 15 L13 8 Z"/>
+    </g>
+  </svg>
+  <div class="lt">Mall <em>at</em> Newmarket</div>
   <div class="ring"></div>
-  <div class="lt">Mall at Newmarket</div>
-  <div class="ls">Building the 3D mall map…</div>
+  <div class="ls" id="loadMsg">Preparing your 3D map…</div>
+  <div class="scallop"></div>
 </div>
 
-<script type="module" src="./mall-newmarket-3d.js"></script>
+<script type="module" src="./start.js"></script>
 </body>
 </html>

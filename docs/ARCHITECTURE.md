@@ -28,6 +28,14 @@ flowchart LR
 | Performance of offers | [Live results](../src/live-results.js), [CSV](../src/campaign-report.js) | [Activity keys and counts](../lib/campaign-attribution.js) |
 | Court enquiries | [Exhibition UI](../src/exhibition-ui.js), [rules](../src/exhibition-records.js) | [Review and booking handler](../api/exhibitions.js) |
 
+## Interactive map and gallery
+
+The [shopper map](../src/map.js) owns the selected store, entrance and visit order. Its [frame adapter](../src/map-model.js) checks both the message origin and the sending frame. It exchanges data with the [G1 viewer](../public/maps/mall-newmarket-3d.js) after the viewer has loaded. [Startup](../public/maps/start.js) reports unavailable WebGL so the shopper can switch to the original 2D plan. The 3D court walkthrough under `public/navigate` is a separate experience.
+
+- [G1 geometry](../public/maps/g1-plan.js) uses a 1500 × 1060 drawing. The 2026 unit labels in [site-units.js](../src/site-units.js) provide the directory crosswalk. A changed directory unit invalidates its link until someone verifies the new position. The older 2D image has a separate coordinate system.
+- [Landmarks](../public/maps/g1-landmarks.js) supply six dining locations and Makro. [Walkways](../public/maps/g1-walks.js) supply the illustrative network and gate estimates. A visit missing any stop or including an outlying property keeps its numbered pins and omits the connecting line. Use `node --test test/g1.test.js` after editing the drawing or directory. Run `npm run test:map` for browser integration.
+- The [homepage gallery](../src/gallery.js) uses local images and source credits from [media.js](../src/media.js). Update the [offline manifest builder](../build-pwa.mjs) when replacing photos. Each scene has a caption and an app destination. Opening the viewer, hiding the tab or leaving the viewport pauses autoplay. Run `npm run test:shopper` to check the gallery in both browser engines offline.
+
 ## Request rules
 
 The browser uses same-origin requests. Send writes as `POST` with `Content-Type: application/json` and an object body containing `action`. The shared [request policy](../lib/write-origin.js) caps JSON at 512 KiB and rejects cross-origin writes. The one-time bootstrap operation uses a server-side bearer credential. Keep staff cookies and keys out of URLs and JavaScript. The marketing and retailer permissions below refer to named accounts.

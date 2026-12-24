@@ -37,20 +37,51 @@ try {
     }
   });
   page.on('console', message => {
-    if (message.text().startsWith('Blocked directive ')) errors.push(message.text());
+    if (/^Blocked directive |THREE.*NaN/.test(message.text())) errors.push(message.text());
   });
   await page.goto(base + '/#/navigate/visit');
   await page.locator('.map-modes [data-mode-choice="3d"]').first().click();
   await page.locator('#map-model iframe.is-ready').waitFor();
   const frame = page.frameLocator('#map-model iframe');
+  await frame.locator('#viewSeg [data-view="top"]').click();
+  assert.equal(await frame.locator('#visitMarkers button').count(),3);
+  await frame.locator('#viewSeg [data-view="3d"]').click();
   await frame.locator('#visitMarkers button').nth(1).click();
   await page.locator('.nm-map-distance').waitFor();
+  await frame.locator('#routeSel').selectOption('A');
+  await page.locator('.entrance-start-pill[data-id="a"][aria-pressed=true]').waitFor();
+  await frame.locator('#toolToggle').click();
+  await frame.locator('#tbNight').click();
+  await frame.locator('body.night').waitFor();
+  await frame.locator('#closetools').click();
+  await frame.locator('#tourBtn').click();
+  await frame.locator('#tNext').click();
+  assert.match(await frame.locator('#tourT').textContent(),/Dis-Chem/);
+  await frame.locator('#tourBtn').click();
+  await page.locator('.locator-selected h2').filter({hasText:'Dis-Chem'}).waitFor();
+  await page.locator('#map-search').fill('Woolworths');
+  await page.locator('#map-results [data-action="marker"][data-id="woolworths"]').click();
+  await frame.locator('#cardName').filter({hasText:'Woolworths'}).waitFor();
+  await page.locator('#map-search').fill('Checkers Hyper');
+  await page.locator('#map-results [data-action="marker"][data-id="checkers-hyper"]').click();
+  await frame.locator('#cardName').filter({hasText:'Checkers Hyper'}).waitFor();
   await page.locator('.map-modes [data-mode-choice="2d"]').first().click();
   await page.locator('#map-canvas .map-route-line').waitFor({ state:'attached' });
+  // Simulate a device with WebGL disabled without breaking the 2D art.
+  await page.addInitScript(() => {
+    if (!location.pathname.endsWith('mall-newmarket-3d.html')) return;
+    const original=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args) {
+      return type.includes('webgl') ? null : original.call(this,type,...args);
+    };
+  });
+  await page.locator('.map-modes [data-mode-choice="3d"]').first().click();
+  await page.locator('.map-viewer[data-view="2d"] .map-board').waitFor();
+  await page.locator('#map-canvas .map-route-line').waitFor({state:'attached'});
   await page.goto(base + '/public/navigate/');
   await page.locator('#name').waitFor();
   assert.deepEqual(errors, []);
-  console.log('Chromium: 3D map, visit markers, 2D route and court walkthrough passed');
+  console.log('Chromium: G1 search, visit pins, gate sync, night mode, tour, 2D route, WebGL fallback and court walkthrough passed');
 } finally {
   await browser?.close();
   server.close();

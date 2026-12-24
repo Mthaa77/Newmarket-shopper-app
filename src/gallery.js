@@ -3,54 +3,59 @@ import { photos } from './media.js';
 import { icon, link, pathFor, safe } from './ui.js';
 
 const scenes = [
-  {photo: photos.entrance, copy:'Look for the horse sculpture by the main entrance.', action:'View entrances', path:['navigate','amenity','parking']},
-  {photo: photos.interior, copy:'Take a look inside the renovated shopping corridor.', action:'Browse stores', path:['directory','shop']},
-  {photo: photos.cafe, copy:'Find a spot for coffee or a meal inside the centre.', action:'View Mugg & Bean', path:['place','mugg-and-bean']},
-  {photo: photos.exterior, copy:'See the storefronts and parking area before you arrive.', action:'Plan your arrival', path:['commute']},
-  {photo: photos.forecourt, copy:'See the forecourt and storefront signs on approach.', action:'Get directions', path:['commute']},
-  {photo: photos.expansion, copy:'See the entrance as photographed for the centre’s 2023 expansion.', action:'Browse the directory', path:['directory','shop']},
-  {photo: photos.aerial, copy:'Get your bearings with a view of the mall from above.', action:'Open mall map', path:['navigate']},
+  {photo: photos.entrance, copy:'Look for the horse sculpture by the main entrance.', action:'Explore in 360°', path:['navigate','arrival','a','streetview']},
+  {photo: photos.interior, copy:'Follow the renovated walkway between the shops.', action:'Browse stores', path:['directory','shop']},
+  {photo: photos.cafe, copy:'Stop for coffee or lunch along the shopping walkway.', action:'View Mugg & Bean', path:['place','mugg-and-bean']},
+  {photo: photos.exterior, copy:'Spot the storefronts from the car park before you arrive.', action:'Plan your arrival', path:['commute']},
+  {photo: photos.forecourt, copy:'Find your bearings as you approach the main doors.', action:'Get directions', path:['commute']},
+  {photo: photos.expansion, copy:'The entrance as it looked when the centre expanded in 2023.', action:'Browse the directory', path:['directory','shop']},
+  {photo: photos.aerial, copy:'Trace the curve of the shops around the open car park.', action:'Open mall map', path:['navigate']},
 ];
 
-const wheel = { cardWidth:220, aspectRatio:1.333, speed:14, perspective:1800 };
-const sceneCount = scenes.length;
-const spacing = 360 / sceneCount;
-const radians = Math.PI / 180;
-const wrapIndex = index => ((index % sceneCount) + sceneCount) % sceneCount;
-const frontIndex = angle => wrapIndex(Math.round(angle / spacing));
-const closestAngle = (index,angle) => index * spacing +
-  360 * Math.round((angle - index * spacing) / 360);
+const duration = 7000;
+const wrap = i => ((i % scenes.length) + scenes.length) % scenes.length;
+const twoDigits = n => String(n).padStart(2,'0');
+
+function arrows(context) {
+  return [-1,1].map(step => `<button type="button" class="photo-round" data-step="${step}"
+    aria-label="${step < 0 ? 'Previous' : 'Next'} ${context} photo">${icon(step < 0 ? 'left' : 'right')}</button>`).join('');
+}
 
 export function galleryView() {
-  return `<div class="photo-gallery" role="region" aria-label="Newmarket photo gallery">
-    <div class="photo-stage wheel-stage" tabindex="0" aria-label="Circular gallery. Use the left and right arrow keys to change photos." style="--card-width:${wheel.cardWidth}px;--card-ratio:${wheel.aspectRatio};--wheel-perspective:${wheel.perspective}px">
-      <div class="wheel-floor" aria-hidden="true"></div>
-      ${scenes.map(({photo,path},index) => `<button type="button" class="photo-card" data-scene="${index}" aria-label="View ${safe(photo.label)}" style="--rise-delay:${index * 45}ms">
-        <span class="wheel-card-face"><img src="${photo.url}" alt="" loading="lazy" decoding="async" draggable="false">
-          <span class="wheel-card-caption"><small>${path[0] === 'place' ? 'Dining' : path[0] === 'directory' ? 'Shopping' : 'Newmarket'}</small><strong>${safe(photo.label)}</strong></span>
-        </span></button>`).join('')}
+  return `<section class="section gallery-section" aria-labelledby="gallery-title">
+    <div class="gallery-heading">
+      <div><p class="eyebrow">Photo gallery</p><h2 id="gallery-title">A look around</h2></div>
+      ${link(pathFor('navigate'), icon('map')+' Mall map '+icon('arrow'),'gallery-map')}
     </div>
-    <div class="photo-controls">
-      <button type="button" data-step="-1" class="icon-button" aria-label="Previous gallery photo">${icon('left')}</button>
-      <span class="photo-position" aria-hidden="true"></span>
-      <button type="button" data-step="1" class="icon-button" aria-label="Next gallery photo">${icon('right')}</button>
-      <button type="button" data-gallery-play class="icon-button" aria-describedby="gallery-motion-note"></button>
-    </div>
-    <p id="gallery-motion-note" class="photo-motion-note" hidden></p>
-    <span class="visually-hidden photo-announcement" role="status"></span>
-    <div class="photo-thumbnails" role="group" aria-label="Choose a photo">
-      ${scenes.map(({photo},index) => `<button type="button" data-jump="${index}" aria-label="${safe(photo.label)}"><img src="${photo.url}" alt="" loading="lazy" decoding="async"></button>`).join('')}
-    </div>
-    <div class="photo-caption"></div>
-    <dialog class="photo-dialog" aria-label="Gallery photo">
-      <div class="photo-dialog-toolbar">
-        <button type="button" data-step="-1" class="icon-button" aria-label="Previous enlarged photo">${icon('left')}</button>
-        <button type="button" data-step="1" class="icon-button" aria-label="Next enlarged photo">${icon('right')}</button>
-        <form method="dialog"><button class="pill" autofocus>Close photo</button></form>
+    <div class="photo-gallery" role="region" aria-roledescription="carousel" aria-label="Newmarket photo gallery">
+      <div class="photo-window">
+        <button type="button" class="photo-stage" aria-label="Enlarge photo">
+          ${scenes.map(({photo},index) => `<img data-scene="${index}" data-active="${index===0}" src="${photo.url}" alt="${safe(photo.alt)}" loading="lazy" decoding="async" draggable="false">`).join('')}
+        </button>
+        <span class="photo-position" aria-hidden="true"></span>
+        <button class="photo-round" type="button" data-enlarge aria-label="Enlarge gallery photo">${icon('expand')}</button>
+        <div class="photo-controls">
+          <button class="photo-round" type="button" data-gallery-play aria-describedby="gallery-motion-note"></button>
+          <span id="gallery-motion-note" class="visually-hidden" hidden></span>
+          <span class="photo-arrows">${arrows('gallery')}</span>
+        </div>
+        <span class="photo-timer" aria-hidden="true"></span>
       </div>
-      <figure><img alt=""><figcaption></figcaption></figure>
-    </dialog>
-  </div>`;
+      <div class="photo-details">
+        <div class="photo-caption"></div>
+        <div class="photo-thumbnails" role="group" aria-label="Choose a photo">
+          ${scenes.map(({photo},index) => `<button type="button" data-jump="${index}" aria-label="${safe(photo.label)}"><img src="${photo.url}" alt="" loading="lazy" decoding="async" draggable="false"></button>`).join('')}
+        </div>
+        <span class="visually-hidden photo-announcement" role="status"></span>
+      </div>
+      <dialog class="photo-dialog" aria-label="Gallery photo">
+        <figure><img alt="" draggable="false"><figcaption aria-live="polite"></figcaption></figure>
+        <div class="photo-dialog-toolbar">${arrows('enlarged')}
+          <form method="dialog"><button class="photo-close" autofocus>Close photo ${icon('close')}</button></form>
+        </div>
+      </dialog>
+    </div>
+  </section>`;
 }
 
 export function connectGallery(gallery, entry) {
@@ -63,21 +68,13 @@ export function connectGallery(gallery, entry) {
   const motionNote = gallery.querySelector('#gallery-motion-note');
   const positionText = gallery.querySelector('.photo-position');
   const announcement = gallery.querySelector('.photo-announcement');
-  const preferencesSignal = new AbortController();
-  let hovering = false;
-  let active;
-  let angle = (entry.galleryIndex ?? 0) * spacing;
-  let targetAngle = angle;
-  let start;
-  let lastFrame = 0;
-  let frameId;
-  let isVisible = false;
-  let hasRisen = false;
-  let radius;
+  const timer = gallery.querySelector('.photo-timer');
+  const listeners = new AbortController();
+  const {signal} = listeners;
+  let active = 0, elapsed = 0, lastFrame, frameId;
   let reduced = reduceMotion();
-  let introEnd = 0;
-  let resumeAt = 0;
-  let suppressClickUntil = 0;
+  let visible = false, hovering = false, focused = false;
+  let drag, suppressClickUntil = 0;
 
   function playing() {
     return !reduced && (entry.galleryPlaying ?? (preferences.autoplay === 'on'));
@@ -98,240 +95,144 @@ export function connectGallery(gallery, entry) {
     const enlarged = dialog.querySelector('img');
     enlarged.src = photo.url;
     enlarged.alt = photo.alt;
-    dialog.querySelector('figcaption').textContent = `${photo.label} · ${photo.credit}`;
-  }
-
-  function renderSelection(index, announce = false) {
-    active = wrapIndex(index);
-    entry.galleryIndex = active;
-    for (const [position,card] of cards.entries()) {
-      const front = position === active;
-      card.dataset.active = String(front);
-      card.tabIndex = front ? 0 : -1;
-      card.setAttribute('aria-hidden',String(!front));
-      thumbnails[position].setAttribute('aria-pressed',String(front));
-    }
-    const {photo,copy,path,action} = scenes[active];
-    positionText.textContent = `${active + 1} / ${scenes.length} · ${photo.label}`;
-    if (announce) announcement.textContent = positionText.textContent;
-    if (dialog.open) updateDialog();
-    caption.innerHTML = `<div><strong>${safe(photo.label)}</strong><p>${safe(copy)}</p>
-      <a class="photo-credit" href="${photo.source}" target="_blank" rel="noopener noreferrer">${safe(photo.credit)}</a></div>
-      ${link(pathFor(...path),safe(action) + icon('arrow'),'pill primary')}`;
+    dialog.querySelector('figcaption').innerHTML = `<strong>${safe(photo.label)}</strong>
+      <a href="${safe(photo.source)}" target="_blank" rel="noopener noreferrer">${safe(photo.credit)} ${icon('arrow')}</a>`;
   }
 
   function draw() {
-    for (const [position,card] of cards.entries()) {
-      const bearing = (position * spacing - angle) * radians;
-      const depth = (1 + Math.cos(bearing)) / 2;
-      const x = Math.sin(bearing) * radius;
-      const y = 28 - (1 - depth) * Math.min(radius * .47, 144);
-      const z = (depth - 1) * radius * 1.45;
-      const scale = .78 + depth * .30;
-      const yaw = Math.sin(bearing) * -32;
-      card.style.transform = `translate(-50%, -50%) translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateY(${yaw.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
-      card.style.zIndex = String(Math.round(depth * 100));
-      card.style.opacity = String((.32 + depth * .68).toFixed(3));
-      const frontHalf = String(depth > .48);
-      if (card.dataset.frontHalf !== frontHalf) card.dataset.frontHalf = frontHalf;
-    }
+    const progress = elapsed / duration;
+    cards[active].style.transform = `scale(${1 + .055 * progress})`;
+    timer.style.transform = `scaleX(${progress})`;
   }
 
-  function select(index) {
-    const next = wrapIndex(index);
-    targetAngle = closestAngle(next,angle);
-    resumeAt = performance.now() + 2200;
-    if (reduced || dialog.open) angle = targetAngle;
-    renderSelection(next,true);
+  function select(index,announce = true) {
+    active = wrap(index);
+    entry.galleryIndex = active;
+    elapsed = 0;
     draw();
-    scheduleFrame();
+    cards.forEach((card,i) => {
+      card.dataset.active = String(i === active);
+      card.setAttribute('aria-hidden',String(i !== active));
+      thumbnails[i].setAttribute('aria-pressed',String(i === active));
+    });
+    const {photo,copy,path,action} = scenes[active];
+    positionText.textContent = `${twoDigits(active+1)} / ${twoDigits(scenes.length)}`;
+    stage.setAttribute('aria-label',`Enlarge ${photo.alt}. Use arrow keys to change photos.`);
+    if (announce && !dialog.open) announcement.textContent = `${active+1} of ${scenes.length}. ${photo.label}`;
+    if (dialog.open) updateDialog();
+    caption.innerHTML = `<div><strong>${safe(photo.label)}</strong><p>${safe(copy)}</p>
+      ${link(pathFor(...path),safe(action) + icon('arrow'),'photo-action')}</div>`;
   }
 
-  function tick(now) {
+  // A single clock drives the zoom and progress bar. Time spent in a
+  // background tab or viewing an enlarged photo never advances a slide.
+  function tick(time) {
     frameId = undefined;
-    // Keep the wheel moving at its intended speed even when a slow device drops frames.
-    const seconds = Math.max(0,Math.min((now - (lastFrame || now)) / 1000,.25));
-    lastFrame = now;
-    if (!isVisible || document.hidden || reduced || start || !gallery.isConnected) return;
-    const focus = document.activeElement;
-    const keyboardFocus = focus !== play && gallery.contains(focus) && focus.matches(':focus-visible');
-    const delta = targetAngle - angle;
-    const rotating = playing() && !hovering && !keyboardFocus && !dialog.open && now >= Math.max(introEnd,resumeAt);
-    if (Math.abs(delta) > .08) angle += delta * (1 - Math.exp(-seconds * 11));
-    else if (rotating) {
-      angle = (angle + seconds * wheel.speed) % 360;
-      targetAngle = angle;
-      const index = frontIndex(angle);
-      if (index !== active) renderSelection(index);
-    } else {
-      angle = targetAngle;
-    }
-    draw();
-    if (Math.abs(targetAngle - angle) > .08 ||
-        (playing() && !hovering && !keyboardFocus && !dialog.open)) scheduleFrame();
-    else lastFrame = 0;
+    elapsed += Math.min(100,Math.max(0,time-lastFrame));
+    lastFrame = time;
+    if (elapsed >= duration) select(active+1,false);
+    else draw();
+    syncClock();
   }
-
-  function scheduleFrame() {
-    if (frameId === undefined && isVisible && !reduced && !document.hidden && !start && gallery.isConnected) {
+  function syncClock() {
+    if (!playing() || !visible || document.hidden || dialog.open || drag || focused || hovering) {
+      if (frameId !== undefined) cancelAnimationFrame(frameId);
+      frameId = undefined;
+      lastFrame = undefined;
+    } else if (frameId === undefined) {
+      lastFrame ??= performance.now();
       frameId = requestAnimationFrame(tick);
-      if (!lastFrame) lastFrame = performance.now();
     }
-  }
-
-  function stopFrame() {
-    if (frameId !== undefined) cancelAnimationFrame(frameId);
-    frameId = undefined;
-    lastFrame = 0;
-  }
-
-  function beginRise() {
-    if (hasRisen || reduced) return;
-    hasRisen = true;
-    introEnd = performance.now() + 850;
-    stage.classList.add('wheel-rise');
-  }
-
-  function measure() {
-    radius = Math.min(stage.clientWidth * .36,335);
-    draw();
   }
 
   gallery.addEventListener('click',event => {
-    const card = event.target.closest('[data-scene]');
-    if (card) {
-      if (performance.now() < suppressClickUntil) return;
-      const index = Number(card.dataset.scene);
-      if (index !== active) {
-        select(index);
-        cards[active].focus({preventScroll:true});
-        return;
-      }
-      angle = targetAngle = closestAngle(active,angle);
-      draw();
+    const target = event.target;
+    const step = target.closest('[data-step]');
+    const jump = target.closest('[data-jump]');
+    if (step) select(active+Number(step.dataset.step));
+    else if (jump) select(Number(jump.dataset.jump));
+    else if (target.closest('[data-gallery-play]') && !reduced) {
+      entry.galleryPlaying = !playing();
+      hovering = focused = false;
+      syncPlaybackButton();
+      syncClock();
+    } else if (target.closest('[data-enlarge],.photo-stage') && performance.now() >= suppressClickUntil) {
       updateDialog();
       dialog.showModal();
+      syncClock();
     }
-    if (event.target.closest('[data-gallery-play]')) {
-      entry.galleryPlaying = !playing();
-      hovering = false;
-      if (!playing()) targetAngle = closestAngle(active,angle);
-      syncPlaybackButton();
-      scheduleFrame();
-    }
-    const jump = event.target.closest('[data-jump]');
-    if (jump) select(Number(jump.dataset.jump));
-    const step = event.target.closest('[data-step]');
-    if (step) select(active + Number(step.dataset.step));
-  });
-
-  stage.addEventListener('keydown',event => {
-    if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+  },{signal});
+  dialog.addEventListener('close',syncClock,{signal});
+  gallery.addEventListener('keydown',event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const next = {ArrowLeft:active-1, ArrowRight:active+1, Home:0, End:scenes.length-1}[event.key];
+    if (!Number.isInteger(next)) return;
     event.preventDefault();
-    select(active + (event.key === 'ArrowLeft' ? -1 : 1));
-    if (event.target !== stage) cards[active].focus({preventScroll:true});
-  });
-
-  dialog.addEventListener('keydown',event => {
-    if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
-    event.preventDefault();
-    select(active + (event.key === 'ArrowLeft' ? -1 : 1));
-  });
-  dialog.addEventListener('close',() => {
-    cards[active].focus({preventScroll:true});
-    scheduleFrame();
-  });
-  // A mouse parked over the page while it scrolls must not stop autoplay.
-  stage.addEventListener('pointermove',event => {
-    if (event.pointerType === 'mouse') hovering = true;
-  });
-  stage.addEventListener('pointerleave',() => { hovering = false; scheduleFrame(); });
-  gallery.addEventListener('focusout',scheduleFrame);
-  stage.addEventListener('dragstart',event => event.preventDefault());
-  stage.addEventListener('pointerdown',event => {
-    if (!event.isPrimary || event.button !== 0) return;
-    start = {x:event.clientX,y:event.clientY,id:event.pointerId,angle};
-    stopFrame();
-  });
-  function clearDrag() {
-    stage.classList.remove('is-dragging');
-    start = undefined;
-    targetAngle = closestAngle(active,angle);
-    scheduleFrame();
+    select(next);
+    if (event.target.closest('[data-jump]')) thumbnails[active].focus({preventScroll:true});
+  },{signal});
+  gallery.addEventListener('focusin',event => {
+    focused = event.target.matches(':focus-visible');
+    syncClock();
+  },{signal});
+  gallery.addEventListener('focusout',() => { focused = false; syncClock(); },{signal});
+  for (const surface of [stage,dialog]) {
+    surface.addEventListener('pointerdown',event => {
+      if (!event.isPrimary || event.button !== 0 || (surface === dialog && event.target.tagName !== 'IMG')) return;
+      drag = {x:event.clientX, y:event.clientY, id:event.pointerId};
+      event.target.setPointerCapture(event.pointerId);
+      syncClock();
+    },{signal});
+    surface.addEventListener('lostpointercapture',() => { drag = undefined; syncClock(); },{signal});
+    surface.addEventListener('pointerup',event => {
+      if (drag?.id !== event.pointerId) return;
+      const dx = event.clientX-drag.x, dy = event.clientY-drag.y;
+      drag = undefined;
+      if (Math.abs(dx) > Math.max(32, Math.abs(dy))) {
+        suppressClickUntil = performance.now() + 300;
+        select(active + (dx < 0 ? 1 : -1));
+      }
+      syncClock();
+    },{signal});
   }
-  stage.addEventListener('pointercancel',clearDrag);
-  stage.addEventListener('lostpointercapture',() => { if (start) clearDrag(); });
-  stage.addEventListener('pointermove',event => {
-    if (start?.id !== event.pointerId || !event.buttons) return;
-    const offset = event.clientX - start.x;
-    if (Math.abs(offset) < 8 || Math.abs(offset) < Math.abs(event.clientY - start.y)) return;
-    if (!stage.classList.contains('is-dragging')) stage.setPointerCapture(event.pointerId);
-    stage.classList.add('is-dragging');
-    if (!reduced) {
-      angle = start.angle - offset / Math.max(radius,100) / radians;
-      draw();
-    }
-  });
-  window.addEventListener('pointerup',event => {
-    if (start?.id !== event.pointerId) return;
-    const dx = event.clientX - start.x;
-    const dy = event.clientY - start.y;
-    clearDrag();
-    if (Math.abs(dx) < 35 || Math.abs(dx) < Math.abs(dy)) return;
-    suppressClickUntil = performance.now() + 250;
-    select(active + (dx < 0 ? 1 : -1));
-  },{signal:preferencesSignal.signal});
-  renderSelection(frontIndex(angle));
-  syncPlaybackButton();
-  measure();
+  for (const area of [stage,caption]) {
+    area.addEventListener('pointermove',event => {
+      if (event.pointerType === 'mouse' && !hovering) { hovering = true; syncClock(); }
+    },{signal});
+    area.addEventListener('pointerleave',() => { hovering = false; syncClock(); },{signal});
+  }
 
-  const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-  resize?.observe(stage);
-  function updateVisibility(visible) {
-    isVisible = visible;
-    if (isVisible) {
-      beginRise();
-      scheduleFrame();
-    } else {
-      hovering = false;
-      stopFrame();
-    }
+  select(entry.galleryIndex ?? 0,false);
+  syncPlaybackButton();
+  function updateVisibility(inView) {
+    visible = inView;
+    if (!visible) hovering = false;
+    syncClock();
   }
   function checkViewport() {
     const bounds = stage.getBoundingClientRect();
-    const visibleHeight = Math.min(bounds.bottom, window.innerHeight) - Math.max(bounds.top, 0);
-    updateVisibility(bounds.height > 0 && visibleHeight / bounds.height >= .18);
+    const height = Math.min(bounds.bottom,window.innerHeight)-Math.max(bounds.top,0);
+    updateVisibility(bounds.height > 0 && height/bounds.height >= .18);
   }
-  const visibility = typeof IntersectionObserver === 'function'
-    ? new IntersectionObserver(([event]) => updateVisibility(event.isIntersecting && event.intersectionRatio >= .18), {threshold:.18})
+  const observer = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver(([event]) => updateVisibility(event.isIntersecting && event.intersectionRatio >= .18),{threshold:.18})
     : null;
-  if (visibility) visibility.observe(stage);
+  if (observer) observer.observe(stage);
   else {
-    window.addEventListener('scroll', checkViewport, {passive:true,signal:preferencesSignal.signal});
+    window.addEventListener('scroll',checkViewport,{passive:true,signal});
+    window.addEventListener('resize',checkViewport,{signal});
     checkViewport();
   }
-  if (!resize || !visibility) window.addEventListener('resize', () => {
-    if (!resize) measure();
-    if (!visibility) checkViewport();
-  }, {signal:preferencesSignal.signal});
-  document.addEventListener('visibilitychange',() => document.hidden ? stopFrame() : scheduleFrame(),
-    {signal:preferencesSignal.signal});
+  document.addEventListener('visibilitychange',syncClock,{signal});
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',() => {
     reduced = reduceMotion();
-    if (reduced) {
-      stopFrame();
-      angle = targetAngle = closestAngle(active,angle);
-      draw();
-    } else if (isVisible) {
-      beginRise();
-      scheduleFrame();
-    }
+    if (reduced) { elapsed = 0; draw(); }
     syncPlaybackButton();
-  },{signal:preferencesSignal.signal});
+    syncClock();
+  },{signal});
   return () => {
-    stopFrame();
-    resize?.disconnect();
-    visibility?.disconnect();
-    preferencesSignal.abort();
+    listeners.abort();
+    observer?.disconnect();
+    updateVisibility(false);
   };
 }

@@ -32,7 +32,7 @@ function fixture(t, {reduced=false, observers=true}={}) {
   win.innerHeight = 900;
   const doc = new EventTarget();
   doc.activeElement = new ElementStub();
-  const nodes = new Map(['.photo-stage','.photo-caption','dialog','[data-gallery-play]','.photo-position','.photo-announcement','#gallery-motion-note'].map(key => [key,new ElementStub()]));
+  const nodes = new Map(['.photo-stage','.photo-timer','.photo-caption','dialog','[data-gallery-play]','.photo-position','.photo-announcement','#gallery-motion-note'].map(key => [key,new ElementStub()]));
   const cards = Array.from({length:7},() => new ElementStub());
   const thumbs = Array.from({length:7},() => new ElementStub());
   const gallery = new ElementStub();
@@ -66,7 +66,7 @@ function fixture(t, {reduced=false, observers=true}={}) {
     finally { delete gallery.closest; }
   }
   return {
-    stage, play, entry, card:cards[0], media, click, frameQueue, note:nodes.get('#gallery-motion-note'),
+    stage, play, entry, get card(){return cards[entry.galleryIndex]}, media, click, frameQueue, note:nodes.get('#gallery-motion-note'),
     visible: (ratio=1) => observe([{isIntersecting:ratio > 0,intersectionRatio:ratio}]),
     frame: time => {
       const jobs = [...frameQueue.values()];
@@ -87,7 +87,7 @@ test('gallery rotates in view with a parked pointer; leaving hover or pressing P
   f.visible(.1);
   assert.equal(f.frameQueue.size,0);
   f.visible();
-  assert.ok(f.stage.classList.contains('wheel-rise'));
+  assert.equal(f.frameQueue.size,1);
   const initial = f.card.style.transform;
   event(f.stage,'pointerenter',{pointerType:'mouse'});
   f.frame(now);
@@ -127,6 +127,22 @@ test('gallery retains manual controls in reduced motion and recovers without vie
   const prior=f.card.style.transform;
   f.frame(performance.now()+3000);
   assert.notEqual(f.card.style.transform,prior);
+});
+
+test('gallery advances only while visible and manual navigation wraps in both directions',t => {
+  const f=fixture(t);
+  f.visible();
+  const now=performance.now();
+  for (let i=1;i<=75;i++) f.frame(now+i*100);
+  assert.equal(f.entry.galleryIndex,1);
+  f.visible(0);
+  f.frame(now+180000);
+  assert.equal(f.entry.galleryIndex,1);
+  f.click('[data-jump]',{jump:'0'});
+  f.click('[data-step]',{step:'-1'});
+  assert.equal(f.entry.galleryIndex,6);
+  f.click('[data-step]',{step:'1'});
+  assert.equal(f.entry.galleryIndex,0);
 });
 
 test('the map artwork never renders a missing source link', () => {

@@ -3,7 +3,7 @@ import { walkthroughHref, issues } from './concourse.js';
 import { amenities, findMatches, findPlace, mall, parking, placeLocation, places, tradingStatus } from './data.js';
 import { button, empty, icon, iconButton, link, pathFor, placeHref, safe, searchInput, statusBadge } from './ui.js';
 import { mallImage } from './media.js';
-import { modelPath, updateMapModel } from './map-model.js';
+import { modelPath, modelPoint, modelRoute, modelVisit, modelEntrance, updateMapModel } from './map-model.js';
 import { artwork, entrancePins, featuredPins, planPoint, shopPins, walkingRoute, nearestEntranceForStops } from './map-layout.js';
 import { drawMapCamera, focusMapPoint, resetMapCamera, frameVisit } from './map-camera.js';
 import { wayfindingPoint } from './wayfinding-points.js';
@@ -50,10 +50,11 @@ function routePolylinePoints(state, visitStops = []) {
   return [];
 }
 
-// Both map modes share the route geometry. A numbered pin may still be
+// Each mode uses its own drawing and route geometry. A numbered pin may still be
 // shown when another stop has no location, but the line must be omitted.
 export function visitModel(state, visitStops = []) {
   if (!state.visitMode || state.amenity || state.selected || state.entrance) return null;
+  if (state.mode==='3d') return modelVisit(state.start,visitStops);
   const unit = ([x,y]) => [x/artwork.width,y/artwork.height];
   const pins = visitStops.flatMap((id,index) => shopPins[id] ? [{
     id, number:index+1, name:findPlace(id).name, point:unit(shopPins[id]),
@@ -125,10 +126,11 @@ export function mapResults(state, { visitStops = [], carNote = null } = {}) {
   const selected = findPlace(state.selected);
   if (selected) {
     const start = wayfindingPoint(state.start);
-    const pinned = Object.hasOwn(shopPins,selected.id);
+    const inModel = state.mode==='3d' && Boolean(modelPoint(selected));
+    const pinned = state.mode==='3d' ? inModel : Object.hasOwn(shopPins,selected.id);
     const status = tradingStatus(selected);
-    const gate = pinned && !start && nearestEntranceForStops([selected.id])?.entrance;
-    const route = start && pinned ? walkingRoute(start.point, shopPins[selected.id]) : null;
+    const gate = pinned && !start && (inModel ? modelEntrance(selected) : nearestEntranceForStops([selected.id])?.entrance);
+    const route = start && pinned ? (inModel ? modelRoute(state.start,selected.id) : walkingRoute(start.point, shopPins[selected.id])) : null;
     if (selected.destination) {
       return `<div class="locator-selected"><h2>${safe(selected.name)}</h2><p>${safe(placeLocation(selected))} · ${statusBadge(status)}</p>
         <div class="detail-actions">${external(googleDirections('driving', selected.destination), 'Get directions', 'pill primary')}${link(placeHref(selected),'Store details','pill')}</div>
@@ -152,14 +154,15 @@ export function mapResults(state, { visitStops = [], carNote = null } = {}) {
         ${link(placeHref(selected),'Store details '+icon('right'),'text-link')}
       </div>
       ${note ? `<p class="nm-map-warning">${safe(note)} Confirm on site.</p>` : ''}
-      ${pinned && state.mode === '3d' ? button('map-mode',`Locate on 2D plan ${icon('arrow')}`,'text-link nm-use-plan','data-mode-choice="2d"') : ''}
+      ${shopPins[selected.id] && state.mode === '3d' ? button('map-mode',`Locate on 2D plan ${icon('arrow')}`,'text-link nm-use-plan','data-mode-choice="2d"') : ''}
     </div>`;
   }
   if (state.visitMode && visitStops.length && !state.query.trim()) {
     const stops = visitStops.map(findPlace).filter(Boolean);
-    const count = stops.filter(p=>shopPins[p.id]).length;
+    const hasPin = p => state.mode==='3d' ? modelPoint(p) : shopPins[p.id];
+    const count = stops.filter(hasPin).length;
     return `<p class="result-count">My Visit · ${stops.length} ${stops.length === 1 ? 'stop' : 'stops'}${count < stops.length ? ' · '+count+' mapped' : ''}</p>
-      <div class="map-list">${stops.map((item, idx) => !shopPins[item.id] ? link(siteHref(item) || placeHref(item),safe(item.name)+(siteHref(item)?' · Store plan only':' · Location pending'),'locator-row') : button('marker',`<span class="visit-order-badge">${idx + 1}</span><span>${safe(item.name)}<small>${safe(placeLocation(item))}</small></span>${icon('right')}`,'locator-row',`data-id="${item.id}"`)).join('')}</div>`;
+      <div class="map-list">${stops.map((item, idx) => !hasPin(item) ? link(siteHref(item) || placeHref(item),safe(item.name)+(siteHref(item)?' · Store plan only':' · Location pending'),'locator-row') : button('marker',`<span class="visit-order-badge">${idx + 1}</span><span>${safe(item.name)}<small>${safe(placeLocation(item))}</small></span>${icon('right')}`,'locator-row',`data-id="${item.id}"`)).join('')}</div>`;
   }
   const items = listedMarkers(state);
   const shown = state.query.trim() ? items : items.filter(place => featuredPins.has(place.id)).slice(0,5);
@@ -236,7 +239,7 @@ export function mapView(state, { visitStops = [], carNote = null } = {}) {
         <output class="map-zoom-value" aria-label="Zoom level">100%</output>
       </div>
       <div class="map-tools">${filterButtons(state, visitStops)}${button('map-retail',`${icon('target')} Zoom to shops`,'map-layer')}</div>
-      <div class="map-reference"><p class="map-credit">Approximate routes on a reference plan with historic labels. Follow signs on site.<span class="nm-map-zoom-note"> Zoom in for more pins.</span></p>${layoutLink('text-link')}</div>
+      <div class="map-reference"><p class="map-credit"><span class="g1-note">2026 model · Drag to orbit, pinch or scroll to zoom. </span>Illustrative routes. Follow signs on site.<span class="nm-map-zoom-note"> Zoom in for more pins.</span></p>${layoutLink('text-link')}</div>
     </div>
     <div id="map-walkthrough">${mapWalkthrough(state)}</div>
     <dialog class="map-dialog" id="map-dialog" aria-label="Expanded mall map"></dialog>

@@ -3,7 +3,7 @@ import { units, siteUnit } from './site-units.js';
 import { brochureURL } from './brochure-content.js';
 import { icon, link, button, mapHref, placeHref, pathFor, safe } from './ui.js';
 import { mapOverview } from './map-arrival.js';
-import { shopPins } from './map-layout.js';
+import { canLocate } from './map-model.js';
 import { reduceMotion } from './settings.js';
 
 const scopes = [
@@ -107,7 +107,7 @@ function sidePanel(place,state) {
     <div class="site-links">
       ${button('wander', icon(selected?'check':'plus')+(selected?' In My Visit':' Pin stop'),'pill primary',`data-id="${place.id}" aria-pressed="${selected}"`)}
       ${link(phone ? 'tel:'+phone : 'tel:'+mall.tel,icon('phone')+(phone?' Call':' Reception'),'pill')}
-      ${shopPins[place.id] ? link(mapHref(place),icon('route')+' Route guide','pill') : link(placeHref(place),'Details '+icon('right'),'pill')}
+      ${canLocate(place) ? link(mapHref(place),icon('layers')+' Mall map','pill') : link(placeHref(place),'Details '+icon('right'),'pill')}
     </div>
   </section>`;
 }

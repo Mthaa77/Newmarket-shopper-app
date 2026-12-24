@@ -1036,3 +1036,5 @@
   .arrival-gate-strip .arrival-gate-pill:nth-last-child(-n + 2) { grid-column: span 3; }
   .arrival-plan-pin { min-width: 30px; min-height: 30px; }
 }
+
+.map-viewer[data-view="2d"] .g1-note {display:none}

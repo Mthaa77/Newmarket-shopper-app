@@ -16,7 +16,11 @@ The packaged directory has 72 listings, including Makro as a separate precinct d
 
 The 2026 store plan in `src/site-units.js` simplifies unit outlines from page 5 of the [landlord’s building brochure](https://moolmangroup.co.za/wp-content/uploads/2026/08/7385-MALL-AT-NEWMARKET-BROCHURE-2026-V5.pdf). It links 52 listings. Unit 11 contains two directory entries. The 46 and 32–33 outlines are area references for the overlapping directory ranges, and the labelled car wash and vehicle pod are landmarks. The plan provides no measured access routes.
 
-The locator matches by store name, category or shop number. The interactive 3D experience uses the supplied Mall at Newmarket HTML scene, with locally bundled Three.js r160 and OrbitControls. It includes a top-down camera, entrance route previews, a tour and model controls. The in-app store locator and scene synchronise confirmed matches between the current directory and reference geometry. The original 2048 × 1446 plan stays available in 2D and when WebGL is unavailable. Historical labels, building heights and walking routes are reference information. The map links to the centre-published layout and the arrival page links to external road directions.
+The locator matches by store name, category or shop number. The interactive G1 map uses the supplied 2026 scene and locally bundled Three.js r160 and OrbitControls. Choose a shop and a gate to preview a route. Switch between 3D and Top to change the camera. The settings menu includes category highlighting, night mode, trees and traffic. The guided tour visits 14 stops. The original 2048 × 1446 reference plan stays available in 2D, offline and when WebGL is unavailable.
+
+The model is an illustration. Building heights, some labels, walking distances and times are estimates. Check posted signs and ask reception about accessible routes or changes. Use the centre-published layout to verify a unit and the arrival page for external driving directions.
+
+The homepage gallery follows the shopping categories. Swipe, select a thumbnail or use the arrow keys. Open the photo for a larger view and its source credit. Reduced motion disables automatic playback. The 360° entrance guide remains available further down the homepage.
 
 ## Arrival and local features
 

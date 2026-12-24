@@ -104,7 +104,9 @@ test('missing pins suppress the line and totals but retain every visit stop', ()
   assert.deepEqual(visitModel(state,summary.ids).points,[]);
   assert.deepEqual(visitModel(state,summary.ids).pins.map(p=>p.number),[1,3]);
   assert.doesNotMatch(mapView(state,{visitStops:summary.ids}),/map-route-line/);
-  assert.match(mapResults(initialMap('place','woolworths')),/Map pin pending/);
+  assert.match(mapResults(initialMap('place','woolworths','2d')),/Map pin pending/);
+  assert.doesNotMatch(mapResults(initialMap('place','woolworths')),/Map pin pending/);
+  assert.deepEqual(visitModel({...state,mode:'3d'},summary.ids).pins.map(p=>p.number),[1,2,3]);
 });
 
 test('a complete visit fits the 2D reference with a gate, a route and ordered markers', () => {
