@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import handler from '../api/passes.js';
+import { passSvg } from '../src/pass-qr.js';
 import { activityKey, createPlacement, readReport } from '../lib/campaign-attribution.js';
 import {
   claimPass, confirmPass, issueStaffKey, passStatus, publicPass, setPassLimit,
@@ -30,7 +31,9 @@ test('a valid shopper QR opens a store-scoped staff screen', async () => {
     await handler({ method: 'GET', headers: { host: 'preview.example' }, query: { store, qr } }, res);
     return res;
   };
-  assert.match((await request('checkers-hyper','A12BC34DE567')).svg, /^<svg/);
+  const svg = (await request('checkers-hyper','A12BC34DE567')).svg;
+  assert.match(svg, /^<svg/);
+  assert.equal(svg, passSvg('https://preview.example','checkers-hyper','A12BC34DE567'));
   assert.equal((await request('unknown-store','A12BC34DE567')).code, 400);
   assert.equal((await request('checkers-hyper','not a code')).code, 400);
 });

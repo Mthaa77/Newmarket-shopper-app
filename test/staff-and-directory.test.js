@@ -44,7 +44,7 @@ async function request(handler, { body, query = {}, cookie, key } = {}) {
     status(code) { this.code = code; return this; }, json(data) { this.data = data; }, send(data) { this.data = data; },
     redirect(code, location) { this.code = code; this.location = location; }, end() {},
   };
-  await handler({ body, query, method: body ? 'POST' : 'GET', headers: { host:'localhost', origin:'http://localhost', cookie, authorization: key && 'Bearer ' + key } }, res);
+  await handler({ body, query, method: body ? 'POST' : 'GET', headers: { host:'localhost','content-type':'application/json', origin:'http://localhost', cookie, authorization: key && 'Bearer ' + key } }, res);
   return res;
 }
 
@@ -74,7 +74,7 @@ test('named staff enforce role and store scope, audit changes and redeem with a 
   const signIn = async (id, code) => {
     const reply = await request(studio, { body:{action:'login',id,code} });
     assert.equal(reply.code, 200);
-    assert.match(reply.headers['Set-Cookie'], /HttpOnly; Secure; SameSite=Strict/);
+    assert.match(reply.headers['Set-Cookie'], /^__Host-newmarket_studio=[A-Za-z0-9_-]{43}; Path=\/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict$/);
     return reply.headers['Set-Cookie'].split(';')[0];
   };
   const marketing = await signIn('marketing',created.data.code);
@@ -150,4 +150,18 @@ test('named staff enforce role and store scope, audit changes and redeem with a 
   assert.ok(accounts.every(account => !Object.hasOwn(account, 'codeHash')));
   await issue('retailer',store);
   assert.equal((await request(studio,{ cookie:retailer, query:{session:'1'} })).data.account,null);
+
+  // Competing staff updates must always leave a manager who can sign in.
+  const second = await request(studio, { cookie:marketing, body:{
+    action:'issue', role:'marketing', id:'deputy', name:'Deputy',
+  } });
+  const deputy = await signIn('deputy', second.data.code);
+  const results = await Promise.all([
+    request(studio, { cookie:marketing, body:{action:'disable',id:'deputy'} }),
+    request(studio, { cookie:deputy, body:{action:'disable',id:'marketing'} }),
+  ]);
+  assert.equal(results.filter(r => r.code === 200).length, 1);
+  const sessions = await Promise.all([marketing,deputy].map(cookie =>
+    request(studio, { cookie, query:{session:'1'} })));
+  assert.equal(sessions.filter(r => r.data.account?.role === 'marketing').length, 1);
 });

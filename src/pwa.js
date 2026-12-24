@@ -13,7 +13,9 @@ function connectPreviewManifest() {
 }
 
 export async function registerPwa() {
-  if (!('serviceWorker' in navigator)) return;
+  // Source development must not install a previous build's service worker.
+  const version = document.querySelector('meta[name="newmarket-build"]')?.content;
+  if (!('serviceWorker' in navigator) || !/^[a-f0-9]{20}$/.test(version)) return;
   try {
     navigator.serviceWorker.addEventListener('message', event => {
       if (event.data?.type === 'UPDATE_BLOCKED') { updateRequested = false; window.alert(event.data.reason); }

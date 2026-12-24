@@ -7,7 +7,7 @@ import {readCampaignForm, seedDemoCampaign} from '../lib/campaign-forms.js';
 import { campaignImagePath, campaignJpeg } from '../lib/campaign-image.js';
 import { auditEntry, auditKey, namedAccounts, studioActor } from '../lib/studio-access.js';
 import { presentationEnabled } from '../lib/showcase.js';
-import { allowedWrite } from '../lib/write-origin.js';
+import { acceptRequest } from '../lib/write-origin.js';
 
 const saveNamedCampaign = `
  local prior = redis.call('HGET', KEYS[1], ARGV[1]) or ''
@@ -36,6 +36,7 @@ const auth=(a,b)=>Boolean(a&&b)&&timingSafeEqual(digest(a),digest(b));
 const digest=v=>createHmac('sha256','compare').update(String(v)).digest();
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
+ if (!acceptRequest(req, res)) return;
  const storage=promotionStorage();
  const {mode,adminKey,redis,key,isPreview}=storage;
  if(mode==='preview')return res.status(200).json({mode});
@@ -73,11 +74,7 @@ export default async function handler(req,res){
    res.setHeader('Vercel-CDN-Cache-Control','public, s-maxage=10');
  return res.json({mode,metrics,items,...(isPreview?{isPreview}: {}),...(named?{namedAccounts:true}:{}),...(presentationEnabled(storage)?{presentation:true}:{})});
  }
- if(req.method!=='POST')return res.status(405).end();
- const b=req.body||{};
- if(!allowedWrite(req)) {
-   return res.status(403).json({error:'Use the Newmarket app to submit this request.'});
- }
+ const b=req.body;
  if(b.action==='metric'){
  const status=await recordActivity(storage,b);
  return status===200?res.json({ok:true}):res.status(status).end();

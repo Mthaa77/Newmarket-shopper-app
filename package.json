@@ -3,14 +3,17 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "node server.js",
+    "dev": "node --env-file-if-exists=.env.local server.js",
     "start": "node server.js",
     "build": "node build.mjs",
-    "test": "node --test",
-    "test:hub": "node tools/hub-smoke.mjs",
-    "test:e2e": "node tools/e2e-smoke.mjs",
-    "test:shopper": "node tools/shopper-smoke.mjs",
-    "test:integration": "node tools/integration-runner.mjs"
+    "test": "node tools/integration-runner.mjs unit",
+    "test:hub": "node tools/integration-runner.mjs hub",
+    "test:e2e": "node tools/integration-runner.mjs e2e",
+    "test:shopper": "node tools/integration-runner.mjs shopper",
+    "test:integration": "node tools/integration-runner.mjs",
+    "check": "npm run test:integration && npm run build && node tools/check-handover.mjs",
+    "test:map": "node tools/integration-runner.mjs map",
+    "test:browser": "npm run test:hub && npm run test:shopper && npm run test:e2e && npm run test:map"
   },
   "type": "module",
   "dependencies": {
@@ -19,6 +22,8 @@
     "three": "0.180.0"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "@redis/client": "6.4.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1"
   }
 }

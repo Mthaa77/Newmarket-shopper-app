@@ -10,7 +10,7 @@ import {
   namedAccounts, openSession, publicAccount, studioActor, loginAllowed, issuePair,
 } from '../lib/studio-access.js';
 import { bearer, verifiedKey } from '../lib/weekend-passes.js';
-import { allowedWrite } from '../lib/write-origin.js';
+import { acceptRequest } from '../lib/write-origin.js';
 
 // Do not inflate the full dashboard response with every uploaded cover.
 // Unpublished artwork is available only after a second role and store check.
@@ -28,6 +28,9 @@ const bootstrapOnce = `
 `;
 
 const saveWithAudit = `
+  -- Staff changes require the issuing manager to still hold the same account
+  -- at commit time. Two managers cannot concurrently disable one another.
+  if ARGV[6] and redis.call('HGET', KEYS[1], ARGV[5]) ~= ARGV[6] then return 0 end
   local previous = redis.call('HGET', KEYS[1], ARGV[1]) or ''
   if previous ~= ARGV[2] then return 0 end
   if KEYS[3] then
@@ -43,6 +46,7 @@ const saveWithAudit = `
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  if (!acceptRequest(req, res)) return;
   const storage = promotionStorage();
   if (storage.mode !== 'live' || !namedAccounts()) return res.status(404).json({ error: 'Named staff access is unavailable.' });
   const { redis, key } = storage;
@@ -81,9 +85,6 @@ export default async function handler(req, res) {
       const admin = {reviews:reviews.map(JSON.parse), accounts:rawAccounts.map(raw=>publicAccount(JSON.parse(raw))), audit:rawAudit.map(JSON.parse)};
       return res.json(req.query.workspace ? {...session, ...admin, campaigns:campaigns.map(raw=>workspaceCampaign(JSON.parse(raw))), week} : admin);
     }
-    if (req.method !== 'POST') return res.status(405).end();
-    if (!allowedWrite(req)) return res.status(403).json({ error: 'Use the Newmarket app to submit this request.' });
-    if (typeof req.body !== 'object' || !req.body || Array.isArray(req.body)) return res.status(400).end();
     const body = req.body;
     if (body.action === 'login') {
       if (!await loginAllowed(storage, body.id)) return res.status(429).json({ error: 'Too many sign-in attempts. Try again later.' });
@@ -188,7 +189,7 @@ export default async function handler(req, res) {
     const saved = bootstrap
       ? await redis('EVAL', bootstrapOnce, 3, accounts, auditKey(key), key + ':bootstrap-used', body.id, JSON.stringify(record), auditEntry(target, 'staff.bootstrap', body.id))
       : await redis('EVAL', saveWithAudit, 2, accounts, auditKey(key), body.id, previous,
-        JSON.stringify(record), auditEntry(target, 'staff.' + body.action, body.id));
+        JSON.stringify(record), auditEntry(target, 'staff.' + body.action, body.id), actor.id, actor.raw);
     return saved ? res.json({ account: publicAccount(record), ...(code ? { code } : {}) })
       : res.status(409).json({ error: 'Account changed. Refresh and retry.' });
   } catch {

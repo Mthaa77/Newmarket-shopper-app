@@ -36,6 +36,6 @@ export default async function handler(req,res){
  const placement=await findPlacement(storage,req.query.s,id);
  const target='/#/promotion/'+id+(placement?'/'+placement.id+(placement.point?'/'+placement.point:''):'');
  const image=origin+(photo?campaignImagePath(id):campaignCover(c.cover));
- res.setHeader('Content-Type','text/html; charset=utf-8');return res.send(`<!doctype html><html lang="en"><head><title>${safe(title)}</title><meta property="og:title" content="${safe(title)}"><meta property="og:description" content="${safe(desc)}"><meta property="og:image" content="${safe(image)}"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><a href="${safe(target)}">View ${safe(title)}</a><script>location.replace(${JSON.stringify(target)})</script></body></html>`);
+ res.setHeader('Content-Type','text/html; charset=utf-8');return res.send(`<!doctype html><html lang="en"><head><title>${safe(title)}</title><meta property="og:title" content="${safe(title)}"><meta property="og:description" content="${safe(desc)}"><meta property="og:image" content="${safe(image)}"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><a id="offer" href="${safe(target)}">View ${safe(title)}</a><script defer src="/public/open-offer.js"></script></body></html>`);
  }catch{return res.status(503).send('Promotion temporarily unavailable');}
 }

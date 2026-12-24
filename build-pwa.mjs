@@ -33,7 +33,13 @@ const entry = await readFile('dist/index.html', 'utf8');
 const sourceHtml = preview ? entry.replace('rel="manifest" href=', 'rel="manifest" data-preview-href=') : entry;
 const input = await Promise.all(paths.map(path => readFile('dist' + path)));
 const template = await readFile('sw.js','utf8');
-const version = hash(Buffer.concat([Buffer.from(sourceHtml), ...input, Buffer.from(template)])).slice(0,20);
+// Preview HTML is reconstructed offline. Preserve only the static security policy.
+const rules = JSON.parse(await readFile('vercel.json', 'utf8')).headers;
+const securityHeaders = Object.fromEntries(rules.find(rule => rule.source === '/(.*)').headers
+  .map(({key, value}) => [key, value]));
+const version = hash(Buffer.concat([
+  Buffer.from(sourceHtml), ...input, Buffer.from(template), Buffer.from(JSON.stringify(securityHeaders)),
+])).slice(0,20);
 const html = sourceHtml.replace('content="__NEWMARKET_BUILD__"', `content="${version}"`);
 if (html === sourceHtml) throw Error('Missing shell version marker');
 await writeFile('dist/index.html',html);
@@ -42,4 +48,4 @@ const assets = [{url:'/index.html',sha256:hash(Buffer.from(html))},
 // A protected preview may decorate HTML with the developer toolbar. Only
 // cache the exact static HTML we built, never the user's authenticated page.
 const previewHtml = preview ? html : undefined;
-await writeFile('dist/sw.js',template.replace('__PUBLIC_SHELL__',JSON.stringify({version,assets,previewHtml})));
+await writeFile('dist/sw.js',template.replace('__PUBLIC_SHELL__',JSON.stringify({version,assets,previewHtml,securityHeaders})));

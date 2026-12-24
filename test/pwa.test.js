@@ -92,7 +92,7 @@ test('protected preview caches only build-verified bytes and respects an online 
   const html='<meta name="newmarket-build" content="hash">';
   const hash=body=>createHash('sha256').update(body).digest('hex');
   const assets=[{url:'/index.html',sha256:hash(html)},{url:'/src/app.js',sha256:hash('42')}];
-  const shell={version:'hash',assets,previewHtml:html};
+  const shell={version:'hash',assets,previewHtml:html,securityHeaders:{"X-Content-Type-Options":"nosniff"}};
   const source=(await readFile(new URL('../sw.js',import.meta.url),'utf8')).replace('__PUBLIC_SHELL__',JSON.stringify(shell));
   const data=new Map(), handlers={};
   const cache={put:async(key,value)=>data.set(key,value),match:async key=>data.get(key)?.clone()};
@@ -124,6 +124,7 @@ test('protected preview caches only build-verified bytes and respects an online 
   assert.equal(await cache.match('/index.html').then(r=>r.text()),html);
   const script=await cache.match('/src/app.js');
   assert.equal(script.headers.has('X-Sensitive-Example'),false);
+  assert.equal((await cache.match('/index.html')).headers.get('X-Content-Type-Options'),'nosniff');
   assert.equal(script.headers.get('Content-Type'),'text/javascript');
   const navigate=()=>{handlers.fetch({request:{method:'GET',url:'https://example.test/',mode:'navigate'},respondWith:p=>pending=p});return pending;};
   network=async()=>new Response('Sign in',{status:401});

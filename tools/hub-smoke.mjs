@@ -50,6 +50,12 @@ async function run(engine) {
         timezoneId:'Africa/Johannesburg',reducedMotion:engine===webkit?'reduce':'no-preference'});
       page.setDefaultTimeout(20000);
       page.on('pageerror',e=>errors.push(e.message));
+      await page.addInitScript(() => document.addEventListener('securitypolicyviolation', event => {
+        console.error('Blocked directive ' + event.effectiveDirective);
+      }));
+      page.on('console', message => {
+        if (message.text().startsWith('Blocked directive ')) errors.push(message.text());
+      });
       page.on('response',r=>{if(r.status()>=500)errors.push(r.status()+' '+new URL(r.url()).pathname);});
       return page;
     };
@@ -77,7 +83,7 @@ async function run(engine) {
     await see('.hub-insights');
     await page.reload();
     await see('.hub-insights');
-    const session=(await page.context().cookies()).find(c=>c.name==='newmarket_studio');
+    const session=(await page.context().cookies()).find(c=>c.name==='__Host-newmarket_studio');
     assert.ok(session?.httpOnly && session.secure && session.sameSite==='Strict');
     assert.equal(await page.evaluate(s=>JSON.stringify([localStorage,sessionStorage]).includes(s),secret),false);
     console.log(engine.name(),'session restored');
@@ -149,6 +155,9 @@ async function run(engine) {
     console.log(engine.name(),'retailer → feedback → resubmit → feature → shopper');
     await tap('#pass-claim button');
     await see('.pass-voucher');
+    assert.ok((await get('.pass-voucher img').getAttribute('src')).startsWith('data:image/svg+xml'));
+    assert.equal(await page.evaluate(() => performance.getEntriesByType('resource')
+      .some(entry => entry.name.includes('/api/passes?'))), false);
     await page.waitForFunction(()=>document.querySelector('.pass-voucher img')?.naturalWidth>0);
     const code=await get('.pass-code').textContent();
     assert.match(code,/^[A-Z0-9]{4}[- ][A-Z0-9]{4}[- ][A-Z0-9]{4}$/);
@@ -193,7 +202,9 @@ async function run(engine) {
     const visits=Number(await get('[data-total=view]').textContent());
     const visitor=await newPage();
     const recorded=visitor.waitForResponse(r=>r.url().includes('/api/campaigns') && r.request().method()==='POST');
-    await visitor.goto(origin+'/#/promotion/'+coffee);
+    // Exercise the public metadata page and its CSP-compatible navigation.
+    await visitor.goto(origin+'/p/'+coffee, { waitUntil:'commit' });
+    await visitor.waitForURL(origin+'/#/promotion/'+coffee);
     await visitor.locator('#pass-claim').waitFor();
     assert.ok((await recorded).ok());
     await visitor.close();
@@ -205,7 +216,7 @@ async function run(engine) {
     await see('.hub-nav');
     await tap('[data-watch]');
     await see('.results-board[data-state=live]');
-    console.log(engine.name(),'live results → pause → independent shopper → refresh → resume');
+    console.log(engine.name(),'share link → independent shopper → live results → refresh → resume');
     await tap('.hub-nav a[href="#/studio/exhibitions"]');
     await tap('#exhibition-showcase button');
     await see('[data-exhibition-review]');

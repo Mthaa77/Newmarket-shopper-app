@@ -2,3 +2,16 @@ dist/
 node_modules/
 .vercel/
 .env*
+!.env.example
+.gmp_cache/
+*.log
+.DS_Store
+coverage/
+playwright-report/
+test-results/
+*.pem
+*.key
+*.p12
+*.rdb
+*.aof
+*.local

@@ -31,7 +31,7 @@ self.addEventListener('install', event => {
         if (digest !== expected) throw Error('Public shell changed during installation');
         // No personalised headers or content in the cache.
         await cache.put(url, preview
-          ? new Response(data, {headers:{'Content-Type':response.headers.get('Content-Type') || 'application/octet-stream'}})
+          ? new Response(data, {headers:{...SHELL.securityHeaders,'Content-Type':response.headers.get('Content-Type') || 'application/octet-stream'}})
           : response);
       }
     }

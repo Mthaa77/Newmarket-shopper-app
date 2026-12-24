@@ -52,7 +52,7 @@ The public preview API supplies these schedules only when a branch has no centre
 
 ## Engineering notes
 
-The branch uses the project’s Redis REST service with a separate key namespace. This is logical separation within the service. For a real rollout use an independent store and approved staff identities. Preserve deployment protection and keep the following configuration scoped to the preview branch.
+The original demonstration used a separate key namespace on the project’s Redis REST service. This is logical separation within the service. For a real rollout use an independent store and approved staff identities. Preserve deployment protection and keep the following configuration scoped to the preview branch.
 
 - Require `VERCEL_ENV=preview`, named accounts (`PROMOTION_NAMED_ACCOUNTS=1`), a distinct `PROMOTION_ADMIN_KEY`, a valid Redis connection, and a unique `PROMOTIONS_PREVIEW_NAMESPACE` matching `^showcase-[a-z0-9-]{3,30}$`. Set `NEWMARKET_PRESENTER_HASH` to the lowercase SHA-256 digest of a randomly generated, high-entropy presenter secret. Never use a human password for this field. The raw secret belongs in private delivery only.
 - `lib/showcase.js` gates both fixed roles. Redis inserts missing samples without overwriting existing ones. `lib/studio-access.js` checks the active account and its credential version on each authenticated request. Server-side sessions use Secure, HttpOnly, SameSite=Strict cookies. Pairing codes are bound to the account version, consumed atomically and excluded from audit records. Changing or disabling an account ends access. The preview presenter can administer demonstration accounts. Treat the code as privileged.
@@ -61,16 +61,6 @@ The branch uses the project’s Redis REST service with a separate key namespace
 
 ### Verification
 
-Use Node.js 20+, the project dependencies, local Playwright with Chromium and WebKit, OpenSSL, and a disposable Redis instance behind a **loopback-only** Redis REST bridge. Set `TEST_REDIS_REST_URL` to that local HTTP endpoint. Do not point any test at hosted data. Playwright is optional for the app itself. `CHROMIUM_PATH` can select a system browser.
+Use [the development guide](../CONTRIBUTING.md) to install the locked dependencies and local browser engines. Run `npm run check` and `npm run test:browser` sequentially. The test runner creates its own loopback Redis adapter and generates temporary HTTPS certificates for the Hub. No credentials from a shared deployment are necessary.
 
-```sh
-npm test
-npm run test:integration
-npm run test:hub
-VERCEL_ENV=preview npm run build
-npm run test:shopper
-npm run build
-npm run test:e2e
-```
-
-Run these commands in order. Browser suites build or consume different versions of `dist/`. The Hub suite generates an ephemeral localhost TLS certificate and separate Redis namespaces for each browser. It covers authentication, a delayed role switch, campaign revision and publication, a shopper claim, a till receipt, a second shopper on the results board, a sample exhibition with a calendar export and map, a retailer listing correction and account revocation. Browser emulation and automated accessibility checks do not establish physical-device, camera or assistive-technology compatibility.
+For an on-site rehearsal, confirm the presenter can open the intended protected preview. Verify a physical phone, camera, keyboard, connection and the venue display. Keep real visitor, staff and payment data out of the demonstration.

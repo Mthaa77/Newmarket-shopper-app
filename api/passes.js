@@ -1,12 +1,11 @@
 import { isIP } from 'node:net';
-import qrcode from 'qrcode-generator';
+import { passSvg } from '../src/pass-qr.js';
 import { findPlace } from '../src/data.js';
 import { passCode } from '../src/pass-format.js';
-import { pathFor } from '../src/ui.js';
 import { promotionStorage } from '../lib/promotion-storage.js';
 import { namedAccounts, studioActor } from '../lib/studio-access.js';
 import { requestOrigin } from '../lib/request-origin.js';
-import { allowedWrite } from '../lib/write-origin.js';
+import { acceptRequest } from '../lib/write-origin.js';
 import {
   bearer, claimPass, confirmPass, issueStaffKey, passStatus, publicPass, setPassLimit,
   staffAuthorized, verifiedKey,
@@ -33,22 +32,19 @@ function response(res, [result, record]) {
   return res.status(status).json({ error, reason: result });
 }
 
+// Older installed shells still request this image. Current clients render it locally.
 function passQr(req, res) {
   const { qr, store } = req.query;
   if (!passCode(qr) || !findPlace(store)) return res.status(400).end();
-  const code = qrcode(0, 'M');
-  code.addData(requestOrigin(req) + '/' + pathFor('redeem-pass', store, qr));
-  code.make();
   res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  return res.send(code.createSvgTag({ cellSize: 6, margin: 24, scalable: true }));
+  return res.send(passSvg(requestOrigin(req), store, qr));
 }
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  if (!acceptRequest(req, res)) return;
   if (req.method === 'GET') return passQr(req, res);
-  if (req.method !== 'POST') return res.status(405).end();
-  if (!allowedWrite(req)) return res.status(403).json({ error: 'Use the Newmarket app to submit this request.' });
   const storage = promotionStorage();
   if (storage.mode !== 'live') {
     return res.status(503).json({ error: 'Weekend Passes require shared campaign storage.' });

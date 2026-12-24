@@ -1,5 +1,5 @@
-// Run after VERCEL_ENV=preview npm run build with Playwright and its browsers
-// installed locally. Exercise only the local preview. No writes to mall services.
+// npm run test:shopper builds a local preview before running this file.
+// All requests stay local. No mall credentials are required.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { allowedWrite } from '../lib/write-origin.js';
+import { acceptRequest } from '../lib/write-origin.js';
 import { presentationEnabled } from '../lib/showcase.js';
 import { weeklyCourtRate } from '../src/brochure-content.js';
 import { promotionStorage } from '../lib/promotion-storage.js';
@@ -70,6 +70,7 @@ function exampleEnquiry(court) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  if (!acceptRequest(req, res)) return;
   const storage = promotionStorage();
   const showcase=presentationEnabled(storage);
   const mode=showcase?'showcase':'live';
@@ -88,12 +89,6 @@ export default async function handler(req, res) {
       const ids = await redis('ZRANGEBYSCORE', events, score(today()), '+inf', 'LIMIT', 0, 50);
       const values = ids.length ? await redis('HMGET', listings, ...ids) : [];
       return res.json({ mode, events: parse(values).map(event=>showcase?{...event,example:true}:event) });
-    }
-    if (req.method === 'POST' && !allowedWrite(req)) {
-      return res.status(403).json({ error: 'Use the Newmarket app to submit this request.' });
-    }
-    if (req.method === 'POST' && (!req.body || Array.isArray(req.body) || typeof req.body !== 'object')) {
-      return res.status(400).json({ error: 'Invalid exhibition request.' });
     }
     const body = req.body;
     if (req.method === 'POST' && showcase && body.action === 'enquire')
@@ -116,7 +111,6 @@ export default async function handler(req, res) {
       if (created === -1) return res.status(409).json({ error: 'This reference already belongs to a received enquiry. Refresh before sending another.' });
       return res.status(429).json({ error: 'Too many enquiries from this connection. Try again later or call reception.' });
     }
-    if (!['GET', 'POST'].includes(req.method)) return res.status(405).end();
     const actor = await studioActor(req, storage);
     if (actor?.role !== 'marketing') return res.status(403).json({ error: 'Marketing access required.' });
     if (req.method === 'GET') {

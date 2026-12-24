@@ -33,7 +33,7 @@ async function send(handler, cookie, body, query={}, origin='http://localhost') 
     setHeader(k,v){this.headers[k]=v;},
     status(n){this.code=n;return this;},json(r){this.data=r;},end(){},
   };
-  await handler({headers:{cookie,host:'localhost',origin},method:body?'POST':'GET',body,query},res);
+  await handler({headers:{cookie,host:'localhost','content-type':'application/json',origin},method:body?'POST':'GET',body,query},res);
   res.cookie=res.headers['Set-Cookie']?.split(';')[0];
   assert.equal(res.headers['Cache-Control'],'no-store');
   return res;

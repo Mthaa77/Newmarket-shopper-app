@@ -15,8 +15,8 @@ The perspective camera shows an illustrative concourse facing each active segmen
 
 - npm ci, npm run build and npm test. 65 tests passed. Four existing integration tests skipped without TEST_REDIS_REST_URL. The five Navigate tests include interpolation samples across every court-to-stop path, outline intersections, endpoint identity, directory conflicts and rejection of road starts.
 - Served dist on port 8111 and ran tools/navigate-smoke.cjs with Playwright 1.62.1 and Chromium. Set CHROMIUM_PATH for system Chromium and CAPTURE=1 to write screenshots into evidence/. Desktop 1440 × 900 and emulated touch 390 × 844 covered keyboard search, focus, unknown names, directory filtering, unsupported paths, pause, replay, court changes, multi-edge playback and progress retention across 2D and 3D. Mobile target sizes were checked on the initial screen. Reduced motion at 390 × 844 and a forced WebGL context failure at 1280 × 800 passed separately. These were browser tests on a local production build, not physical device tests.
-- [Desktop](evidence/desktop.jpg), [phone](evidence/phone.jpg), [arrival](evidence/arrival-390.jpg), [Court 3 plan](evidence/plan-1440.jpg). The route ribbon, amber stop and primary action remain distinct in a 400 px desktop thumbnail. Fine print requires full size.
-- [Optional silent reel](evidence/concourse.mp4) and [HyperFrames reproduction steps](reel/README.md). HyperFrames 0.10.40 lint returned zero errors or warnings. FFprobe confirmed 240 frames over 10 seconds. Reviewed sampled plan, playback and stop frames.
+- [Desktop](../evidence/desktop.jpg), [phone](../evidence/phone.jpg), [arrival](../evidence/arrival-390.jpg), [Court 3 plan](../evidence/plan-1440.jpg). The route ribbon, amber stop and primary action remain distinct in a 400 px desktop thumbnail. Fine print requires full size.
+- [Optional silent reel](../evidence/concourse.mp4) and [HyperFrames reproduction steps](../reel/README.md). HyperFrames 0.10.40 lint returned zero errors or warnings. FFprobe confirmed 240 frames over 10 seconds. Reviewed sampled plan, playback and stop frames.
 
 ## Field checks before pedestrian use
 

@@ -1,0 +1,2 @@
+# Existing modules contain both LF and CRLF. Check trailing spaces in either form.
+* whitespace=trailing-space,space-before-tab,cr-at-eol

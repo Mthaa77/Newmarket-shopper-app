@@ -1,15 +1,29 @@
 import { build } from 'esbuild';
-import { promotionStorage } from './lib/promotion-storage.js';
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { promotionStorage, validateRelease } from './lib/promotion-storage.js';
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 
+validateRelease();
+
+// Public files are copied verbatim. Stop on local configs, key material,
+// archives or symlinks before clearing the previous build.
+for (const entry of await readdir('public', { recursive:true, withFileTypes:true })) {
+  if (entry.isSymbolicLink() || entry.name.startsWith('.') ||
+      (!entry.isDirectory() && !/\.(html|js|css|woff2|svg|webp|jpg|png|txt|md)$/i.test(entry.name))) {
+    throw Error('Unexpected file in public/. Move it outside the published tree: ' + entry.name);
+  }
+}
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist', { recursive: true });
-for (const path of ['index.html', 'src', 'public']) {
+for (const path of ['index.html', 'public']) {
   await cp(path, `dist/${path}`, { recursive: true });
 }
 
-// Collapse the shopper entry graph to two content-hashed files. Keep the
-// source modules available for the standalone walkthrough and the dev server.
+// The standalone concourse imports just these data modules from src.
+// Production serves the rest of the shopper code from content-hashed bundles.
+await mkdir('dist/src', { recursive: true });
+for (const name of ['concourse.js', 'tenants.js']) {
+  await cp('src/' + name, 'dist/src/' + name);
+}
 const shell = await readFile('dist/index.html','utf8');
 const styles = [...shell.matchAll(/<link rel="stylesheet" href="(src\/[\w-]+\.css)">/g)];
 const config = {
@@ -56,9 +70,3 @@ for (const name of ['three.module.min.js', 'three.core.min.js']) {
   await cp('node_modules/three/build/' + name, 'dist/public/navigate/' + name);
 }
 await cp('node_modules/three/LICENSE', 'dist/public/navigate/three-LICENSE.txt');
-
-// Optional review assets stay outside both the application bundle and PWA cache.
-await cp('evidence', 'dist/public/navigate/review', {
-  recursive: true,
-  filter: path => path === 'evidence' || /\.(jpg|mp4)$/.test(path)
-});

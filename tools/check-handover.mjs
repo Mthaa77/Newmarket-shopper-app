@@ -1,0 +1,37 @@
+// Run after building. Check the package that the receiving team will use,
+// including source-relative documentation links. No network or credentials.
+import { access, readFile, readdir } from 'node:fs/promises';
+import { dirname, resolve, relative } from 'node:path';
+import assert from 'node:assert/strict';
+
+const root = process.cwd();
+const files = await readdir('dist', { recursive:true });
+const allowed = /^(?:index\.html|manifest\.webmanifest|sw\.js|public(?:\/.*)?|src(?:\/(?:newmarket-[A-Z0-9]+\.(?:css|js)|concourse\.js|tenants\.js))?)$/;
+for (const path of files) {
+  assert.ok(allowed.test(path.replaceAll('\\', '/')), 'Unexpected build output: ' + path);
+}
+for (const path of ['sw.js', 'manifest.webmanifest', 'src/tenants.js', 'src/concourse.js',
+  'public/maps/mall-newmarket-3d.js', 'public/open-offer.js', 'public/navigate/three.module.min.js']) {
+  await access('dist/' + path);
+}
+const html = await readFile('dist/index.html', 'utf8');
+assert.match(html, /name="newmarket-build" content="[a-f0-9]{20}"/);
+for (const ext of ['css', 'js']) {
+  const bundles = files.filter(path => /^src[/\\]newmarket-/.test(path) && path.endsWith('.' + ext));
+  assert.equal(bundles.length, 1);
+  assert.ok(html.includes(bundles[0].replaceAll('\\', '/')), 'Missing ' + ext + ' bundle link');
+}
+const guides = ['README.md', 'SECURITY.md', 'CONTRIBUTING.md',
+  ...(await readdir('docs')).filter(n => n.endsWith('.md')).map(n => 'docs/' + n)];
+let checked = 0;
+for (const path of guides) {
+  const text = await readFile(path, 'utf8');
+  for (const [, link] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+    if (/^(https?:|mailto:|#)/.test(link)) continue;
+    const file = resolve(dirname(path), decodeURIComponent(link.split('#')[0]));
+    assert.ok(!relative(root, file).startsWith('..'), 'Link outside the repository in ' + path);
+    await access(file);
+    checked++;
+  }
+}
+console.log('Verified build contents and ' + checked + ' local links in ' + guides.length + ' guides.');

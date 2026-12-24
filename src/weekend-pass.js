@@ -1,3 +1,4 @@
+import { passSvg } from './pass-qr.js';
 import { findPlace } from './data.js';
 import { formatPass, holdMinutes, maxPasses, passCode, readPassCode } from './pass-format.js';
 import { signInStaff, signOutAccount, staff, staffLogin } from './studio-admin.js';
@@ -78,8 +79,11 @@ export async function passRequest(body, key = '') {
 export function passPanel(campaign, active) {
   const pass = savedPass(campaign.id);
   if (!pass && (!campaign.passLimit || !active)) return '';
-  const held = pass && pass.expiresAt > Date.now() && active;
-  const qr = held ? '/api/passes?' + new URLSearchParams({ qr: pass.code, store: pass.store }) : '';
+  const held = pass && pass.store === campaign.store && pass.expiresAt > Date.now() && active;
+  // Keep pass codes out of image request URLs and HTTP access logs.
+  const qr = held && !pass.redeemedAt
+    ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(passSvg(location.origin, pass.store, pass.code))
+    : '';
   const content = pass?.redeemedAt
     ? `<p role="status"><strong>Redeemed at ${localTime(pass.redeemedAt)} SAST</strong></p>${campaign.presentation?showLiveResults():''}`
     : held ? `<div class="pass-voucher" data-pass-expiry="${pass.expiresAt}">

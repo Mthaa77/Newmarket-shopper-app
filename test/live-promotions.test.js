@@ -7,7 +7,7 @@ import { today } from '../src/campaigns.js';
 import { initialMap, mapResults } from '../src/map.js';
 import { reportCsv, reportDays, reportRows } from '../src/campaign-report.js';
 
-const envKeys = ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'PROMOTION_ADMIN_KEY', 'VERCEL_ENV', 'PROMOTIONS_PREVIEW_FIXTURES', 'PROMOTIONS_PREVIEW_NAMESPACE'];
+const envKeys = ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'PROMOTION_ADMIN_KEY', 'VERCEL_ENV', 'PROMOTIONS_PREVIEW_FIXTURES', 'PROMOTIONS_PREVIEW_NAMESPACE', 'PROMOTION_NAMED_ACCOUNTS'];
 
 async function request(handler, { body, key, query = {} } = {}) {
   const response = {
@@ -19,7 +19,7 @@ async function request(handler, { body, key, query = {} } = {}) {
     redirect(code, url) { this.statusCode = code; this.location = url; },
     end() {},
   };
-  await handler({ method: body ? 'POST' : 'GET', body, query, headers: { host:'localhost', origin:'http://localhost', authorization: key && `Bearer ${key}` } }, response);
+  await handler({ method: body ? 'POST' : 'GET', body, query, headers: { host:'localhost','content-type':'application/json', origin:'http://localhost', authorization: key && `Bearer ${key}` } }, response);
   return response;
 }
 
@@ -91,7 +91,14 @@ test('live campaigns need complete storage configuration and publish across requ
     return Response.json({ result });
   });
 
-  assert.deepEqual((await request(campaigns)).body, { mode: 'live', items: [], metrics: {} });
+  // Production always uses named staff, even without the rollout flag.
+  assert.equal((await request(campaigns)).body.namedAccounts, true);
+  assert.equal((await request(campaigns, { key, query:{studio:'1'} })).statusCode, 401);
+  // Exercise legacy compatibility only in two isolated preview namespaces.
+  process.env.VERCEL_ENV = 'preview';
+  process.env.PROMOTIONS_PREVIEW_FIXTURES = '0';
+  process.env.PROMOTIONS_PREVIEW_NAMESPACE = 'legacy-test';
+  assert.deepEqual((await request(campaigns)).body, { mode: 'live', items: [], metrics: {}, isPreview:true });
   assert.equal((await request(campaigns, { query: { studio: '1' } })).statusCode, 401);
   const store = 'checkers-hyper';
   const { body: { token } } = await request(campaigns, { key, body: { action: 'invite', store } });
@@ -106,13 +113,16 @@ test('live campaigns need complete storage configuration and publish across requ
   assert.equal((await request(campaigns, {body:edit})).statusCode,403);
   assert.equal((await request(campaigns, {key,body:edit})).statusCode,200);
   assert.equal((await request(campaigns, studio)).body.items[0].title,edit.title);
-  assert.equal((await request(campaigns, {key,body:{action:'demo'}})).statusCode,403);
+  assert.equal((await request(campaigns, {body:{action:'demo'}})).statusCode,403);
   const placementRequest = { action: 'placement', id, label: 'Entrance poster B', type: 'entrance', point: 'b' };
   assert.equal((await request(campaigns, { key, body: placementRequest })).statusCode, 400);
   assert.equal((await request(campaigns, { key, body: { action: 'approve', id } })).statusCode, 200);
   assert.equal((await request(campaigns)).body.items[0].id, id);
   assert.equal((await request(campaigns, {key,body:edit})).statusCode,409);
-  assert.match((await request(preview, { query: { id } })).body, /Sample workflow check/);
+  const share = (await request(preview, { query: { id } })).body;
+  assert.match(share, /Sample workflow check/);
+  assert.ok(share.includes('id="offer" href="/#/promotion/' + id + '"'));
+  assert.ok(share.includes('<script defer src="/public/open-offer.js"></script>'));
   assert.equal((await request(campaigns, { body: { action: 'metric', id, event: 'view' } })).statusCode, 200);
   assert.equal((await request(campaigns, studio)).body.metrics[`${id}:view`], 1);
   const { body: { placement } } = await request(campaigns, { key, body: placementRequest });
@@ -148,7 +158,7 @@ test('live campaigns need complete storage configuration and publish across requ
   assert.equal(shared.length,1);
   assert.equal(shared[0].demo,true);
   assert.equal(shared[0].id,demo.body.id);
-  process.env.VERCEL_ENV = 'production';
+  process.env.PROMOTIONS_PREVIEW_NAMESPACE = 'legacy-test';
   assert.equal((await request(campaigns, { key, body: { action: 'withdraw', id } })).statusCode, 200);
   assert.deepEqual((await request(campaigns)).body.items, []);
   assert.equal((await request(preview, { query: { id } })).location, '/#/promotions');
