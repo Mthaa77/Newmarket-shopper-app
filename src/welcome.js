@@ -1,3 +1,4 @@
+import { publisherSignature } from './publisher.js';
 import { brochureMedia } from './brochure-content.js';
 import { preferenceOptions } from './settings.js';
 import { icon } from './ui.js';
@@ -23,10 +24,12 @@ export function welcomeView() {
           <h1 id="welcome-title">Welcome to <span>Newmarket</span></h1>
           <p class="welcome-description"><strong>Plan your visit</strong>
             Find a shop, pick an entrance and keep your favourite stops together.</p>
-          <button class="welcome-enter" type="button" data-action="enter-app">Enter the app ${icon('arrow')}</button>
-          <a class="welcome-fast" href="#/search">${icon('search')} Search the directory</a>
+          <div class="welcome-actions">
+            <button class="welcome-enter" type="button" data-action="enter-app">Enter the app ${icon('arrow')}</button>
+            <a class="welcome-fast" href="#/search">${icon('search')} Find a store</a>
+          </div>
         </div>
-        <footer class="welcome-credit">Independent preview by Carter Digitals and Sihle Makama</footer>
+        <footer class="welcome-credit">${publisherSignature()}</footer>
       </div>
     </main>`;
 }

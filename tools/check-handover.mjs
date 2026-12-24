@@ -21,6 +21,20 @@ for (const ext of ['css', 'js']) {
   assert.equal(bundles.length, 1);
   assert.ok(html.includes(bundles[0].replaceAll('\\', '/')), 'Missing ' + ext + ' bundle link');
 }
+// The release banner and the author should agree across the site and GitHub.
+// Keep the logo same-origin so it remains available on an offline visit.
+const {author} = JSON.parse(await readFile('package.json', 'utf8'));
+const publisher = html.match(/<meta name="author" content="([^"]+)"/)?.[1];
+assert.equal(publisher, 'Carter Digitals');
+assert.ok(author.startsWith(publisher));
+const share = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+assert.ok(share);
+const sharePath = new URL(share, 'https://example.org').pathname;
+assert.ok(sharePath.startsWith('/public/brand/'));
+await access('dist' + sharePath);
+assert.ok((await readFile('README.md','utf8')).includes(sharePath.slice(1)));
+assert.ok((await readFile('dist/sw.js','utf8')).includes('/public/brand/carter-digitals.png'));
+
 const guides = ['README.md', 'SECURITY.md', 'CONTRIBUTING.md',
   ...(await readdir('docs')).filter(n => n.endsWith('.md')).map(n => 'docs/' + n)];
 let checked = 0;

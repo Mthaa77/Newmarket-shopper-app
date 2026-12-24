@@ -1,3 +1,4 @@
+import { publisherSignature } from './publisher.js';
 import { hasBranchHours } from './branch-hours.js';
 import { exhibitionStudioPanel } from './exhibition-ui.js';
 import { active, covers, today } from './campaigns.js';
@@ -62,6 +63,7 @@ function loginView(mode,tab,previewDeployment) {
     <main class="hub-main" id="main" tabindex="-1">
       <div class="hub-login">
         <div class="hub-welcome">
+          ${publisherSignature("A platform by")}
           <span class="hub-kicker">Mall at Newmarket</span>
           <h1>Promotion <em>Hub</em></h1>
           <p>Create offers, review submissions and see how shoppers respond.</p>

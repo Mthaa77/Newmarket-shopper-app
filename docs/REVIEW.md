@@ -25,7 +25,7 @@ The browser runs used local test records and emulated viewports. They covered bo
 
 ## Remaining decisions
 
-1. Reconcile the live and default branches before any automated production release. Record the actual production environment and approved rollback target again at release time.
+1. The demo release brings the deployed history into `main`. Before subsequent releases, check that the live SHA is an ancestor of the candidate and record the approved rollback target.
 2. Confirm the separate-database strategy, source retention, log redaction and restore drills with IT. A shared preview namespace alone is insufficient for independent access or disaster recovery.
 3. Retire obsolete setup variables and old preview deployments once the new owners confirm access. Measure installed client adoption before removing the legacy image endpoint.
 4. Track upstream updates for the map viewer and Google Maps behaviour. Test the restricted Maps key under the new policy on an approved origin. Keep the public arrival fallback available.

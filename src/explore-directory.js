@@ -67,7 +67,7 @@ const precinctHighlights = [
     eyebrow: 'Heritage & Expansion',
     title: 'Opened 2015 · Expanded 2023',
     detail: 'Owned by Moolman Group at the corner of Heidelberg and Voortrekker Roads in Newmarket Park, serving greater Alberton with 72 stores and anchors.',
-    actionLabel: 'About & governance',
+    actionLabel: 'About the app',
     href: pathFor('reference'),
   },
   {

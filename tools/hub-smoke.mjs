@@ -75,6 +75,7 @@ async function run(engine) {
     await tap('.nm-tools [data-action=open-menu]');
     await tap('.menu-studio');
     await see('#demo-login');
+    assert.equal(await get('.hub-welcome .publisher-signature').getAttribute('href'),'#/reference');
     await page.fill('#demo-login-code','incorrect');
     await tap('#demo-login button[type=submit]');
     await see('[data-form-error]:visible');

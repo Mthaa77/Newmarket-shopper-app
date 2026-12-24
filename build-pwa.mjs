@@ -20,7 +20,7 @@ paths.push('/public/media/brochure/cafes.webp', '/public/media/brochure/concours
   '/public/brand/open-sans-700.woff2', '/public/brand/playfair-display-700.woff2',
   '/public/brand/arch-pattern.webp', '/public/brand/wordmark-navy.png',
   '/public/brand/wordmark-white.png', '/public/brand/icon.png',
-  '/public/brand/favicon.png', '/public/brand/pwa/icon-512.png',
+  '/public/brand/carter-digitals.png', '/public/brand/favicon.png', '/public/brand/pwa/icon-512.png',
   '/public/brand/pwa/maskable-512.png', '/public/media/mall-map-reference.jpg',
   '/public/media/newmarket-entrance.webp', '/public/media/brochure/entrance.webp',
   '/public/media/brochure/layout.webp');

@@ -24,6 +24,8 @@ async function motionChecks(engine,browser) {
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(7000);
+  await page.addInitScript(()=>localStorage.setItem('newmarket-guide.preferences.v1',
+    JSON.stringify({appearance:'dark',textSize:'large'})));
   await page.goto(origin+'/#/home');
   await page.locator('.nm-finder').waitFor();
   await page.evaluate(async()=>{
@@ -35,6 +37,16 @@ async function motionChecks(engine,browser) {
       }
     }).observe(document.body,{childList:true,subtree:true});
   });
+  const byline=page.locator('.nm-brand span');
+  assert.match(await byline.textContent(),/Carter Digitals/);
+  assert.ok(await byline.evaluate(el=>el.offsetHeight<=Math.ceil(parseFloat(getComputedStyle(el).lineHeight))
+    && el.offsetWidth<=el.parentElement.clientWidth+1),'Publisher credit must fit on a single line at 320px');
+  await page.locator('.provenance .publisher-signature').click();
+  await page.locator('.publisher-card').waitFor();
+  assert.equal(await page.locator('#publisher-name').textContent(),'Carter Digitals');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.locator('.nm-back [data-action=back]').click();
+  await page.locator('.nm-finder').waitFor();
   for(const mode of ['no-preference','reduce']){
     await page.emulateMedia({reducedMotion:mode});
     await page.locator('html[data-motion="'+(mode==='reduce'?'reduced':'full')+'"]').waitFor();

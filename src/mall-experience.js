@@ -296,26 +296,26 @@ export const centreTrustPillars = [
   {
     id: 'security',
     icon: 'info',
-    title: 'On-site security & CCTV',
-    detail: 'Visible open-air patrols across walkways and surface parking bays, connected to centre control via 011 907 1000.',
+    title: 'Reception & security',
+    detail: 'Call 011 907 1000 for help with lost property, directions or a safety concern at the centre.',
   },
   {
     id: 'power',
     icon: 'spark',
-    title: 'Backup power readiness',
-    detail: 'Essential groceries, pharmacies, banking ATMs and restaurants continue trading during grid outages.',
+    title: 'Trading during outages',
+    detail: 'If power is interrupted, check with your store before travelling. Hours and available services may change.',
   },
   {
     id: 'directory',
     icon: 'check',
     title: 'Audited tenant directory',
-    detail: `All ${places.length} store names, shop numbers and direct phone lines verified against the published centre directory on ${trustMetadata.auditDate}.`,
+    detail: `We checked the directory against the centre’s published listings on ${trustMetadata.auditDate}. Call the store to confirm special hours.`,
   },
   {
     id: 'privacy',
     icon: 'access',
-    title: 'POPIA-respecting privacy',
-    detail: 'Browse with zero shopper account or ad trackers; saved stops and parking notes remain on your device unless cleared in Settings.',
+    title: 'No shopper account required',
+    detail: 'Browse without signing in. Saved stops and parking notes stay in this browser. Clear them in Settings.',
   },
 ];
 

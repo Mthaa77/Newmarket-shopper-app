@@ -1,21 +1,25 @@
 # Newmarket engineering handover
 
-**Review baseline · 24 December 2026**
+**Release source** · Use [main](https://github.com/Mthaa77/Newmarket-shopper-app/tree/main) for the current release line and [GitHub Releases](https://github.com/Mthaa77/Newmarket-shopper-app/releases) for tagged source. Match the commit to the production deployment in Vercel before changing anything. The [public demo guide](DEMO.md) needs no accounts.
+
+Carter Digitals owns the application, developed in partnership with Sihle Makama. This handover documents operation and maintenance. It does not assign ownership of the app, brands, property, media or provider accounts.
+
+### Historical baseline before the security and demo release · 24 December 2026
 
 | Item | Value recorded at review |
 | --- | --- |
 | Source | [Mthaa77/Newmarket-shopper-app](https://github.com/Mthaa77/Newmarket-shopper-app) |
 | Handover branch | `maintenance/newmarket-handover` |
-| Live source commit | [c7b12cb](https://github.com/Mthaa77/Newmarket-shopper-app/commit/c7b12cbb09e80b6155f0ee92223bc572d2a87f3e) |
-| Live deployment | `dpl_9LPgrpuchz6UnKxMfo5GwJw1Hg6U` on Vercel project `mall-at-newmarket-shopper` |
+| Previous source commit | [c7b12cb](https://github.com/Mthaa77/Newmarket-shopper-app/commit/c7b12cbb09e80b6155f0ee92223bc572d2a87f3e) |
+| Previous deployment | `dpl_9LPgrpuchz6UnKxMfo5GwJw1Hg6U` on Vercel project `mall-at-newmarket-shopper` |
 | Live origin | [mall-at-newmarket-shopper.vercel.app](https://mall-at-newmarket-shopper.vercel.app/) |
 | Default branch at review | `main` at `f673233`, 26 commits behind the deployed source |
 
-**Release decision.** The handover branch starts from the live source. This revision has not been promoted. Review the changes from `c7b12cb` separately from the historical difference against `main`. Before merging, confirm Vercel's configured production branch and review any commits added since this record. Do not release an older checkout of `main` over the live app.
+The release line includes the deployed work through `c7b12cb` and both security handover commits through `fbebec7`. The table records the earlier state for rollback. Do not deploy the former default commit.
 
 ## First hour for the incoming maintainer
 
-1. Obtain repository access through the organisation. Fetch the handover branch, verify the commit with the outgoing maintainer and confirm a clean working tree. For a ZIP handover, verify its checksum and retain the corresponding commit reference.
+1. Obtain repository access through the organisation. Fetch the approved release tag, verify the commit with the outgoing maintainer and confirm a clean working tree. For a ZIP handover, verify its checksum and retain the corresponding commit reference.
 2. Read [the engineering review](REVIEW.md) and [security procedures](../SECURITY.md). Agree a private escalation channel before requesting access to real records.
 3. Follow [development setup](../CONTRIBUTING.md). Open the local app, find Mugg & Bean, save the store and check the site plan. Confirm a fresh install needs no shared credentials.
 4. Run `npm run check`, `npm audit --audit-level=high` and `npm run test:browser`. Keep the results with the release record. Browser tests replace `dist/`. The release platform must build from Git.

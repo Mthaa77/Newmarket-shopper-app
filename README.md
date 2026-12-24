@@ -1,6 +1,35 @@
+[![Mall at Newmarket shopper app by Carter Digitals](public/brand/newmarket-carter-digitals.jpg)](https://mall-at-newmarket-shopper.vercel.app/#/welcome)
+
 # Mall at Newmarket
 
-A mobile-first shopping guide and Promotion Hub for Mall at Newmarket in Alberton, South Africa. Shoppers can plan a visit, find a store and save an offer. Retailers submit offers for their branch. Centre marketing approves publication, manages listings and reviews the results.
+[![Newmarket checks](https://github.com/Mthaa77/Newmarket-shopper-app/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/Mthaa77/Newmarket-shopper-app/actions/workflows/checks.yml?query=branch%3Amain)
+[**Open the app**](https://mall-at-newmarket-shopper.vercel.app/#/welcome) · [**Demo guide**](docs/DEMO.md) · [**Release notes**](https://github.com/Mthaa77/Newmarket-shopper-app/releases) · [**Engineering handover**](docs/HANDOVER.md)
+
+An independent shopping guide for Mall at Newmarket in Alberton, South Africa. **[Carter Digitals](https://carterdigitals.co.za/)** owns the app and developed it in partnership with **Sihle Makama**. The [shopping centre](https://www.mallatnewmarket.co.za/) publishes official visitor information.
+
+## Try it on your phone
+
+<a href="https://mall-at-newmarket-shopper.vercel.app/#/welcome"><img align="right" width="142" height="142" src="docs/demo/demo-qr.png" alt="Scan to open the welcome screen"></a>
+
+Scan the code or [start the demo](https://mall-at-newmarket-shopper.vercel.app/#/welcome). Shoppers can browse without an account.
+
+1. Find **Woolworths** on the [store plan](https://mall-at-newmarket-shopper.vercel.app/#/site-plan/stores/woolworths) and pin Shop 63.
+2. Build a [coffee and errands trip](https://mall-at-newmarket-shopper.vercel.app/#/plan-trip) and open **My Visit**.
+3. Try the [360° entrance guide](https://mall-at-newmarket-shopper.vercel.app/#/navigate/arrival) and [browse offers](https://mall-at-newmarket-shopper.vercel.app/#/promotions).
+
+<br clear="right">
+
+| [Home](https://mall-at-newmarket-shopper.vercel.app/#/home) | [Plan a visit](https://mall-at-newmarket-shopper.vercel.app/#/plan-trip) | [Find a store](https://mall-at-newmarket-shopper.vercel.app/#/site-plan/stores/woolworths) |
+| :---: | :---: | :---: |
+| ![Home with store search and shortcuts](docs/demo/home.jpg) | ![Planner with coffee and errands](docs/demo/plan.jpg) | ![Woolworths at Shop 63](docs/demo/map.jpg) |
+
+## Promotion Hub
+
+Retailers submit an offer for their branch. Centre marketing reviews it, chooses when it appears and monitors shopper activity. Staff can check a pass at the till and confirm redemption once.
+
+Use the [protected demonstration](docs/HUB-DEMO.md) to rehearse with sample records. The [production Hub](https://mall-at-newmarket-shopper.vercel.app/#/studio) requires a named account. For app questions, [contact Carter Digitals](https://carterdigitals.co.za/contact). For visitor assistance, [contact the centre](https://mall-at-newmarket-shopper.vercel.app/#/support).
+
+## For the Newmarket team
 
 **Receiving the project?** Start with the [Newmarket handover checklist](docs/HANDOVER.md). It identifies the production baseline, release changes, owners to confirm and the acceptance tests.
 

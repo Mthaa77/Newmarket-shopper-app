@@ -1,3 +1,4 @@
+import { publisherSignature, publisherContact } from './publisher.js';
 import { mall, places } from './data.js';
 import {
   centreTrustPillars, emergencyContacts, provenanceSources, trustMetadata,
@@ -5,7 +6,7 @@ import {
 import { button, heading, icon, link, pathFor, safe } from './ui.js';
 
 const previewLinks = [
-  ['reference', 'About & governance'],
+  ['reference', 'About the app'],
   ['privacy', 'Privacy (POPIA)'],
   ['terms', 'Use & standards'],
   ['accessibility', 'Accessibility'],
@@ -18,7 +19,7 @@ const mallContact = () => `<div class="detail-actions">
   ${link(mall.website, 'Official mall website', 'pill')}
 </div>`;
 
-const appContact = () => link('https://carterdigitals.co.za/contact', 'Contact Carter Digitals about this preview', 'text-link');
+const appContact = () => link(publisherContact, 'Contact Carter Digitals about the app', 'text-link');
 
 const correctionLink = () => link(
   'mailto:' + mall.email + '?subject=' + encodeURIComponent('Newmarket shopper preview: visitor information correction')
@@ -39,7 +40,7 @@ const pages = {
     body: () => `
       <section class="trust-summary-grid" aria-label="POPIA privacy highlights">
         <div class="trust-summary-card"><strong>No shopper account needed</strong><p class="muted">Browse stores, routes, hours and promotions without registering or sharing personal contact details.</p></div>
-        <div class="trust-summary-card"><strong>On-device storage only</strong><p class="muted">Favourites, My Visit stops, parking notes, photos and display settings remain in this browser.</p></div>
+        <div class="trust-summary-card"><strong>Your plans stay on this device</strong><p class="muted">Favourites, My Visit stops, parking notes, photos and display settings remain in this browser.</p></div>
         <div class="trust-summary-card"><strong>One-tap erasure</strong><p class="muted">Clear all saved visit data and local Weekend Pass copies anytime inside Settings.</p></div>
       </section>
       <h2>On your device</h2>
@@ -51,20 +52,20 @@ const pages = {
       <p>If you claim a Weekend Pass for a configured campaign, the app sends a random browser identifier. The service stores a pass code, a hash of that identifier, the campaign and any tagged placement, and reservation and redemption details. Clearing saved visit data removes your local copy. The service retains its own audit record.</p>
       <h2>Exhibition enquiries</h2>
       <p>If you submit an exhibition enquiry, the app sends the organisation, dates, contact details and proposal you provide to the mall’s enquiry workspace. Authorised marketing staff use them to review and respond. Only the event name, description, dates and court appear in public exhibition listings. Sample enquiries stay in the current browser tab.</p>
-      <h2>Promotion Studio & audit logging</h2>
+      <h2>Promotion Hub & audit logging</h2>
       <p>Staff sign-in sets an HTTP-only session cookie. Staff accounts include a name, account ID, role and an assigned store where applicable. The Hub maintains a dated audit trail showing who submits or changes a promotion, who approves it and when directory records are updated.</p>
-      <h2>Third-party services used by the preview</h2>
+      <h2>Third-party services</h2>
       <p>When you open Getting here, embedded maps and 360° Street View imagery load directly from Google. Google explains how it handles information when those features load in its Privacy Policy. If you tap Share on WhatsApp, your device opens WhatsApp with your chosen message.</p>
       <p>${link('https://policies.google.com/privacy', 'Google privacy policy', 'text-link')} · ${link('https://www.google.com/help/terms_maps/', 'Google Maps end user terms', 'text-link')}</p>
       <h2>Privacy & POPIA enquiries</h2>
-      <p>For questions about information handled by the app, ${link('https://carterdigitals.co.za/contact', 'contact Carter Digitals', 'text-link')}. For personal information supplied directly to Mall at Newmarket management, contact mall reception on ${safe(mall.phone)}.</p>`,
+      <p>For questions about information handled by the app, ${link(publisherContact, 'contact Carter Digitals', 'text-link')}. For personal information supplied directly to Mall at Newmarket management, contact mall reception on ${safe(mall.phone)}.</p>`,
   },
   terms: {
     title: 'Use & verification standards',
     intro: 'How store listings, trading hours, wayfinding routes and retail offers are governed.',
     body: () => `
-      <h2>Independent shopper preview</h2>
-      <p>This independent preview is developed as a joint venture between Carter Digitals and Sihle Makama. For official centre notices, lease enquiries or urgent visitor alerts, use Mall at Newmarket’s website or contact reception.</p>
+      <h2>About the app</h2>
+      <p>Carter Digitals owns this independent shopper app. Development is a joint venture between Carter Digitals and Sihle Makama. For official centre notices, lease enquiries or urgent visitor alerts, use Mall at Newmarket’s website or contact reception.</p>
       <h2>Directory verification & mapping</h2>
       <p>Store listings, unit numbers and phone lines are checked against Mall at Newmarket’s published directory (${safe(trustMetadata.auditDate)}). Walking routes and 3D building heights are approximate guidance; follow physical signage and centre staff directions on site.</p>
       <h2>Google Maps and Street View</h2>
@@ -99,7 +100,7 @@ const pages = {
         <h3>${link('tel:' + item.tel, safe(item.number), 'trust-emergency-number')}</h3>
         <p class="muted">${safe(item.detail)}</p>
       </article>`).join('')}</div>
-      <h2>Operational confidence</h2>
+      <h2>Visitor information</h2>
       <div class="trust-pillars-grid">${centreTrustPillars.map(pillar => `<article class="trust-pillar-card">
         <span class="trust-pillar-icon">${icon(pillar.icon)}</span>
         <div><h3>${safe(pillar.title)}</h3><p class="muted">${safe(pillar.detail)}</p></div>
@@ -147,8 +148,8 @@ export function trustFooter() {
     <div class="provenance-identity">
       <img class="wordmark-on-light" src="public/brand/wordmark-navy.png" width="588" height="147" loading="lazy" alt="Mall at Newmarket">
       <img class="wordmark-on-dark" src="public/brand/wordmark-white.png" width="588" height="147" loading="lazy" alt="Mall at Newmarket">
-      <span>Directory audited ${safe(trustMetadata.auditShort)} · ${safe(trustMetadata.jurisdiction)} · Security & reception ${safe(trustMetadata.securityLine)}</span>
-      <span class="provenance-sub">Independent shopper preview by Carter Digitals and Sihle Makama</span>
+      <span>Directory audited ${safe(trustMetadata.auditShort)} · ${safe(trustMetadata.jurisdiction)} · ${link("tel:" + trustMetadata.securityTel, "Reception " + safe(trustMetadata.securityLine))}</span>
+      ${publisherSignature()}
     </div>
     <nav aria-label="Privacy, governance and visitor support">
       ${previewLinks.map(([page, label]) => link(pathFor(page), label, 'text-link')).join('')}

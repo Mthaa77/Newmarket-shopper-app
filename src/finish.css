@@ -1221,7 +1221,7 @@ body:has(.mall-menu[open],.photo-dialog[open]) {overflow:hidden;}
 
 /* Enterprise trust signals, provenance & visitor governance */
 
-.provenance-sub { color: var(--muted); font-size: .78rem; }
+.provenance-identity a[href^="tel:"] { text-decoration: underline; text-underline-offset: 3px; }
 
 .directory-audit-line,
 .store-trust-bar {

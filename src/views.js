@@ -1,3 +1,4 @@
+import { publisherCard } from './publisher.js';
 import { siteHref } from './site-units.js';
 import { issues, walkthroughHref } from './concourse.js';
 import { discoverySuggestions, splitErrands, planLink, taskMatches } from './errands.js';
@@ -744,9 +745,10 @@ export const hoursView = () => `${heading('Trading hours','Centre hours publishe
   <details class="day-more"><summary>Holiday &amp; centre schedule governance ${icon('down')}</summary><p>For changes to normal hours or evening trading, contact reception on ${safe(mall.phone)}.</p></details>
   ${contact()}`;
 
-export const referenceView = () => `${heading('About & governance','An independent shopper app preview by Carter Digitals and Sihle Makama, operating with verified directory and safety standards.')}
-  ${section('Enterprise trust standards',`<div class="trust-pillars-grid">${centreTrustPillars.map(pillar => `<article class="trust-pillar-card"><span class="trust-pillar-icon">${icon(pillar.icon)}</span><div><h3>${safe(pillar.title)}</h3><p class="muted">${safe(pillar.detail)}</p></div></article>`).join('')}</div>`)}
-  ${section('Data provenance & audit schedule',`<div class="trust-table-wrap"><table class="trust-table"><thead><tr><th scope="col">Source</th><th scope="col">Audit cadence</th><th scope="col">Coverage</th></tr></thead><tbody>${provenanceSources.map(row => `<tr><th scope="row">${safe(row.source)}</th><td>${safe(row.cadence)}</td><td>${safe(row.scope)}</td></tr>`).join('')}</tbody></table></div>`)}
+export const referenceView = () => `${heading('About the app', '', 'Mall at Newmarket')}
+  ${publisherCard()}
+  ${section('Visiting Newmarket',`<div class="trust-pillars-grid">${centreTrustPillars.map(pillar => `<article class="trust-pillar-card"><span class="trust-pillar-icon">${icon(pillar.icon)}</span><div><h3>${safe(pillar.title)}</h3><p class="muted">${safe(pillar.detail)}</p></div></article>`).join('')}</div>`)}
+  ${section('Information sources',`<div class="trust-table-wrap"><table class="trust-table"><thead><tr><th scope="col">Source</th><th scope="col">Audit cadence</th><th scope="col">Coverage</th></tr></thead><tbody>${provenanceSources.map(row => `<tr><th scope="row">${safe(row.source)}</th><td>${safe(row.cadence)}</td><td>${safe(row.scope)}</td></tr>`).join('')}</tbody></table></div>`)}
   ${section('Official centre links',`<p>Trading hours, centre contact details and the store directory align with Mall at Newmarket’s published records and ${safe(trustMetadata.propertyOwner)}’s property profile.</p><div class="detail-actions">${external(mall.website,'Official mall website')}${external(mall.directory,'Official store directory')}${external(mall.property,'Moolman Group property profile')}${link(pathFor('support'),'Safety & correction desk','pill')}</div>`)}
-  ${section('Prototype architecture',`<p>Campaigns appear when published through Promotion Hub with staff audit logging. Saved stops, favourites and parking notes stay on this device under POPIA-aligned local storage. The gallery credits Mall at Newmarket, Alberton Record and Sunbird Solar. The interactive map uses the supplied reference image and links to the current mall PDF.</p>`)}`;
+  ${section('Offers, photos and maps',`<p>Campaigns appear when published through Promotion Hub with staff audit logging. The gallery credits Mall at Newmarket, Alberton Record and Sunbird Solar. The interactive map uses the supplied reference image and links to the current mall PDF.</p>`)}`;
 export {exploreTabs};

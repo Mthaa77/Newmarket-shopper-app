@@ -153,7 +153,7 @@ const details = {
   commute:'Directions & parking', explore:'Explore Newmarket', more:'Visitor tools',
   search:'Search', events:'Things to do', event:'Visit ideas', notifications:'Notifications',
   hours:'Trading hours', favourites:'Favourites', wander:'My Visit', offers:'Offers',
-  offer:'Promotions', account:'Your visit', rewards:'Your visit', reference:'About this preview',
+  offer:'Promotions', account:'Your visit', rewards:'Your visit', reference:'About the app',
   'about-mall':'About Newmarket', 'around-alberton':'Around Alberton', 'site-plan':'Site plan', 'plan-trip':'Plan your visit',
   'brochure-directory':'Directory reference', exhibitions:'Exhibit at Newmarket', 'exhibition-event':'Exhibition',
   privacy:'Privacy notice', terms:'Use of this preview', accessibility:'Accessibility and access', support:'Help and feedback',

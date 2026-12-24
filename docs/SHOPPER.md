@@ -26,6 +26,12 @@ The shopper preview opens official retailer pages when centre campaigns are unav
 
 The main shopper files are `src/tenants.js` (directory), `src/errands.js` and `src/visit-builder.js` (planning), `src/site-plan.js` and `src/map.js` (maps), `src/views.js` (page content) and `src/app.js` (navigation and state). The shopper shell uses local DM Sans and Playfair Display files with OFL notices in `public/fonts/`. The [category photography](../public/media/discover/CREDITS.md) illustrates activities. The existing centre and licensed brand assets remain distinct.
 
+## Publisher identity
+
+The in-app publisher card and signatures live in [publisher.js](../src/publisher.js) and [publisher.css](../src/publisher.css). The packaged [Carter Digitals mark](../public/brand/carter-digitals.png) comes from [the publisher website](https://carterdigitals.co.za/favicon-96x96.png). Update the pre-cache inventory if the path changes. Loading the mark does not send a visitor request to the publisher. The app credit and the centre wordmark identify separate parties.
+
+The [link preview](../public/brand/newmarket-carter-digitals.jpg) uses the app’s entrance photograph, local fonts and publisher identity. Keep the share dimensions, the image path in the build script and the README banner in sync. Confirm the organisation, domain and release approval before replacing ownership information.
+
 ## Public sources
 
 - [Mall at Newmarket website](https://www.mallatnewmarket.co.za/) and [contact and address](https://www.mallatnewmarket.co.za/newmarket-mall-contact-details)

@@ -1,6 +1,6 @@
 # Newmarket Promotion Hub
 
-This branch is a protected Vercel preview for Mall at Newmarket in Alberton. The presenter code and any temporary Vercel access link are delivered separately. Keep them out of the repository, slides, analytics, support tickets and URLs.
+This walkthrough is for the protected Vercel preview built from `preview/newmarket-hub-demo`. Use the [public demo guide](DEMO.md) for the production app. Production only accepts named staff accounts. The presenter code and any temporary Vercel access link are delivered separately. Keep them out of the repository, slides, analytics, support tickets and URLs.
 
 ## A five-minute walkthrough
 

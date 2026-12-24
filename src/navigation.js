@@ -25,7 +25,8 @@ const groups = [
   ]],
   ['App',[
     ['settings','settings','Settings','Appearance, motion and autoplay'],
-    ['welcome','home','Welcome screen','About this independent app preview'],
+    ['welcome','home','Welcome screen','Start the shopper experience'],
+    ['reference','info','About the app','Carter Digitals, privacy and support'],
     ['more','user','Visitor tools','Saved places and visitor information'],
     ['support','info','Help and feedback','Contact reception or report a correction'],
   ]],
@@ -44,7 +45,7 @@ export function shopperHeader({ page, id, label, main, place, state }) {
   const favourite = place && state.favourites.includes(place.id);
   return `<header class="nm-header${main ? '' : ' nm-subpage'}">
     <div class="nm-bar">
-      ${link('#/home','<img src="/public/brand/wordmark-navy.png" alt="Mall at Newmarket" width="588" height="147">','nm-brand','aria-label="Mall at Newmarket home"')}
+      ${link('#/home','<img src="/public/brand/wordmark-navy.png" alt="Mall at Newmarket" width="588" height="147"><span>by Carter Digitals</span>','nm-brand','aria-label="Mall at Newmarket home, by Carter Digitals"')}
       ${main ? '' : `<div class="nm-back">${iconButton('back','back','Go back')}<span>${safe(label)}</span></div>`}
       <nav aria-label="Mall shortcuts">${links.map(([route,name,active]) =>
         link('#/'+route,name,'',active ? 'aria-current="page"' : '')).join('')}</nav>

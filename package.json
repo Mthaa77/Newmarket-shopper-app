@@ -2,6 +2,10 @@
   "name": "mall-at-newmarket-guide",
   "version": "1.0.0",
   "private": true,
+  "author": "Carter Digitals (https://carterdigitals.co.za)",
+  "contributors": ["Sihle Makama"],
+  "homepage": "https://mall-at-newmarket-shopper.vercel.app/",
+  "repository": "github:Mthaa77/Newmarket-shopper-app",
   "scripts": {
     "dev": "node --env-file-if-exists=.env.local server.js",
     "start": "node server.js",

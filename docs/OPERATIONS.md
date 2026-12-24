@@ -2,9 +2,15 @@
 
 Use this guide with the [handover checklist](HANDOVER.md) and [security procedures](../SECURITY.md). No step in the normal build writes to Redis. Deployment, data restoration and account provisioning are separate actions.
 
+## Release branches
+
+- `main` carries the production source. Treat a push to this branch as a release. Confirm the GitHub checks on a candidate first, then match the Vercel production alias to the exact commit.
+- `preview/newmarket-hub-demo` has branch-scoped presentation settings. Update it only with reviewed commits that include its existing history. Never transfer preview credentials or demo data to production.
+- `maintenance/newmarket-handover` preserves the engineering review baseline. Use a new branch for further changes. Open a pull request to run the [full workflow](../.github/workflows/checks.yml).
+
 ## Environments and configuration
 
-Vercel builds the repository root with Node.js 24 recommended, `npm ci --include=dev --ignore-scripts` and `npm run build`. Static files come from `dist/`. Functions live in [api](../api). Preserve the headers and both rewrites in [vercel.json](../vercel.json). When self-hosting, run the Express server behind HTTPS with the original Host preserved. The static directory alone cannot provide staff services.
+Local development and GitHub checks use Node.js 24. The Vercel project reported Node.js 26 at the demo release. Vercel builds the repository root using `npm ci --include=dev --ignore-scripts` and `npm run build`. Static files come from `dist/`. Functions live in [api](../api). Preserve the headers and both rewrites in [vercel.json](../vercel.json). When self-hosting, run the Express server behind HTTPS with the original Host preserved. The static directory alone cannot provide staff services.
 
 | Setting | Where and why |
 | --- | --- |
