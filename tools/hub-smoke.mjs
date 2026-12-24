@@ -176,9 +176,22 @@ async function run(engine) {
     await tap('.pass-panel [data-results]');
     await see('.results-board[data-state=live]');
     await see('[data-total=redeem]:has-text("1")');
+    // Choose a metric before the background refresh resolves. Verify the
+    // replacement chart, not the transient old DOM.
+    let finishReport;
+    const pendingReport=new Promise(resolve=>{finishReport=resolve;});
+    await page.route('**/api/studio?workspace=1',async route=>{
+      const response=await route.fetch();
+      await pendingReport;
+      await route.fulfill({response});
+    },{times:1});
     await tap('.hub-nav a[href="#/studio"]');
     await see('.hub-stat:has-text("Redemptions") strong:has-text("1")');
+    const oldChart=await get('[data-series]').elementHandle();
     await page.selectOption('[data-series]','redeem');
+    finishReport();
+    await page.waitForFunction(element=>!element.isConnected,oldChart);
+    assert.equal(await get('[data-series]').inputValue(),'redeem');
     await see('[data-graph=redeem] strong:has-text("1")');
     assert.equal(await page.locator('[data-graph=redeem] li').count(),7);
     await tap('.hub-insights a');

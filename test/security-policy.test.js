@@ -23,6 +23,12 @@ async function localServer(t) {
 
 test('Express serves Vercel security headers and the map works with external scripts', async t => {
   const origin = await localServer(t);
+  // In source mode the browser cannot resolve an npm package specifier.
+  const qr = await fetch(origin + '/src/pass-qr.js');
+  assert.equal(qr.status, 200);
+  const adapter = await qr.text();
+  assert.doesNotMatch(adapter, /from ['"]qrcode-generator['"]/);
+  assert.match(adapter, /function passSvg/);
   for (const path of ['/', '/public/maps/mall-newmarket-3d.html', '/public/navigate/']) {
     const response = await fetch(origin + path);
     assert.equal(response.status, 200);

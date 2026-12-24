@@ -15,6 +15,8 @@ The baseline was the live commit `c7b12cb`. This review covers application confi
 | Source copies, design screenshots and review footage were in the deployment tree. | Limit standalone source copies to the two data modules, publish runtime assets only and keep evidence in Git. | [Build inventory](../tools/check-handover.mjs) |
 | Redis and browser checks relied on setup outside the repository. | Lock Playwright and the Redis client as development dependencies. Use a temporary Redis process, isolated test settings and a local HTTPS rehearsal. | [Test runner](../tools/integration-runner.mjs) and [workflow](../.github/workflows/checks.yml) |
 
+The extracted source startup check also caught a development route ordering issue. Express now bundles the QR dependency before serving static modules. A WebKit run showed a later dashboard response could reset a selected chart. [Dashboard refresh](../src/hub-connection.js) now reads the metric after the response and restores chart focus. The browser suite delays that response to reproduce the timing on every run.
+
 ## Evidence and limits
 
 The clean Linux checkout used Node 24, npm, Redis, OpenSSL, Chromium and WebKit. All 101 Node tests passed with Redis enabled and no skips. The npm advisory report returned zero known advisories on the reviewed lockfile. Repeat checks before release using [the development guide](../CONTRIBUTING.md). Advisory results change with time and do not cover manually vendored browser assets.

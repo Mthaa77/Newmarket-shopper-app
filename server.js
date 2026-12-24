@@ -63,7 +63,6 @@ app.get('/sw.js', (_req, res) => {
 app.get('/manifest.webmanifest', (_req, res) => {
   res.type('application/manifest+json').sendFile(join(staticRoot, 'manifest.webmanifest'));
 });
-app.use('/src', express.static(join(staticRoot, 'src')));
 if (!useDist) {
   // Source modules use relative browser imports. Bundle the QR adapter's
   // npm dependency without publishing node_modules on the development server.
@@ -80,6 +79,8 @@ if (!useDist) {
       res.sendFile(join(root, 'node_modules', 'three', 'build', name)));
   }
 }
+// Mount the static tree after development-only module adapters.
+app.use('/src', express.static(join(staticRoot, 'src')));
 app.use('/public', express.static(join(staticRoot, 'public')));
 app.get(['/', '/index.html'], (_req, res) => {
   const file = join(staticRoot, 'index.html');

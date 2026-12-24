@@ -60,7 +60,6 @@ export function connectHub(root,{render,openPath,toast}) {
     if (!staff.account) { if (staff.connected) await checkSession(); return; }
     const main=root.querySelector('.hub-main');
     const before=stamp();
-    const metric=root.querySelector('[data-series]')?.value;
     if (!main || main.querySelector('[aria-busy]')) return;
     try {
       await flushInteractions();
@@ -72,11 +71,17 @@ export function connectHub(root,{render,openPath,toast}) {
       if (!staff.account) return lock('Your session ended. Sign in again.');
       if (before===stamp() && (main.querySelector('form :focus, [aria-busy], details[open]') ||
           main.querySelector('#listing-proposal textarea')?.value.trim())) return;
+      // Read the current selection after the network call. The user can
+      // change metrics while this dashboard request is still in flight.
+      const previousChart=main.querySelector('[data-series]');
+      const metric=previousChart?.value;
+      const chartFocused=previousChart===document.activeElement;
       const focus=main===document.activeElement;
       render({focus:focus?'main':''});
       const chart=root.querySelector('[data-series]');
       if (metric && chart) {
         chart.value=metric;
+        if (chartFocused) chart.focus({preventScroll:true});
         chart.dispatchEvent(new Event('change',{bubbles:true}));
       }
     } catch {
