@@ -478,7 +478,17 @@ body:has(.mall-menu[open],.photo-dialog[open]) {overflow:hidden;}
   box-shadow:var(--shadow);
   pointer-events:none;
 }
-.map-model:not(:has(iframe.is-ready)) .map-model-message {top:50%;bottom:auto;transform:translate(-50%,-50%);}
+.map-model:not(:has(iframe.is-ready)) .map-model-message {
+  top:50%;bottom:auto;transform:translate(-50%,-50%);border-radius:99px;
+  display:flex;align-items:center;gap:10px;padding:12px 18px;font-weight:650;
+}
+.map-model:not(:has(iframe.is-ready)) .map-model-message::before {
+  content:"";display:block;width:14px;height:14px;border-radius:50%;border:2px solid #bddfdb;border-top-color:#105858;
+}
+:root[data-motion=full] .map-model-message::before {animation:map-busy .95s linear infinite}
+@keyframes map-busy {to {transform:rotate(360deg)}}
+:root[data-appearance=dark] .map-model {background:radial-gradient(ellipse at top,#224451,#10212f)}
+:root[data-appearance=dark] .map-model-message {background:#112b39f5;border-color:#ffffff33;color:#e2faf3}
 .page-navigate .locator-row:hover {background:var(--brand-mist);}
 .page-navigate .amenity {
   height:100%;

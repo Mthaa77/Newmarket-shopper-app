@@ -2,7 +2,7 @@ import { findPlace, places } from './data.js';
 import { DECALS, MAKRO } from '../public/maps/g1-landmarks.js';
 import { siteUnit } from './site-units.js';
 import { gateRoute, routeBetween, WALK_NODES } from '../public/maps/g1-walks.js';
-import { entrancePins, shopPins } from './map-layout.js';
+import { entrancePins, nearestEntranceForStops, shopPins } from './map-layout.js';
 import { reduceMotion, preferences } from './settings.js';
 
 export const modelPath = '/public/maps/mall-newmarket-3d.html';
@@ -47,6 +47,23 @@ export function modelEntrance(place) {
   if (!siteUnit(place)) return null;
   return entrancePins.map(gate=>({gate,route:gateRoute(gate.label,target)}))
     .filter(item=>item.route).sort((a,b)=>a.route.meters-b.route.meters)[0]?.gate;
+}
+
+// Keep a saved 2D preference. Otherwise favour G1 unless the original
+// artwork can show more stops. Never join coordinates from the two plans.
+export function visitView(ids, preferred = preferences.mapMode) {
+  if (preferred === '2d' || globalThis.navigator?.onLine === false || !ids.length) return '2d';
+  const onPlan = ids.filter(id=>shopPins[id]).length;
+  const inModel = ids.filter(id=>modelPoint(findPlace(id))).length;
+  return inModel && inModel >= onPlan ? '3d' : '2d';
+}
+
+export function visitEntrance(ids, mode) {
+  if (!ids.length) return '';
+  if (mode==='3d') {
+    return ids.every(id=>siteUnit(findPlace(id))) ? modelEntrance(findPlace(ids[0]))?.id || '' : '';
+  }
+  return ids.every(id=>shopPins[id]) ? nearestEntranceForStops(ids)?.entrance.id || '' : '';
 }
 
 export function modelVisit(start, stops) {
@@ -111,14 +128,16 @@ export function connectMapModel(state, onSelection, onUnavailable, onGateChanged
       : state.selected && entries.find(entry => matchesStore(entry,findPlace(state.selected)));
     const route = state.selected && modelRoute(state.start,state.selected);
     const routeStart = route ? state.start.toUpperCase() : undefined;
-    const key = JSON.stringify([target || state.selected || null,routeStart]);
+    const place = findPlace(state.selected);
+    // Shared units (for example Checkers and Medirite) use one footprint
+    // but the shopper must see the particular listing they searched for.
+    const key = JSON.stringify([target || null,routeStart,state.selected]);
     if (key === sent) return;
     sent = key;
     host.dataset.match = String(Boolean(target));
     frame?.contentWindow?.postMessage(target
-      ? {type:'newmarket-map-focus',...target,routeStart,route}
+      ? {type:'newmarket-map-focus',...target,displayName:place?.name,routeStart,route}
       : {type:'newmarket-map-clear'},location.origin);
-    const place = findPlace(state.selected);
     message.hidden = Boolean(target) || !place;
     if (place && !target) {
       message.textContent = Object.hasOwn(shopPins,place.id)
@@ -167,14 +186,15 @@ export function connectMapModel(state, onSelection, onUnavailable, onGateChanged
         // A landmark can have its own G1 card without a directory listing.
         // Clear a previous shop in the parent without closing that card.
         if (state.selected || state.entrance) {
-          sent = JSON.stringify(getVisit() || [null,null]);
+          sent = JSON.stringify(getVisit() || [null,null,'']);
           host.dataset.match = 'false';
           message.hidden = true;
           onSelection(null,null);
         }
         return;
       }
-      sent = state.start && place ? undefined : JSON.stringify([entry,undefined]);
+      sent = place && (state.start || place.name!==entry.name) ? undefined :
+        JSON.stringify([entry,undefined,place?.id || '']);
       host.dataset.match = 'true';
       message.hidden = true;
       onSelection(entrance,place);
@@ -190,7 +210,7 @@ export function connectMapModel(state, onSelection, onUnavailable, onGateChanged
         return;
       }
       if (!frame) {
-        message.textContent = 'Loading the interactive 3D model…';
+        message.textContent = 'Loading the 3D map…';
         message.hidden = false;
         frame = document.createElement('iframe');
         frame.title = 'Interactive 3D model of Mall at Newmarket';

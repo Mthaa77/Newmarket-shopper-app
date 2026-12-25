@@ -9,6 +9,7 @@ const groups = [
   ['Discover',[
     ['around-alberton','pin','Around Alberton','Explore the neighbourhood'],
     ['about-mall','info','About Newmarket','Our story and the precinct'],
+    [['home','gallery'],'camera','Photo gallery','Browse Newmarket in pictures'],
     ['promotions','tag','Promotions','Browse retailer offers'],
     ['exhibitions','calendar','Exhibition Courts','Compare courts, rates and locations'],
     ['events','spark','Things to do','What’s on, exhibitions and trails'],

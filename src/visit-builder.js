@@ -135,7 +135,7 @@ function draftResults(draft, state) {
             </dl>
             ${timing ? `<p class="vb-fit" data-over="${difference>0}">${icon(difference>0?'clock':'check')} ${timing}</p>` : ''}
             <small>Rough estimate including shopping time. Allow extra time for queues, meals and parking.</small>` :
-            `<p><strong>${mapped.length} of ${ids.length} stops mapped for walking</strong></p>
+            `<p><strong>${mapped.length} of ${ids.length} stops mapped for walking on the 2D plan</strong></p>
             <p>${ids.filter(id=>!shopPins[id]).map(findPlace).map(p=>siteHref(p) ? link(siteHref(p),safe(p.name)+' on store plan','text-link'):safe(p.name)).join(', ')} · Confirm location with ${link('tel:'+mall.tel,'reception','text-link')}. A complete route and time estimate aren’t available.</p>`}
         </div>
         ${!unresolved && ids.length && !newIds.length ? link('#/wander','Open My Visit '+icon('arrow'),'vb-save')

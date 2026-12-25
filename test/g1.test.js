@@ -4,6 +4,8 @@ import { BUILDINGS, MARKERS, DECALS, PARCELS } from '../public/maps/g1-plan.js';
 import { gateRoute } from '../public/maps/g1-walks.js';
 import { places, findPlace } from '../src/data.js';
 import { matchesStore, modelPoint, modelRoute, modelVisit } from '../src/map-model.js';
+import { initialMap, mapResults, visitModel } from '../src/map.js';
+import { savedView } from '../src/views.js';
 import { siteUnit } from '../src/site-units.js';
 
 test('each confirmed 2026 listing maps to exactly one G1 footprint, including shared units', () => {
@@ -56,4 +58,22 @@ test('G1 itineraries keep the original order and never draw past a missing stop'
   assert.deepEqual(partial.points,[]);
   assert.deepEqual(modelVisit('a',['kfc','woolworths']).points,[]);
   assert.equal(modelVisit('a',['mr-price-home']),null);
+});
+
+test('My Visit follows the preferred view and keeps legacy-only stops on the original plan',()=>{
+  const ids=['woolworths','dis-chem'];
+  const state=initialMap('visit','','3d','',ids);
+  assert.equal(state.mode,'3d');
+  assert.ok(state.start);
+  assert.deepEqual(visitModel(state,ids).pins.map(pin=>pin.id),ids);
+  assert.equal(initialMap('visit','','2d','',ids).mode,'2d');
+  assert.equal(initialMap('visit','','3d','',['bidvest-waltons','dis-chem']).mode,'2d');
+  assert.match(savedView('wander',{wander:['woolworths'],visited:[]}),/href="#\/navigate\/visit"/);
+});
+
+test('sharing a map selection includes a gate only when the view can show the route',()=>{
+  const route=mapResults(initialMap('from','c','3d','woolworths'));
+  assert.match(route,/data-action="share-map"[^>]*data-id="woolworths" data-gate="c"/);
+  assert.match(mapResults(initialMap('place','woolworths')),/data-gate=""/);
+  assert.doesNotMatch(mapResults(initialMap('from','c','3d','mr-price-home')),/data-action="share-map"/);
 });

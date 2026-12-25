@@ -20,7 +20,9 @@ The locator matches by store name, category or shop number. The interactive G1 m
 
 The model is an illustration. Building heights, some labels, walking distances and times are estimates. Check posted signs and ask reception about accessible routes or changes. Use the centre-published layout to verify a unit and the arrival page for external driving directions.
 
-The homepage gallery follows the shopping categories. Swipe, select a thumbnail or use the arrow keys. Open the photo for a larger view and its source credit. Reduced motion disables automatic playback. The 360° entrance guide remains available further down the homepage.
+Use **Share** beside a selected shop to send the map location. With a route active the link includes the gate. It leaves out saved stops and parking notes. **My Visit** honours the 2D preference and uses the original plan offline or when that plan covers more stops. The planner’s time estimates use the original 2D walking network.
+
+The homepage gallery follows the shopping categories. Open it directly from **More → Discover → Photo gallery**. Swipe, select a thumbnail or use the arrow keys. Open the photo for a larger view and its source credit. Reduced motion disables automatic playback. The 360° entrance guide remains available further down the homepage.
 
 ## Arrival and local features
 

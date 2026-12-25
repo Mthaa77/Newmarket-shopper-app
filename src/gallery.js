@@ -21,8 +21,14 @@ function arrows(context) {
     aria-label="${step < 0 ? 'Previous' : 'Next'} ${context} photo">${icon(step < 0 ? 'left' : 'right')}</button>`).join('');
 }
 
+function filmstrip() {
+  return `<div class="photo-thumbnails" role="group" aria-label="Choose a photo">
+    ${scenes.map(({photo},index) => `<button type="button" data-jump="${index}" aria-label="${safe(photo.label)}"><img src="${photo.url}" alt="" loading="lazy" decoding="async" draggable="false"></button>`).join('')}
+  </div>`;
+}
+
 export function galleryView() {
-  return `<section class="section gallery-section" aria-labelledby="gallery-title">
+  return `<section class="section gallery-section" tabindex="-1" aria-labelledby="gallery-title">
     <div class="gallery-heading">
       <div><p class="eyebrow">Photo gallery</p><h2 id="gallery-title">A look around</h2></div>
       ${link(pathFor('navigate'), icon('map')+' Mall map '+icon('arrow'),'gallery-map')}
@@ -43,16 +49,16 @@ export function galleryView() {
       </div>
       <div class="photo-details">
         <div class="photo-caption"></div>
-        <div class="photo-thumbnails" role="group" aria-label="Choose a photo">
-          ${scenes.map(({photo},index) => `<button type="button" data-jump="${index}" aria-label="${safe(photo.label)}"><img src="${photo.url}" alt="" loading="lazy" decoding="async" draggable="false"></button>`).join('')}
-        </div>
+        ${filmstrip()}
         <span class="visually-hidden photo-announcement" role="status"></span>
       </div>
       <dialog class="photo-dialog" aria-label="Gallery photo">
-        <figure><img alt="" draggable="false"><figcaption aria-live="polite"></figcaption></figure>
-        <div class="photo-dialog-toolbar">${arrows('enlarged')}
+        <div class="photo-dialog-toolbar">
+          <span class="photo-dialog-count"></span>
           <form method="dialog"><button class="photo-close" autofocus>Close photo ${icon('close')}</button></form>
         </div>
+        <figure><img alt="" draggable="false"><figcaption aria-live="polite"></figcaption></figure>
+        <div class="photo-dialog-nav">${arrows('enlarged')}${filmstrip()}</div>
       </dialog>
     </div>
   </section>`;
@@ -92,7 +98,12 @@ export function connectGallery(gallery, entry) {
   }
   function updateDialog() {
     const {photo} = scenes[active];
-    const enlarged = dialog.querySelector('img');
+    dialog.querySelector('.photo-dialog-count').textContent=positionText.textContent;
+    const enlarged = dialog.querySelector('figure img');
+    if (dialog.open && !reduced) {
+      enlarged.getAnimations().forEach(animation=>animation.cancel());
+      enlarged.animate([{opacity:.64},{opacity:1}],{duration:240,easing:'ease-out'});
+    }
     enlarged.src = photo.url;
     enlarged.alt = photo.alt;
     dialog.querySelector('figcaption').innerHTML = `<strong>${safe(photo.label)}</strong>
@@ -113,7 +124,12 @@ export function connectGallery(gallery, entry) {
     cards.forEach((card,i) => {
       card.dataset.active = String(i === active);
       card.setAttribute('aria-hidden',String(i !== active));
-      thumbnails[i].setAttribute('aria-pressed',String(i === active));
+    });
+    // The filmstrip in the enlarged viewer mirrors the one on the page.
+    thumbnails.forEach((thumb,i) => {
+      const current = i % scenes.length === active;
+      thumb.setAttribute('aria-pressed',String(current));
+      thumb.tabIndex = current ? 0 : -1;
     });
     const {photo,copy,path,action} = scenes[active];
     positionText.textContent = `${twoDigits(active+1)} / ${twoDigits(scenes.length)}`;
@@ -163,13 +179,20 @@ export function connectGallery(gallery, entry) {
     }
   },{signal});
   dialog.addEventListener('close',syncClock,{signal});
+  dialog.addEventListener('click',event => {
+    if (event.target!==dialog) return;
+    const {left,right,top,bottom}=dialog.getBoundingClientRect();
+    if (event.clientX<left || event.clientX>right || event.clientY<top || event.clientY>bottom) dialog.close();
+  },{signal});
   gallery.addEventListener('keydown',event => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const next = {ArrowLeft:active-1, ArrowRight:active+1, Home:0, End:scenes.length-1}[event.key];
     if (!Number.isInteger(next)) return;
     event.preventDefault();
     select(next);
-    if (event.target.closest('[data-jump]')) thumbnails[active].focus({preventScroll:true});
+    if (event.target.closest('[data-jump]')) {
+      thumbnails[(dialog.open ? scenes.length : 0) + active].focus({preventScroll:true});
+    }
   },{signal});
   gallery.addEventListener('focusin',event => {
     focused = event.target.matches(':focus-visible');
@@ -178,7 +201,7 @@ export function connectGallery(gallery, entry) {
   gallery.addEventListener('focusout',() => { focused = false; syncClock(); },{signal});
   for (const surface of [stage,dialog]) {
     surface.addEventListener('pointerdown',event => {
-      if (!event.isPrimary || event.button !== 0 || (surface === dialog && event.target.tagName !== 'IMG')) return;
+      if (!event.isPrimary || event.button !== 0 || (surface === dialog && !event.target.closest('figure img'))) return;
       drag = {x:event.clientX, y:event.clientY, id:event.pointerId};
       event.target.setPointerCapture(event.pointerId);
       syncClock();

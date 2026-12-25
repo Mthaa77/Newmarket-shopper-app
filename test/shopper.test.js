@@ -99,7 +99,7 @@ test('missing pins suppress the line and totals but retain every visit stop', ()
   assert.equal(summary.mapped.length,2);
   assert.equal(suggestedOrder(summary.ids),summary.ids);
   assert.match(visitBuilder(draft,base),/2 of 3 stops mapped/);
-  const state=initialMap('visit','','3d','',summary.ids);
+  const state=initialMap('visit','','2d','',summary.ids);
   assert.equal(state.start,'');
   assert.deepEqual(visitModel(state,summary.ids).points,[]);
   assert.deepEqual(visitModel(state,summary.ids).pins.map(p=>p.number),[1,3]);
@@ -110,7 +110,7 @@ test('missing pins suppress the line and totals but retain every visit stop', ()
 });
 
 test('a complete visit fits the 2D reference with a gate, a route and ordered markers', () => {
-  const state=initialMap('visit','','3d','',coffeeRun);
+  const state=initialMap('visit','','2d','',coffeeRun);
   assert.equal(state.mode,'2d');
   assert.equal(state.start,'c');
   assert.ok(state.camera.zoom>1);

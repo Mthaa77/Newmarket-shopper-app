@@ -297,6 +297,9 @@ body{line-height:1.5;font-size:1rem}
 #main .map-sheet .locator-selected{padding:16px;background:var(--nm-soft);border:1px solid var(--nm-line);border-radius:16px}
 #main .map-sheet .locator-selected h2{font:690 1.12rem/1.3 var(--sans);letter-spacing:-.02em;margin:0 0 3px}
 .nm-locator-title{justify-content:space-between}
+.nm-locator-title>div:first-child{min-width:0;overflow-wrap:anywhere}
+.map-selection-actions{display:flex;gap:6px;align-self:flex-start;flex:none}
+#main .map-selection-actions [data-action=share-map]{background:var(--nm-action);color:#fff;box-shadow:var(--shadow-control)}
 .nm-locator-title .icon-button{background:var(--nm-bg);box-shadow:none;border-radius:50%}
 .nm-locator-title h2 a:hover{text-decoration:underline}
 #main.page-navigate .locator-selected p{font-size:.89rem;margin:0}

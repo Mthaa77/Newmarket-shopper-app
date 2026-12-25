@@ -23,6 +23,8 @@ Scan the code or [start the demo](https://mall-at-newmarket-shopper.vercel.app/#
 | :---: | :---: | :---: |
 | ![Home with store search and shortcuts](docs/demo/home.jpg) | ![Planner with coffee and errands](docs/demo/plan.jpg) | ![Woolworths at Shop 63](docs/demo/map.jpg) |
 
+[Browse the photo gallery](https://mall-at-newmarket-shopper.vercel.app/#/home/gallery) or [preview the walk from Gate C to Woolworths](https://mall-at-newmarket-shopper.vercel.app/#/navigate/from/c/woolworths). Routes are illustrative. Follow signs at the centre.
+
 ## Promotion Hub
 
 Retailers submit an offer for their branch. Centre marketing reviews it, chooses when it appears and monitors shopper activity. Staff can check a pass at the till and confirm redemption once.

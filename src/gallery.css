@@ -1,5 +1,8 @@
 /* Newmarket photo gallery */
-.gallery-section {margin-block:clamp(24px,4vw,44px)}
+.gallery-section {margin-block:clamp(24px,4vw,44px);scroll-margin-block:calc(var(--nav) + 24px) calc(var(--nav) + 40px)}
+/* This landing target is focused programmatically. The controls keep their focus rings. */
+#main.page-home .gallery-section[tabindex="-1"]:focus {outline:none}
+#main.page-home .photo-gallery :focus-visible {outline-color:#f9dfac}
 .gallery-heading {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
 .gallery-heading h2 {font:700 clamp(1.5rem,3vw,2.15rem)/1.2 var(--display);letter-spacing:-.025em}
 .gallery-heading .eyebrow {font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;margin-bottom:5px}
@@ -72,13 +75,35 @@
 }
 .photo-dialog::backdrop {background:#010f17eb;backdrop-filter:blur(9px)}
 .photo-dialog figure,.photo-dialog form {margin:0}
-.photo-dialog figure img {width:100%;height:min(69dvh,78vw);background:#03161c;object-fit:contain;touch-action:pan-y pinch-zoom}
+.photo-dialog figure img {
+  width:100%;height:min(68dvh,76vw,calc(94dvh - 225px));min-height:140px;
+  background:#03161c;object-fit:contain;touch-action:pan-y pinch-zoom;user-select:none;
+}
 .photo-dialog figcaption,.photo-dialog-toolbar {display:flex;align-items:center;gap:9px;padding:14px 20px}
 .photo-dialog figcaption {justify-content:space-between;flex-wrap:wrap}
 .photo-dialog figcaption a {font-size:.81rem;color:#ccebe4}
 .photo-dialog figcaption svg {width:14px;height:14px}
-.photo-dialog-toolbar {padding-top:0}
-.photo-dialog-toolbar form {margin-left:auto}
+.photo-dialog-toolbar {justify-content:space-between;padding:10px 16px}
+.photo-dialog-count {font-size:.82rem;font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:.11em;color:var(--gold)}
+.photo-dialog-nav {display:flex;align-items:center;justify-content:center;gap:clamp(10px,2vw,24px);padding:0 18px 18px}
+.photo-dialog-nav .photo-thumbnails {width:min(535px,72vw);flex:1 1 auto;max-width:535px}
+.photo-dialog-nav .photo-round:last-of-type {order:2}
+.photo-dialog .photo-close {min-height:40px;font-size:.83rem;padding:0 13px}
+@media (max-width:550px) {
+  .photo-dialog-nav {display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;justify-items:center;padding:0 12px 12px}
+  .photo-dialog-nav .photo-thumbnails {grid-area:1/1/2/3;width:100%}
+  .photo-dialog-nav .photo-round:first-of-type {justify-self:end}
+  .photo-dialog-nav .photo-round:last-of-type {justify-self:start}
+  .photo-dialog figcaption {padding:14px 16px;gap:5px 10px}
+}
+@media (max-height:520px) {
+  .photo-dialog-nav .photo-thumbnails {display:none}
+  .photo-dialog figure img {height:calc(94dvh - 156px)}
+  .photo-dialog .photo-dialog-toolbar,.photo-dialog figcaption,.photo-dialog-nav {padding:6px 12px}
+  .photo-dialog figcaption {padding-block:2px}
+}
+:root[data-motion="full"] .photo-dialog[open] {animation:photo-dialog-in .28s var(--ease-out) both}
+@keyframes photo-dialog-in {from {opacity:0;transform:translateY(10px) scale(.985)}}
 @media (hover:hover) {
   .photo-round:hover,.photo-close:hover {background:#0d3c40e6;border-color:#fffd}
   .photo-action:hover {background:#ffe9c2}

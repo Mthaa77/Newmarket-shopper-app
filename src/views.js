@@ -1,5 +1,5 @@
 import { publisherCard } from './publisher.js';
-import { canLocate } from './map-model.js';
+import { canLocate, visitView } from './map-model.js';
 import { siteHref } from './site-units.js';
 import { issues, walkthroughHref } from './concourse.js';
 import { discoverySuggestions, splitErrands, planLink, taskMatches } from './errands.js';
@@ -621,6 +621,8 @@ export function savedView(kind,state) {
   const visitedCount = wander ? items.filter(item => visitedSet.has(item.id)).length : 0;
   const pinnedCount = wander ? items.filter(item => Object.hasOwn(shopPins, item.id)).length : 0;
   const partial = wander && pinnedCount < items.length;
+  const usingModel = wander && visitView(items.map(item=>item.id))==='3d';
+  const hasMap = usingModel || pinnedCount>0;
   const suggestion = wander && !partial && items.length ? nearestEntranceForStops(items.map(item => item.id)) : null;
   const routeEstimate = wander && !partial && items.length ? estimateVisitRoute(items.map(item => item.id), suggestion?.entrance?.id) : null;
   const companions = wander && !partial && items.length ? companionsAlongRoute(items.map(item => item.id), 3) : [];
@@ -654,9 +656,9 @@ export function savedView(kind,state) {
   const plannerCard = wander && items.length ? `<section class="visit-suggestion-card" aria-label="Trip wayfinding">
     <div><p class="eyebrow">Your route</p>
     </div>
-    ${partial ? `<p class="route-gap"><strong>${pinnedCount} of ${items.length} stops mapped for walking</strong><br>No route for ${items.filter(p=>!shopPins[p.id]).map(p=>link(siteHref(p) || placeHref(p),safe(p.name)+(siteHref(p)?' (store plan)':''),'text-link')).join(', ')}.</p>` : routeMetricsBar}
+    ${partial ? `<p class="route-gap"><strong>${pinnedCount} of ${items.length} stops mapped for walking on the 2D plan</strong><br>${usingModel ? 'Open the 3D trip map for available pins. ' : ''}Missing from the 2D plan · ${items.filter(p=>!shopPins[p.id]).map(p=>link(siteHref(p) || placeHref(p),safe(p.name)+(siteHref(p)?' (store plan)':''),'text-link')).join(', ')}.</p>` : routeMetricsBar}
     <div class="detail-actions">
-      ${pinnedCount ? link(pathFor('navigate','visit'),`${icon('map')} View stops on map`,'pill primary') : ''}
+      ${hasMap ? link(pathFor('navigate','visit'),`${icon('map')} View stops on map`,'pill primary') : ''}
       ${suggestion ? link(pathFor('navigate','arrival',suggestion.entrance.id, 'streetview'),`${icon('expand')} 360° Entrance ${suggestion.entrance.label}`,'pill') : ''}
       ${suggestion ? link(pathFor('navigate','from',suggestion.entrance.id,next?.id || items[0].id),`Start at Entrance ${suggestion.entrance.label}`,'pill') : ''}
       ${!partial && pinnedCount >= 2 ? button('optimize-wander',`${icon('route')} Suggest an order`,'pill') : ''}
@@ -682,8 +684,8 @@ export function savedView(kind,state) {
   </section>` : '';
   return `${heading(title,wander ? (items.length ? '' : 'Tick off stops as you go, or share your plan with a friend.') : 'Find the shops and restaurants you’d like to come back to.',wander && items.length?'':'Your visit')}
     ${wander ? `<div class="visit-tools">
-      ${pinnedCount?link('#/navigate/visit',icon('map')+' Trip map','pill primary'):items.some(siteHref)?link(siteHref(next || items[0]) || '#/site-plan/stores',icon('map')+' Store plan','pill primary'):''}
-      ${link('#/plan-trip',icon('plus')+(items.length?' Add stops':' Plan my visit'),pinnedCount?'pill':'pill primary')}
+      ${hasMap?link('#/navigate/visit',icon('map')+' Trip map','pill primary'):items.some(siteHref)?link(siteHref(next || items[0]) || '#/site-plan/stores',icon('map')+' Store plan','pill primary'):''}
+      ${link('#/plan-trip',icon('plus')+(items.length?' Add stops':' Plan my visit'),hasMap?'pill':'pill primary')}
       ${link('#/transport/find-my-car',icon('car')+(state.car?' Find my car':items.length?' Parking':' Save parking'),'pill')}
     </div>` : ''}
     ${closingBanner}${progress}

@@ -22,7 +22,7 @@ import { connectArrivalPlan } from './arrival-plan.js';
 import { gateById } from './mall-location.js';
 import { controlStreetView, mountArrivalExplorer, setArrivalStageView, switchArrivalGate, updateArrivalTravelMode } from './google-maps-explorer.js';
 import { connectMapCamera, focusMapPoint, operateMapCamera, resetMapCamera, frameVisit } from './map-camera.js';
-import { connectMapModel } from './map-model.js';
+import { connectMapModel, visitEntrance } from './map-model.js';
 import { entranceForParking, entrancePins, nearestEntranceForStops, shopPins } from './map-layout.js';
 import { carMeetupNote, mallTrails, prioritizeClosingStops, rideshareNote } from './mall-experience.js';
 import { button, empty, heading, icon, iconButton, iconLink, link, mapHref, pathFor, safe } from './ui.js';
@@ -284,7 +284,7 @@ function render({scroll = window.scrollY, focus = '', preserveGallery = false} =
         });
         break;
       }
-      activeMap = current.map ?? initialMap(id,option,preferences.mapMode,context,state.wander);
+      activeMap = current.map ?? initialMap(id,option,navigator.onLine===false ? '2d' : preferences.mapMode,context,state.wander);
       if (navigator.onLine === false) activeMap.mode = '2d';
       current.map = activeMap;
       if (id === 'from' && context === 'sign' && !current.counted) current.counted = promos.trackMapEntry(option);
@@ -446,6 +446,17 @@ function render({scroll = window.scrollY, focus = '', preserveGallery = false} =
     lastPageId = current.id;
   }
   observeReveals(pageContent);
+  if (page==='home' && id==='gallery' && !current.galleryOpened) {
+    current.galleryOpened=true;
+    focusGallery();
+  }
+}
+
+function focusGallery() {
+  const section = app.querySelector('.gallery-section');
+  if (!section) return;
+  section.focus({preventScroll:true});
+  section.scrollIntoView({block:section.offsetHeight > innerHeight-150 ? 'start' : 'center',behavior:'instant'});
 }
 
 async function enterShopperApp(welcome) {
@@ -644,6 +655,7 @@ function openPath(path, entryState = null) {
   const menu = app.querySelector('#mall-menu[open]');
   menu?.close();
   if (location.hash === path) {
+    if (path==='#/home/gallery') focusGallery();
     if (entryState) {
       Object.assign(current, entryState);
       render({scroll:0,focus:'main'});
@@ -857,22 +869,29 @@ function toggleSaved(field,id,control) {
   if (field==='wander' && current.site) render({focus:'.site-links [data-action="wander"]'});
   else render({focus:'main'});
 }
-async function sharePlace(id) {
+async function sharePlace(id, mapGate = null) {
   const place = findPlace(id);
   if (!place) return;
-  const url = new URL(pathFor('place',id),location.href).href;
+  const gate = entrancePins.find(item=>item.id===mapGate);
+  const route = gate ? pathFor('navigate','from',gate.id,place.id)
+    : mapGate!==null ? mapHref(place) : pathFor('place',place.id);
+  // Share just this destination and optional public gate, never a parking
+  // note, current query, saved list or other parameters from the visitor.
+  const url = new URL('/'+route,location.origin).href;
+  const title = gate ? `Gate ${gate.label} to ${place.name} · Mall at Newmarket` : place.name;
+  const kind = gate ? 'Route' : mapGate!==null ? 'Map' : 'Place';
   try {
-    if (navigator.share && navigator.canShare?.({url})) {
-      await navigator.share({title:place.name,url});
+    if (navigator.share && (!navigator.canShare || navigator.canShare({title,url}))) {
+      await navigator.share({title,url});
     } else {
       await navigator.clipboard.writeText(url);
-      toast('Place link copied.');
+      toast(kind+' link copied.');
     }
   } catch (error) {
     if (error.name === 'AbortError') return;
     const dialog = document.createElement('dialog');
     dialog.className = 'share-dialog';
-    dialog.innerHTML = '<form method="dialog"><label>Copy this place link<input readonly></label><button class="pill primary">Done</button></form>';
+    dialog.innerHTML = '<form method="dialog"><label>Copy this '+kind.toLowerCase()+' link<input readonly></label><button class="pill primary">Done</button></form>';
     dialog.querySelector('input').value = url;
     dialog.addEventListener('close',() => dialog.remove(),{once:true});
     document.body.append(dialog);
@@ -921,7 +940,7 @@ function mapAction(action,el) {
   } else if (action === 'map-visit-layer') {
     map.visitMode = !map.visitMode;
     if (map.visitMode) {
-      if (!map.start && state.wander.every(id=>shopPins[id])) map.start = nearestEntranceForStops(state.wander)?.entrance.id || '';
+      if (!map.start) map.start = visitEntrance(state.wander,map.mode);
       map.layer = 'shops';
       map.amenity = '';
       map.entrance = '';
@@ -1404,6 +1423,7 @@ app.addEventListener('click',async event => {
   else if (action === 'favourite') toggleSaved('favourites',id);
   else if (action === 'wander') toggleSaved('wander',id,el);
   else if (action === 'share') sharePlace(id);
+  else if (action === 'share-map') sharePlace(id,el.dataset.gate);
   else if (action === 'map-find' || action === 'reset-map-filter') {
     if (action === 'reset-map-filter') mapAction(action,el);
     if(action === 'map-find' && activeMap){

@@ -37,6 +37,13 @@ button:disabled{opacity:.55;cursor:default}
 .zoom{position:absolute;z-index:14;right:14px;top:43%;transform:translateY(-50%);display:grid;border-radius:24px;padding:0 3px}
 .zoom button{font:500 23px 'Open Sans';background:none;border:0;width:36px;height:43px}
 .zoom button+button{border-top:1px solid var(--rule)}
+.zoom button{display:grid;place-items:center;padding:0}
+.zoom button:hover{color:var(--accent)}
+.zoom button:active{transform:scale(.92)}
+@media(max-height:360px){
+  .embedded #stage .zoom button{height:34px}
+  .embedded #stage .zoom{top:42%}
+}
 #card:not(.show),#drawer:not(.open),#tourCard:not(.show){visibility:hidden}
 #card,#drawer,#tourCard{overflow:auto;overscroll-behavior:contain}
 #drawer{inset:8px 8px 8px auto;z-index:82;height:auto;border-radius:18px}

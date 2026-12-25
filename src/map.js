@@ -3,7 +3,7 @@ import { walkthroughHref, issues } from './concourse.js';
 import { amenities, findMatches, findPlace, mall, parking, placeLocation, places, tradingStatus } from './data.js';
 import { button, empty, icon, iconButton, link, pathFor, placeHref, safe, searchInput, statusBadge } from './ui.js';
 import { mallImage } from './media.js';
-import { modelPath, modelPoint, modelRoute, modelVisit, modelEntrance, updateMapModel } from './map-model.js';
+import { modelPath, modelPoint, modelRoute, modelVisit, modelEntrance, visitView, visitEntrance, updateMapModel } from './map-model.js';
 import { artwork, entrancePins, featuredPins, planPoint, shopPins, walkingRoute, nearestEntranceForStops } from './map-layout.js';
 import { drawMapCamera, focusMapPoint, resetMapCamera, frameVisit } from './map-camera.js';
 import { wayfindingPoint } from './wayfinding-points.js';
@@ -16,10 +16,10 @@ export function initialMap(mode,id,view = '3d',target = '',visitStops = []) {
   const visitMode = mode === 'visit';
   const selected = findPlace(mode === 'place' ? id : start ? target : '')?.id ?? '';
   const entrance = selected ? '' : start;
-  const state = {mode:visitMode ? '2d' : view,layer:amenity === 'parking' || entrance ? 'access' : 'shops',amenity,selected,entrance,start,visitMode,query:''};
+  const state = {mode:visitMode ? visitView(visitStops,view) : view,layer:amenity === 'parking' || entrance ? 'access' : 'shops',amenity,selected,entrance,start,visitMode,query:''};
   resetMapCamera(state);
   if (visitMode && visitStops.length) {
-    if (visitStops.every(id=>shopPins[id])) state.start = nearestEntranceForStops(visitStops)?.entrance.id || '';
+    state.start = visitEntrance(visitStops,state.mode);
     frameVisit(state, visitStops);
   }
   if (entrance) focusMapPoint(state,wayfindingPoint(entrance).point);
@@ -144,9 +144,12 @@ export function mapResults(state, { visitStops = [], carNote = null } = {}) {
       <div class="nm-locator-title">
         <div><h2>${link(placeHref(selected),safe(selected.name))}</h2>
         <p>${safe(placeLocation(selected))}${status.state !== 'unknown' ? ' · '+statusBadge(status) : ''}</p></div>
-        ${iconButton('reset-map-filter','close','Clear shop selection')}
+        <div class="map-selection-actions">
+          ${pinned ? iconButton('share-map','share',route ? 'Share route from Gate '+start.label+' to '+selected.name : 'Share map location for '+selected.name,`data-id="${safe(selected.id)}" data-gate="${route ? safe(start.id) : ''}"`) : ''}
+          ${iconButton('reset-map-filter','close','Clear shop selection')}
+        </div>
       </div>
-      ${!pinned ? (siteHref(selected) ? '<p class="muted">Map pin pending on the route guide. See the unit on the 2026 plan.</p>' : '<p class="muted">Map pin pending. Check the mall plan or ask reception.</p>') : ''}
+      ${!pinned ? (siteHref(selected) ? '<p class="muted">Map pin pending on this plan. See the unit on the 2026 store plan.</p>' : '<p class="muted">Map pin pending. Check the mall plan or ask reception.</p>') : ''}
       <div class="detail-actions">
         ${routeCard}
         ${siteHref(selected) ? link(siteHref(selected),icon('layers')+' Store plan','pill') : ''}
@@ -211,7 +214,7 @@ export function mapView(state, { visitStops = [], carNote = null } = {}) {
       <div class="nm-map-extra">
         <div class="amenity-grid">${amenities.map(item => button('amenity',`${icon(item.icon)}<span>${item.name}</span>`,'amenity',`data-id="${item.id}" aria-pressed="${item.id === state.amenity}"`)).join('')}</div>
         <details class="entrance-picker"><summary>Entrance guide</summary><div class="entrance-options">${entrancePins.map(pin => button('map-entrance-pin',`<b>${pin.label}</b> ${pin.name}`,'entrance-option',`data-id="${pin.id}"`)).join('')}</div></details>
-        ${visitStops.length && !state.visitMode ? link(pathFor('navigate','visit'),icon('list')+' My Visit on the plan '+icon('arrow'),'nm-outbound') : ''}
+        ${visitStops.length && !state.visitMode ? link(pathFor('navigate','visit'),icon('list')+' Show My Visit on the map '+icon('arrow'),'nm-outbound') : ''}
         ${globalThis.navigator?.onLine === false ? '' : external(modelPath,icon('layers')+' Standalone 3D map '+icon('northeast'),'nm-outbound')}
         ${link(pathFor('transport','find-my-car'),icon('car')+(carNote?' Find my car ':' Save parking ')+icon('arrow'),'nm-outbound')}
       </div>

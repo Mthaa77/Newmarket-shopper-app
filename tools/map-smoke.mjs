@@ -40,8 +40,8 @@ try {
     if (/^Blocked directive |THREE.*NaN/.test(message.text())) errors.push(message.text());
   });
   await page.goto(base + '/#/navigate/visit');
-  await page.locator('.map-modes [data-mode-choice="3d"]').first().click();
   await page.locator('#map-model iframe.is-ready').waitFor();
+  assert.equal(await page.locator('.map-viewer').getAttribute('data-view'),'3d');
   const frame = page.frameLocator('#map-model iframe');
   await frame.locator('#viewSeg [data-view="top"]').click();
   assert.equal(await frame.locator('#visitMarkers button').count(),3);
@@ -50,6 +50,9 @@ try {
   await page.locator('.nm-map-distance').waitFor();
   await frame.locator('#routeSel').selectOption('A');
   await page.locator('.entrance-start-pill[data-id="a"][aria-pressed=true]').waitFor();
+  await frame.locator('#zoomIn').click();
+  await frame.locator('#recenter').click();
+  assert.equal(await frame.locator('#routeSel').inputValue(),'A');
   await frame.locator('#toolToggle').click();
   await frame.locator('#tbNight').click();
   await frame.locator('body.night').waitFor();
@@ -62,6 +65,15 @@ try {
   await page.locator('#map-search').fill('Woolworths');
   await page.locator('#map-results [data-action="marker"][data-id="woolworths"]').click();
   await frame.locator('#cardName').filter({hasText:'Woolworths'}).waitFor();
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,'share',{value:async payload=>{window.shared=payload;}});
+    Object.defineProperty(navigator,'canShare',{value:()=>true});
+  });
+  await page.locator('[data-action="share-map"]').click();
+  assert.equal(await page.evaluate(()=>window.shared?.url),base+'/#/navigate/from/a/woolworths');
+  await page.locator('#map-search').fill('Medirite');
+  await page.locator('#map-results [data-id="checkers-medirite"]').click();
+  await frame.locator('#cardName').filter({hasText:'Checkers Medirite'}).waitFor();
   await page.locator('#map-search').fill('Checkers Hyper');
   await page.locator('#map-results [data-action="marker"][data-id="checkers-hyper"]').click();
   await frame.locator('#cardName').filter({hasText:'Checkers Hyper'}).waitFor();

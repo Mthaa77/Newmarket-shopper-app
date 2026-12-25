@@ -3,6 +3,10 @@ import * as THREE from '../vendor/three.module.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { MAPW, toWX, toWZ, CI, C, CATS, CAT, GLA, TRADING, BUILDINGS, COURTS, ROADS, PAVING, JUNCTIONS, ARROWS, PARKS, TREE_ZONES, PARCELS, PRECINCTS, OFFICES, DECALS, MARKERS, ATMS, ROADNAMES, MAPH, S } from './g1-plan.js';
 
+// Paint labels once with the local fonts. Failed fonts use the system fallback.
+await Promise.allSettled(['800 30px Manrope','700 30px "Open Sans"','900 30px "Playfair Display"','italic 900 30px Fraunces']
+    .map(font=>document.fonts.load(font)));
+
 const options = new URLSearchParams(location.search);
 const RM = options.get('motion')==='reduced' ||
   (options.get('motion')!=='full' && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -456,7 +460,7 @@ function autoAng(poly){
 BUILDINGS.forEach(b=> b.ang = autoAng(b.poly));
 OFFICES.forEach(o=> o.ang = autoAng(o.poly));
 
-/* shared roof-texture builder (also re-run after webfonts load) */
+/* shared roof-texture builder */
 function buildingCapTexture(b){
   const [cx,cy] = centroid(b.poly);
   const [a,bb,c,d] = bbox(b.poly);
@@ -1153,19 +1157,7 @@ function tick(){
   if(anim || !RM || controls.autoRotate) invalidate();
 }
 
-// Make the local fonts available before drawing labels. Repaint only the
-// caps that use the display fonts and release the first set of textures.
-async function boot(){
-  await Promise.allSettled(['800 30px Manrope','700 30px "Open Sans"','900 30px "Playfair Display"','italic 900 30px Fraunces']
-    .map(font=>document.fonts.load(font)));
-  for(const b of BUILDINGS) {
-    b._capMat.map.dispose();
-    b._capMat.map=buildingCapTexture(b);
-  }
-  for(const o of OFFICES) {
-    o._mesh.material[0].map.dispose();
-    o._mesh.material[0].map=officeCapTexture(o);
-  }
+function boot(){
   resize();
   if(options.get('theme')==='dark') tbNight.click();
   started=true;
@@ -1726,6 +1718,10 @@ if (embedded) addEventListener('message',event=>{
     e.badge===data.unit && (e.ref?.k||'')===data.entrance);
   if (!entry) return;
   select(entry,'app');
+  if (typeof data.displayName==='string' && data.displayName.trim()) {
+    cardName.textContent=data.displayName;
+    offsetCamera();
+  }
   if(/^[A-E]$/.test(data.routeStart) && Array.isArray(data.route?.points) &&
      data.route.points.length<=256 && data.route.points.every(validPoint)) {
     previewRoute(data.routeStart,data.route);
@@ -1758,6 +1754,10 @@ categories.onchange=()=>{
 };
 document.getElementById('closetools').onclick=()=>{toggleTools(false);toolToggle.focus();};
 document.addEventListener('click',reflectTools);
+document.getElementById('recenter').onclick=()=>{
+  userTouched=false;
+  showOverview(document.querySelector('#viewSeg .active')?.dataset.view==='top');
+};
 document.getElementById('zoomIn').onclick=()=>zoomBy(.76);
 document.getElementById('zoomOut').onclick=()=>zoomBy(1.32);
 function zoomBy(scale){
@@ -1766,4 +1766,4 @@ function zoomBy(scale){
 }
 if(RM) tbTraffic.disabled=true;
 reflectTools();
-await boot();
+boot();
